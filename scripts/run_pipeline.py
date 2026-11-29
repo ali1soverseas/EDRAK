@@ -106,21 +106,26 @@ def force_utf8_output() -> None:
 
 
 def resolve_api_key() -> str | None:
-    """Resolve the key through Settings so .env is honoured.
+    """Resolve the active provider's key through Settings so .env is honoured.
 
     Reading os.environ directly would miss a key stored in .env, which is where
     it is supposed to live.
     """
     try:
-        from edrak.core.config import settings
+        import os
 
-        raw = settings.OLLAMA_API_KEY
-        # Settings may declare the key as SecretStr or as a plain str; accept both.
-        key = raw.get_secret_value() if hasattr(raw, "get_secret_value") else raw
+        from edrak.core.config import settings
+        from edrak.core.llm import nvidia_key, ollama_key, openai_key
+
+        provider = os.getenv("LLM_PROVIDER", settings.LLM_PROVIDER).strip().lower()
+        if provider == "nvidia":
+            return nvidia_key()
+        if provider == "openai":
+            return openai_key()
+        return ollama_key()
     except Exception as exc:  # noqa: BLE001 - configuration errors vary by type
         print(f"could not load configuration: {exc}", file=sys.stderr)
         return None
-    return key if key and key.strip() else None
 
 
 def parse_intent(query: str) -> ParsedIntent:
@@ -161,6 +166,9 @@ def build_request(query: str, args: argparse.Namespace) -> BusinessRequest:
             constraints=args.constraint or intent.constraints,
             time_window_days=args.time_window,
         ),
+        # A scripted run has no person at Checkpoint 2. When verification passed,
+        # the existing auto-review path continues into cross-signal and the brief.
+        extras={"auto_review": True},
     )
 
 
@@ -403,8 +411,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if not resolve_api_key():
         print(
-            "OLLAMA_API_KEY is not set. Copy .env.example to .env and fill it in.\n"
-            "Create a key at https://ollama.com/settings/keys",
+            "No LLM key is set for the configured provider. "
+            "Set NVIDIA_API_KEY, OPENAI_API_KEY, or OLLAMA_API_KEY in .env.",
             file=sys.stderr,
         )
         return EXIT_FAILED
@@ -448,11 +456,31 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  [orchestrator] run artifact saved: {out}")
         return EXIT_COMPLETED
 
+    from edrak.core.observability import build_observability_config, flush_observability
     from edrak.orchestration.graph import build_graph
 
-    state = asyncio.run(
-        build_graph(build_default_registry()).ainvoke({"request": request})
+    obs = build_observability_config(
+        trace_name=f"edrak-analysis-{request.request_id}",
+        session_id=request.request_id,
+        user_id="default_user",
+        tags=[request.company_profile.name, "orchestration"],
     )
+    try:
+        state = asyncio.run(
+            build_graph(build_default_registry()).ainvoke(
+                {"request": request},
+                config={
+                    "configurable": {"thread_id": request.request_id},
+                    "recursion_limit": 100,
+                    "callbacks": obs.get("callbacks") or [],
+                    "metadata": obs.get("metadata") or {},
+                    "tags": obs.get("tags") or [],
+                    "run_name": obs.get("run_name"),
+                },
+            )
+        )
+    finally:
+        flush_observability()
     result = state["orchestration_result"]
 
     if args.json:
