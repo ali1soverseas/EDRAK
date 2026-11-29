@@ -29,6 +29,7 @@ data/*.v2.tmp*
 data/uploads/
 data/profiles/active_profile.json
 data/internal/*.*
+!data/internal/*.md
 data/vector_store/
 data/handbook/
 artifacts/runs/*
@@ -78,3 +79,16 @@ presentation/
 data/*.bak*
 
 .cache/
+
+# Customer and Trends worker
+!backend/src/edrak/agents/customer_trends/docs/
+backend/src/edrak/agents/customer_trends/docs/SPEC.md
+backend/data/
+# Real labeled comments for the relevance filter evaluation stay local; only the template is committed
+backend/evals/customer_trends/relevance/data/
+.mypy_cache/
+*.sqlite
+*.db
+
+# Evaluation run output (live runs and judge reports)
+reports/

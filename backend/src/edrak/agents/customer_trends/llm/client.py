@@ -2,30 +2,28 @@
 
 import asyncio
 import json
+import os
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Literal, TypeVar
 
 import httpx
 import ollama
-from edrak.agents.customer_trends.logging import get_logger
-from edrak.agents.customer_trends.settings import Settings, get_settings
-from edrak.core.llm import schema_instruction
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_ollama import ChatOllama
 from pydantic import BaseModel, ValidationError
-from tenacity import (
-    AsyncRetrying,
-    retry_if_exception,
-    stop_after_attempt,
-    wait_random_exponential,
-)
+from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_random_exponential
+
+from edrak.agents.customer_trends.logging import get_logger
+from edrak.agents.customer_trends.settings import Settings, get_settings
+from edrak.core.config import settings as core_settings
+from edrak.core.llm import get_chat_model as get_shared_chat_model, schema_instruction
 
 T = TypeVar("T")
 S = TypeVar("S", bound=BaseModel)
 
-Role = Literal["planner", "analyst", "writer", "branch"]
+Role = Literal["planner", "analyst", "writer", "branch", "relevance"]
 
 _RETRY_ATTEMPTS = 3
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
@@ -41,28 +39,44 @@ class StructuredOutputError(RuntimeError):
     """The model did not produce output matching the requested schema."""
 
 
-def get_chat_model(role: Role, *, settings: Settings | None = None) -> ChatOllama:
-    """Build the native Ollama Cloud chat model for a role (never the /v1 shim)."""
+def get_chat_model(role: Role, *, settings: Settings | None = None) -> BaseChatModel:
+    """Build this worker's model using the configured shared LLM provider."""
+    s = settings or get_settings()
+    provider = os.getenv("LLM_PROVIDER", core_settings.LLM_PROVIDER).strip().lower()
+    if provider == "nvidia":
+        try:
+            return get_shared_chat_model(
+                agent="customer_trends",
+                temperature=s.ollama_temperature,
+                timeout=s.ollama_timeout_s,
+            )
+        except RuntimeError as exc:
+            raise LLMConfigError(str(exc)) from exc
+
     from edrak.core.llm import provider_key
 
-    s = settings or get_settings()
     # Resolved through the shared resolver so this worker gets its own quota,
     # with the same own-key-then-backup-then-shared fallback as every other
     # component.
     key, variable = provider_key("OLLAMA_API_KEY", "customer_trends")
+    if not key and s.ollama_api_key is not None:
+        key = s.ollama_api_key.get_secret_value().strip()  # a key given to this worker directly
     if not key:
-        raise LLMConfigError(
-            f"{variable} is not set: add it to .env at the repository root"
-        )
-    model = s.ollama_model_analysis if role == "analyst" and s.ollama_model_analysis else None
+        raise LLMConfigError(f"{variable} is not set: add it to .env at the repository root")
+    override = {"analyst": s.ollama_model_analysis, "relevance": s.ollama_model_relevance}.get(role)
+    # The relevance filter only sorts comments into two piles, so it asks for little reasoning.
+    effort: dict[str, Any] = {}
+    if role == "relevance" and s.relevance_reasoning:
+        effort["reasoning"] = s.relevance_reasoning
     return ChatOllama(
-        model=model or s.ollama_model,
+        model=override or s.ollama_model,
         base_url=s.ollama_base_url,
         temperature=s.ollama_temperature,
         client_kwargs={
             "headers": {"Authorization": f"Bearer {key}"},
             "timeout": s.ollama_timeout_s,
         },
+        **effort,
     )
 
 

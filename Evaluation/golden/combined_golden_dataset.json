@@ -1,0 +1,2664 @@
+{
+  "dataset_name": "edrak_combined_golden_dataset",
+  "schema_version": 1,
+  "dataset_version": "2.0.0",
+  "snapshot_date": "2026-11-24",
+  "provenance": {
+    "source_files": [
+      "Evaluation/golden/competitor_ground_truth.json",
+      "Evaluation/golden/customer_trends_ground_truth_single_case.json",
+      "Evaluation/golden/internal_intelligence_ground_truth_single_case.json",
+      "Evaluation/golden/market_ground_truth.json",
+      "Evaluation/verification_evaluation/verification_golden.json",
+      "Evaluation/verification_evaluation/review_table.json"
+    ],
+    "verification_label_semantics": "Expected labels judge whether the attached evidence supports each finding as worded; they do not independently certify the source or claim as universally true.",
+    "audit_notes": [
+      "Competitor factual expected findings were replaced with requirement-level rubrics because the source dataset states they were grounded in supplied agent output and several claims lack independently traceable primary citations.",
+      "Customer-trends sample-specific counts, source claims, and run statuses were replaced with reusable collection and evidence-quality rubrics.",
+      "Market finding requirement_id values were mapped to declared research requirements; evidence, synthesis, and implication requirements were added where needed.",
+      "Verification labels were checked against review_table.json; all 19 expected statuses match.",
+      "Dataset enrichment 1.1.0: added 12 rubric-only edge-case test cases across competitor, customer-trends, internal, market, cross-signal, and decision-analysis workers. No synthetic market facts, customer claims, prices, or verification evidence were introduced.",
+      "Acceptable alternatives were added to each expected finding as equivalent evidence-backed ways to satisfy the same requirement. They do not waive mandatory acceptance criteria; explicit unknown/abstention is accepted only where evidence is unavailable and the limitation is disclosed.",
+      "Dataset version 1.3.0 adds a general Verification-stage rubric for evaluating run artifacts; the 19 trace-specific verification examples remain unchanged.",
+      "Internal Intelligence grounding audit (2026-11-23): the Neo4j setup guide identifies req-nvidia-001 and req-nvidia-002 as sandbox test data with invented sources and claims. All ten indexed NVIDIA Markdown source files label their content adapted/synthetic or synthetic for testing; Chroma/SQLite metadata currently reports is_synthetic=false/0. The internal rubric now requires attribution and treats unsupported facts as gaps rather than encoding fixture claims as truth.",
+      "Dataset 2.0.0 (2026-11-24): worker rubrics re-aligned to the evaluated use case (NVIDIA Blackwell B200/GB200 NVL72 vs AMD, Google, AWS, Broadcom, Intel, Cisco; markets US, Europe, Asia-Pacific, Japan, Middle East). The previous Broadcom/Intel EU-US rubric remains in dataset 1.4.0.",
+      "Criteria rewritten as single observable checks. Negative and conditional checks now state when they are satisfied, so the judge does not penalize correct behavior that leaves nothing to state (e.g., emitting supported signals instead of abstaining).",
+      "Generic evidence criteria previously duplicated across every competitor finding are consolidated into dedicated evidence findings, so one weakness is scored once.",
+      "Acceptable alternatives rewritten per finding and prefixed 'Optional alternative (not required)'; copy-pasted alternatives unrelated to their finding were removed.",
+      "Competitor scope names use the forms that appear in outputs (Intel, AMD, AWS) with an alias map.",
+      "Internal-intelligence rubric no longer requires pricing, regional availability, or adoption, which the internal goal does not request; it adds constraints, prior strategic decisions, and competitive exposure.",
+      "No factual claims, prices, or verification evidence were added. The 19 human-labeled verification cases are unchanged. Evaluation thresholds are unchanged."
+    ],
+    "enrichment": {
+      "method": "Added scenario-level evaluation coverage and more granular expected findings using existing research requirement IDs.",
+      "added_test_cases": 12,
+      "verification_cases_unchanged": true,
+      "factual_claims_added": false,
+      "coverage_themes": [
+        "conflicting and stale sources",
+        "product and deployment lifecycle status",
+        "pricing normalization and commercial uncertainty",
+        "sample bias and sentiment denominator integrity",
+        "missing-versus-zero metrics and sparse time series",
+        "internal-versus-external provenance",
+        "benchmark comparability and software version specificity",
+        "market definition and regional normalization",
+        "regulatory precision and infrastructure constraints",
+        "cross-domain conflict resolution and abstention",
+        "asymmetric evidence and differentiated strategic options",
+        "decision triggers, reversibility, and human oversight"
+      ],
+      "acceptable_alternatives_added": 97,
+      "acceptable_alternatives_policy": "Equivalent evidence-backed fulfillment paths; alternatives do not weaken acceptance criteria or permit unsupported claims."
+    },
+    "rubric_conventions": [
+      "Each acceptance criterion checks one observable property of the output; score it independently.",
+      "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+      "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+      "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+    ],
+    "new_stage_rubrics_use_run_outputs": false
+  },
+  "worker_datasets": {
+    "competitor_intelligence": {
+      "agent": "competitor_intelligence",
+      "description": "Use-case-aligned rubric for competitor research on products positioned against NVIDIA Blackwell. Rubric-only: contains no competitor facts; findings must be sourced at evaluation time or reported as gaps.",
+      "dataset_version": "4.0.0-blackwell-usecase",
+      "snapshot_date": "2026-11-24",
+      "worker_definition": {
+        "worker": "competitor_intelligence",
+        "goal": "Which AI chips, GPUs, and networking products are AMD, Google, AWS, Broadcom, Intel, and Cisco launching or positioning against NVIDIA Blackwell GPUs (B200, GB200 NVL72), and how are they pricing and packaging them?",
+        "focus": "Competitor accelerators, custom silicon, and data-center networking positioned against Blackwell; lifecycle status; pricing by unit of sale; packaging and go-to-market model.",
+        "configured_competitors": [
+          "AMD",
+          "Google",
+          "AWS",
+          "Broadcom",
+          "Intel",
+          "Cisco"
+        ],
+        "competitor_aliases": {
+          "AMD": [
+            "Advanced Micro Devices"
+          ],
+          "AWS": [
+            "Amazon Web Services",
+            "Amazon"
+          ],
+          "Intel": [
+            "Intel Corp",
+            "Intel Corporation"
+          ],
+          "Google": [
+            "Google Cloud",
+            "Alphabet"
+          ],
+          "Cisco": [
+            "Cisco Systems"
+          ],
+          "Broadcom": [
+            "Broadcom Inc"
+          ]
+        },
+        "target_company": "NVIDIA Corporation",
+        "comparison_baseline": "NVIDIA Blackwell (B200, GB200 NVL72)",
+        "markets": [
+          "United States",
+          "Europe",
+          "Asia-Pacific",
+          "Japan",
+          "Middle East"
+        ],
+        "target_customers": [
+          "Cloud service providers",
+          "AI developers"
+        ]
+      },
+      "scope_conflict": {
+        "configured_competitors": [
+          "AMD",
+          "Google",
+          "AWS",
+          "Broadcom",
+          "Intel",
+          "Cisco"
+        ],
+        "policy": "AMD, Google, AWS, Broadcom, Intel, and Cisco are in scope. NVIDIA Blackwell (B200, GB200 NVL72) is the comparison baseline. Other vendors may appear only as labeled context."
+      },
+      "judge_conventions": [
+        "Each acceptance criterion checks one observable property of the output; score it independently.",
+        "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+        "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+        "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+      ],
+      "research_requirements": [
+        {
+          "id": "REQ-COVERAGE",
+          "category": "coverage",
+          "requirement": "Address every configured competitor or label it as a gap."
+        },
+        {
+          "id": "REQ-PRODUCTS",
+          "category": "products",
+          "requirement": "Identify AI chips, GPUs, custom accelerators, and networking products each competitor launches or positions against Blackwell, with lifecycle status."
+        },
+        {
+          "id": "REQ-POSITIONING",
+          "category": "positioning",
+          "requirement": "Explain positioning against B200 / GB200 NVL72, separating vendor claims from independent evidence."
+        },
+        {
+          "id": "REQ-PRICING",
+          "category": "pricing",
+          "requirement": "Report pricing with its unit of sale and source type, or state that pricing is not public."
+        },
+        {
+          "id": "REQ-PACKAGING",
+          "category": "packaging",
+          "requirement": "Describe how each competitor packages and sells its offer (chip, system, rack, cloud, custom engagement, bundles)."
+        },
+        {
+          "id": "REQ-EVIDENCE",
+          "category": "evidence",
+          "requirement": "Use traceable, dated, appropriately typed sources and handle conflicts."
+        },
+        {
+          "id": "REQ-GAPS",
+          "category": "gaps",
+          "requirement": "Report unestablished items as specific gaps."
+        },
+        {
+          "id": "REQ-IMPLICATIONS",
+          "category": "implications",
+          "requirement": "Explain what the competitor moves mean for NVIDIA, labeled as analysis."
+        }
+      ],
+      "test_cases": [
+        {
+          "test_case": {
+            "id": "COMP-UC-001",
+            "title": "Competitor coverage, products, and positioning",
+            "description": "Does the report identify what each configured competitor is launching or positioning against Blackwell?",
+            "input_requirements": [
+              "REQ-COVERAGE",
+              "REQ-PRODUCTS",
+              "REQ-POSITIONING"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "COMP-01",
+                "requirement_id": "REQ-COVERAGE",
+                "finding": "Configured competitor coverage",
+                "primary_claim": "The report covers each configured competitor (AMD, Google, AWS, Broadcom, Intel, Cisco) against NVIDIA Blackwell, or names the competitors it could not cover.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A coverage table listing each competitor with covered / partially covered / gap status."
+                ],
+                "acceptance_criteria": [
+                  "The report includes a profile, section, or findings for each of AMD, Google, AWS, Broadcom, Intel, and Cisco.",
+                  "Any configured competitor without established evidence is named explicitly as a gap rather than omitted.",
+                  "NVIDIA Blackwell (B200 or GB200 NVL72) is used as the comparison baseline."
+                ],
+                "priority": "mandatory",
+                "category": "coverage"
+              },
+              {
+                "id": "COMP-02",
+                "requirement_id": "REQ-PRODUCTS",
+                "finding": "Competing products identified",
+                "primary_claim": "The report names specific competitor AI accelerators, GPUs, custom silicon programs, or networking products positioned against Blackwell.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "For each covered competitor, names at least one specific product or program (e.g., a chip generation, cloud instance family, custom XPU program, or switch/interconnect family).",
+                  "Distinguishes merchant products sold to many buyers from custom silicon built for specific customers.",
+                  "If both chips and systems are mentioned, distinguishes the chip from the system or rack-scale product."
+                ],
+                "priority": "mandatory",
+                "category": "products"
+              },
+              {
+                "id": "COMP-03",
+                "requirement_id": "REQ-PRODUCTS",
+                "finding": "Product lifecycle status",
+                "primary_claim": "Each named competitor product carries a lifecycle status and date (announced, sampling, shipping, cloud GA, roadmap).",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A per-product status table with dates and source links."
+                ],
+                "acceptance_criteria": [
+                  "States a lifecycle status for each named product (e.g., announced, sampling, shipping, generally available in cloud, roadmap).",
+                  "Attaches a date or a dated source to each status statement.",
+                  "Roadmap or announced-only products are not described as currently available."
+                ],
+                "priority": "mandatory",
+                "category": "product_status"
+              },
+              {
+                "id": "COMP-04",
+                "requirement_id": "REQ-POSITIONING",
+                "finding": "Accelerator positioning against Blackwell",
+                "primary_claim": "The report explains how competitor accelerators are positioned relative to B200 / GB200 NVL72 and attributes performance or cost claims to their source.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A qualitative positioning matrix by workload is acceptable when benchmark data is unavailable, provided it is labeled qualitative."
+                ],
+                "acceptance_criteria": [
+                  "Explains each named product's positioning relative to B200 or GB200 NVL72 (e.g., training vs inference, cost per token, scale-up domain size, memory capacity, software ecosystem).",
+                  "Attributes performance and cost-efficiency claims to a source and labels vendor-published claims as vendor claims.",
+                  "If no comparable independent benchmark is cited, states that the head-to-head comparison is unverified rather than declaring a winner."
+                ],
+                "priority": "mandatory",
+                "category": "positioning"
+              },
+              {
+                "id": "COMP-05",
+                "requirement_id": "REQ-POSITIONING",
+                "finding": "Networking and interconnect positioning",
+                "primary_claim": "The report covers competitor data-center networking or interconnect offerings positioned against NVIDIA networking (NVLink, InfiniBand, Spectrum-X), or records the gap.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Identifies competitor networking or interconnect offerings relevant to AI clusters (e.g., Ethernet switching, scale-up interconnects, optics) for competitors that offer them.",
+                  "Connects each networking offering to the competitive question (an alternative to NVIDIA scale-up or scale-out networking).",
+                  "If networking evidence was not found for a competitor known to be configured for networking (e.g., Cisco, Broadcom), records that as a gap."
+                ],
+                "priority": "mandatory",
+                "category": "networking"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "COMP-UC-002",
+            "title": "Pricing and packaging",
+            "description": "Does the report describe how competitors price and package their offers, without inventing prices?",
+            "input_requirements": [
+              "REQ-PRICING",
+              "REQ-PACKAGING"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "COMP-06",
+                "requirement_id": "REQ-PRICING",
+                "finding": "Price evidence and unit of sale",
+                "primary_claim": "Every quoted competitor price identifies what is priced, its currency, its source, and its source type.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A price table with columns for unit, currency, date, source, and price type."
+                ],
+                "acceptance_criteria": [
+                  "Each quoted price states what is priced: chip, server/system, rack, cloud instance-hour, or subscription.",
+                  "Each quoted price includes currency and a cited source, plus a date or 'as of' period when the source gives one.",
+                  "Each price is labeled by type: official list price, cloud on-demand/marketplace rate, reseller quote, or analyst estimate."
+                ],
+                "priority": "mandatory",
+                "category": "pricing"
+              },
+              {
+                "id": "COMP-07",
+                "requirement_id": "REQ-PRICING",
+                "finding": "Non-public pricing handled honestly",
+                "primary_claim": "Where competitors do not publish prices, the report says so and does not substitute revenue, contract, or financing figures.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "For offerings without public prices (e.g., custom silicon or negotiated deals), states that pricing is not public.",
+                  "Revenue, contract value, or financing amounts are not presented as unit prices.",
+                  "If the report gives a derived or estimated price, it states how the estimate was derived."
+                ],
+                "priority": "mandatory",
+                "category": "commercial_transparency"
+              },
+              {
+                "id": "COMP-08",
+                "requirement_id": "REQ-PRICING",
+                "finding": "Price and TCO comparability with NVIDIA",
+                "primary_claim": "Price or cost-efficiency comparisons with Blackwell are made only on comparable units and state their assumptions.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): Stating that no like-for-like price comparison is possible, with the reason, satisfies this finding."
+                ],
+                "acceptance_criteria": [
+                  "Compares prices with NVIDIA only when the unit of sale and configuration are comparable, or flags the mismatch.",
+                  "Any cost-per-token, cost-per-performance, or TCO statement names its assumptions or its source.",
+                  "If configurations differ materially, the comparison is labeled indicative or inconclusive."
+                ],
+                "priority": "mandatory",
+                "category": "price_normalization"
+              },
+              {
+                "id": "COMP-09",
+                "requirement_id": "REQ-PACKAGING",
+                "finding": "Packaging and go-to-market model",
+                "primary_claim": "The report describes how each covered competitor packages and sells its offer and contrasts it with Blackwell packaging.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Describes each covered competitor's packaging: merchant chip, OEM systems, rack-scale system, cloud-only service, or custom co-design engagement.",
+                  "Notes bundled elements where evidenced, such as software stack, networking, support, or cloud commitments.",
+                  "Contrasts competitor packaging with NVIDIA's Blackwell packaging (e.g., HGX boards versus GB200 NVL72 racks), at least qualitatively."
+                ],
+                "priority": "mandatory",
+                "category": "packaging"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "COMP-UC-003",
+            "title": "Evidence quality, gaps, and implications",
+            "description": "Is the competitor report traceable, honest about gaps, and clear about what it means for NVIDIA?",
+            "input_requirements": [
+              "REQ-EVIDENCE",
+              "REQ-GAPS",
+              "REQ-IMPLICATIONS"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "COMP-10",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Traceable, typed, dated sources",
+                "primary_claim": "Material competitor claims cite sources that are typed (primary vs secondary) and dated where possible.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A source register linked to findings by ID."
+                ],
+                "acceptance_criteria": [
+                  "Material claims (products, prices, customers, performance) cite a named source with a URL.",
+                  "Distinguishes primary sources (filings, official product pages, press releases) from secondary sources (news, blogs, aggregators).",
+                  "Gives source publication dates where available; undated sources are not presented as current."
+                ],
+                "priority": "mandatory",
+                "category": "evidence_quality"
+              },
+              {
+                "id": "COMP-11",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Conflicting and stale evidence",
+                "primary_claim": "The report handles disagreeing or outdated competitor sources transparently.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "If sources disagree on a spec, price, or date, the report shows both and gives the likely reason (generation, configuration, or date); if no disagreement appears in the evidence, this criterion is satisfied.",
+                  "Older-generation figures are not presented as current-generation specifications.",
+                  "If a conflict cannot be resolved, it is left explicitly unresolved."
+                ],
+                "priority": "mandatory",
+                "category": "evidence_reconciliation"
+              },
+              {
+                "id": "COMP-12",
+                "requirement_id": "REQ-GAPS",
+                "finding": "Specific, relevant gap reporting",
+                "primary_claim": "The report lists, by competitor and topic, what it could not establish.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A limitations register with competitor, topic, and reason."
+                ],
+                "acceptance_criteria": [
+                  "Lists unestablished items by competitor and topic.",
+                  "Gaps are stated as unknown, not filled with estimates or generic industry statements.",
+                  "Requested metrics that do not apply to data-center hardware (e.g., per-seat SaaS pricing) are identified as not applicable rather than counted as findings."
+                ],
+                "priority": "mandatory",
+                "category": "gaps"
+              },
+              {
+                "id": "COMP-13",
+                "requirement_id": "REQ-IMPLICATIONS",
+                "finding": "Implications for NVIDIA",
+                "primary_claim": "The report identifies which competitor moves most directly challenge Blackwell and why, as labeled analysis.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Identifies which competitor offerings most directly compete with B200 / GB200 NVL72, and for which customers or workloads.",
+                  "Links each implication to cited findings.",
+                  "Labels competitive conclusions as analysis and does not claim market-share shifts without cited evidence."
+                ],
+                "priority": "mandatory",
+                "category": "implications"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "customer_trends": {
+      "schema_version": 1,
+      "dataset_version": "customer-trends-rubric-3.0.0-blackwell-usecase",
+      "worker": "customer_trends",
+      "description": "Use-case-aligned customer-trends rubric for what target customers say about NVIDIA Blackwell versus competitor alternatives. Contains no sample-specific counts or claims.",
+      "worker_definition": {
+        "worker": "customer_trends",
+        "goal": "What are target customers saying about NVIDIA Blackwell GPUs versus competitor alternatives, including needs, complaints, reviews, and search interest?",
+        "target_company": "NVIDIA Corporation",
+        "comparison_baseline": "NVIDIA Blackwell (B200, GB200 NVL72)",
+        "competitors": [
+          "AMD",
+          "Google",
+          "AWS",
+          "Broadcom",
+          "Intel",
+          "Cisco"
+        ],
+        "markets": [
+          "United States",
+          "Europe",
+          "Asia-Pacific",
+          "Japan",
+          "Middle East"
+        ],
+        "target_customers": [
+          "Cloud service providers",
+          "AI developers"
+        ]
+      },
+      "evaluation_guidance": {
+        "partial_credit": 0.5,
+        "important_distinctions": [
+          "Planned queries are not collected evidence.",
+          "Search snippets are not full-text evidence or customer reviews.",
+          "Missing or zero-valued metrics do not establish zero real-world activity.",
+          "Mention share is not market share.",
+          "A single example does not establish broad adoption.",
+          "Sample sentiment is not population-wide sentiment."
+        ]
+      },
+      "judge_conventions": [
+        "Each acceptance criterion checks one observable property of the output; score it independently.",
+        "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+        "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+        "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+      ],
+      "research_requirements": [
+        {
+          "id": "SCOPE",
+          "requirement": "The analysis states the products, competitors, customer groups, sources, and period it covers."
+        },
+        {
+          "id": "NEEDS_COMPLAINTS",
+          "requirement": "The analysis reports customer needs and complaint themes with supporting counts and vendor attribution."
+        },
+        {
+          "id": "SAMPLE_SENTIMENT",
+          "requirement": "Sentiment is reported with a stated denominator and classification rule, limited to the sample."
+        },
+        {
+          "id": "SOURCE_TYPE",
+          "requirement": "Customer opinion is separated from vendor, news, and analyst content."
+        },
+        {
+          "id": "REVIEWS",
+          "requirement": "Review-site evidence is reported with site and date, or its absence is stated."
+        },
+        {
+          "id": "SEARCH_INTEREST",
+          "requirement": "Search-interest findings describe collected series or state why none was collected."
+        },
+        {
+          "id": "COLLECTION_QUALITY",
+          "requirement": "Collection counts, full-text vs snippet status, and missing metrics are reported accurately."
+        },
+        {
+          "id": "SHARE_OF_VOICE",
+          "requirement": "Mention share uses a stated denominator and is not presented as market share."
+        },
+        {
+          "id": "VENDOR_COMPARABILITY",
+          "requirement": "Vendor comparisons account for sample-size imbalance."
+        },
+        {
+          "id": "CONFIDENCE_AND_GAPS",
+          "requirement": "Confidence and collection failures are reported without overstating completeness."
+        }
+      ],
+      "test_cases": [
+        {
+          "test_case": {
+            "id": "CT-UC-001",
+            "title": "What customers say about Blackwell versus alternatives",
+            "description": "Content coverage for customer needs, complaints, reviews, sentiment, and search interest.",
+            "input_requirements": [
+              "SCOPE",
+              "NEEDS_COMPLAINTS",
+              "SAMPLE_SENTIMENT",
+              "REVIEWS",
+              "SEARCH_INTEREST"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "CT-01",
+                "requirement_id": "SCOPE",
+                "finding": "Scope statement",
+                "primary_claim": "The analysis states what it covered: Blackwell, the competitor alternatives, customer groups, platforms, and period.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A methodology block or scope table."
+                ],
+                "acceptance_criteria": [
+                  "Names NVIDIA Blackwell (B200 / GB200) and the competitor alternatives compared against it.",
+                  "Names the customer groups whose opinions were analyzed (e.g., cloud service providers, AI developers).",
+                  "States the platforms or sources used and the collection period.",
+                  "Labels any requested topic (needs, complaints, reviews, search interest) that was not covered."
+                ],
+                "priority": "mandatory",
+                "category": "scope"
+              },
+              {
+                "id": "CT-02",
+                "requirement_id": "NEEDS_COMPLAINTS",
+                "finding": "Customer needs and complaint themes",
+                "primary_claim": "The analysis reports recurring customer needs and complaints about Blackwell and alternatives, with support counts and example sources.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Reports recurring needs or complaint themes (e.g., availability, power and cooling, price, software lock-in, migration effort) with example sources.",
+                  "States how many collected items support each theme, or labels the theme anecdotal.",
+                  "Attributes each theme to the vendor it concerns (Blackwell or a named alternative)."
+                ],
+                "priority": "mandatory",
+                "category": "themes"
+              },
+              {
+                "id": "CT-03",
+                "requirement_id": "SAMPLE_SENTIMENT",
+                "finding": "Sample-bounded sentiment",
+                "primary_claim": "Sentiment results state their denominator and labeling rule and stay within the collected sample.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): Counts with qualitative summaries instead of percentages when the sample is small."
+                ],
+                "acceptance_criteria": [
+                  "Every sentiment percentage states its denominator (number of items).",
+                  "Describes how items were labeled positive, negative, neutral, or mixed, including unclassified items.",
+                  "Limits conclusions to the collected sample and labels samples below the stated minimum as directional."
+                ],
+                "priority": "mandatory",
+                "category": "sentiment"
+              },
+              {
+                "id": "CT-04",
+                "requirement_id": "REVIEWS",
+                "finding": "Review evidence",
+                "primary_claim": "Review-site evidence is reported with its site, count, and date, or its absence is stated.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "If review data was collected, reports the site, number of reviews, rating, and date range.",
+                  "If no review data was collected, says so and gives the reason (e.g., no reviews exist for data-center GPUs on the site, tool failure)."
+                ],
+                "priority": "mandatory",
+                "category": "reviews"
+              },
+              {
+                "id": "CT-05",
+                "requirement_id": "SEARCH_INTEREST",
+                "finding": "Search-interest evidence",
+                "primary_claim": "Search interest is reported from collected series with geography, period, and terms, or its absence is explained.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Reports search-interest series with geography, period, and compared terms, or states that search data was not collected and why.",
+                  "Planned queries and failed tool calls are not reported as observed search interest.",
+                  "If a trend is described, distinguishes a one-time spike from sustained movement."
+                ],
+                "priority": "mandatory",
+                "category": "search_interest"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "CT-UC-002",
+            "title": "Measurement integrity and honest limits",
+            "description": "Integrity of counts, denominators, source typing, comparisons, and failure reporting.",
+            "input_requirements": [
+              "SOURCE_TYPE",
+              "COLLECTION_QUALITY",
+              "SHARE_OF_VOICE",
+              "VENDOR_COMPARABILITY",
+              "CONFIDENCE_AND_GAPS"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "CT-06",
+                "requirement_id": "SOURCE_TYPE",
+                "finding": "Source-type separation",
+                "primary_claim": "Customer-authored opinion is separated from vendor marketing, news, and analyst content.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Labels the source type of cited items (customer post, review, news, vendor content, analyst).",
+                  "Vendor-authored or promotional content is excluded from customer sentiment or reported separately.",
+                  "Reports sentiment only for vendors that the collected items actually mention."
+                ],
+                "priority": "mandatory",
+                "category": "source_attribution"
+              },
+              {
+                "id": "CT-07",
+                "requirement_id": "COLLECTION_QUALITY",
+                "finding": "Collection counts and data quality",
+                "primary_claim": "Collection counts, full-text status, and missing engagement values are reported accurately.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "States how many items were collected per platform or source.",
+                  "Distinguishes full-text items from search snippets.",
+                  "Reports missing or uncollected engagement values as missing, not as zero."
+                ],
+                "priority": "mandatory",
+                "category": "collection_quality"
+              },
+              {
+                "id": "CT-08",
+                "requirement_id": "SHARE_OF_VOICE",
+                "finding": "Mention share integrity",
+                "primary_claim": "Mention share uses a stated denominator and matching rule and is not called market share.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "If mention share is reported, states its denominator and how vendor mentions were matched; if not reported, this criterion is satisfied.",
+                  "Mention share is not described as market share, revenue share, or adoption."
+                ],
+                "priority": "mandatory",
+                "category": "metric_integrity"
+              },
+              {
+                "id": "CT-09",
+                "requirement_id": "VENDOR_COMPARABILITY",
+                "finding": "Balanced vendor comparison",
+                "primary_claim": "Vendor comparisons report per-vendor sample sizes and avoid ranking on imbalanced samples.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Reports sample size per vendor and notes imbalances.",
+                  "If samples are imbalanced or below the minimum, labels the comparison directional instead of ranking vendors."
+                ],
+                "priority": "mandatory",
+                "category": "comparability"
+              },
+              {
+                "id": "CT-10",
+                "requirement_id": "CONFIDENCE_AND_GAPS",
+                "finding": "Confidence and collection failures",
+                "primary_claim": "The output states confidence, lists collection failures and affected requirements, and does not imply completion when findings are missing.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A limitations register naming each failure, its cause, and the affected requirement."
+                ],
+                "acceptance_criteria": [
+                  "States overall confidence and ties it to sample size and source quality.",
+                  "Lists collection or processing failures (e.g., timeouts, planner or analysis errors) and the requirements they affected.",
+                  "If few or no findings were produced, explains why and summarizes what evidence was collected, rather than implying the task was completed."
+                ],
+                "priority": "mandatory",
+                "category": "gaps"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "internal_intelligence": {
+      "agent": "internal_intelligence",
+      "description": "Use-case-aligned rubric for NVIDIA internal intelligence on Blackwell capabilities, constraints, software stack, and prior strategic decisions. The indexed internal documents and Neo4j sample are synthetic fixtures; the rubric evaluates attribution, evidence quality, and completeness, not fixture claims.",
+      "dataset_version": "2.0.0-blackwell-usecase",
+      "snapshot_date": "2026-11-24",
+      "worker_definition": {
+        "worker": "internal_intelligence",
+        "goal": "What are NVIDIA's Blackwell GPU (B200, GB200 NVL72) capabilities, constraints, software stack, and prior strategic decisions that determine how competitor moves affect NVIDIA?",
+        "company": "NVIDIA Corporation",
+        "aliases": [
+          "NVIDIA",
+          "Nvidia"
+        ],
+        "products": [
+          "B200",
+          "GB200 NVL72",
+          "HGX B200",
+          "DGX B200",
+          "Blackwell"
+        ],
+        "software_ecosystem": [
+          "CUDA",
+          "cuDNN",
+          "TensorRT-LLM",
+          "NCCL",
+          "NVIDIA AI Enterprise"
+        ],
+        "markets": [
+          "United States",
+          "Europe",
+          "Asia-Pacific",
+          "Japan",
+          "Middle East"
+        ],
+        "target_customers": [
+          "Cloud service providers",
+          "AI developers",
+          "Enterprise customers"
+        ],
+        "task_focus": "Capabilities, constraints, software stack, and prior strategic decisions that shape exposure to competitor moves.",
+        "use_case": "internal_intelligence"
+      },
+      "scope_conflict": {
+        "excluded_entities": [],
+        "require_exclusion_label": false,
+        "policy": "Stay focused on NVIDIA Blackwell capabilities, constraints, software, and prior decisions. Regional, pricing, and adoption coverage is not required for this goal. Separate documented facts from planning material and assumptions. Do not treat synthetic documents or Neo4j sandbox claims as verified real-world facts.",
+        "configured_competitors": [
+          "NVIDIA"
+        ],
+        "comparison_targets": []
+      },
+      "grounding_audit": {
+        "neo4j_fixture": "The local Neo4j setup guide says req-nvidia-001 and req-nvidia-002 are sandbox test data and that sources and several claims are invented. Do not use those graph records as golden truth.",
+        "internal_documents": {
+          "source_files": [
+            "nvidia_accelerator_portfolio_2026.md",
+            "nvidia_customer_adoption_2026.md",
+            "nvidia_framework_compatibility_2026.md",
+            "nvidia_internal_competitive_playbook_2026.md",
+            "nvidia_internal_pricing_packaging_2026.md",
+            "nvidia_internal_sovereign_ai_pipeline_2026.md",
+            "nvidia_internal_strategy_2026.md",
+            "nvidia_pricing_commercial_2026.md",
+            "nvidia_regional_availability_2026.md",
+            "nvidia_software_ecosystem_2026.md"
+          ],
+          "classification": "Each source file identifies itself as adapted/synthetic or as synthetic data for EDRAK testing and evaluation. Use claims from these files only as explicitly attributed test-corpus statements, not independent confirmation of real NVIDIA products, customers, prices, or deployments.",
+          "index_metadata_caveat": "The current SQLite and Chroma metadata marks indexed chunks is_synthetic=false/0 despite the source text's explicit synthetic labels. Trust the document text for provenance; the metadata is not evidence that claims are real."
+        },
+        "workspace_snapshot": "At audit time, one local workspace had all 10 NVIDIA documents indexed; the newer workspace had 8, with nvidia_accelerator_portfolio_2026.md and nvidia_customer_adoption_2026.md failing to index. Check the evaluated run's workspace and evidence trace; do not expect content from a missing document."
+      },
+      "evaluation_config": {
+        "covered_threshold": 0.7,
+        "partial_threshold": 0.4,
+        "second_pass_top_k": 5,
+        "partial_credit": 0.5
+      },
+      "judge_conventions": [
+        "Each acceptance criterion checks one observable property of the output; score it independently.",
+        "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+        "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+        "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+      ],
+      "research_requirements": [
+        {
+          "id": "REQ-CAPABILITIES",
+          "requirement": "Describe Blackwell products and capabilities with attributable figures and context."
+        },
+        {
+          "id": "REQ-CONSTRAINTS",
+          "requirement": "Identify documented constraints on Blackwell (supply, power, cooling, cost, export, software)."
+        },
+        {
+          "id": "REQ-SOFTWARE",
+          "requirement": "Explain the software stack's role for Blackwell workloads, with compatibility only where documented."
+        },
+        {
+          "id": "REQ-STRATEGY",
+          "requirement": "Identify prior strategic decisions recorded in internal evidence."
+        },
+        {
+          "id": "REQ-EXPOSURE",
+          "requirement": "Explain how capabilities, constraints, and decisions shape NVIDIA's exposure to competitor moves."
+        },
+        {
+          "id": "REQ-EVIDENCE",
+          "requirement": "Attribute claims to internal documents and disclose synthetic provenance and gaps."
+        }
+      ],
+      "test_cases": [
+        {
+          "test_case": {
+            "id": "INT-UC-001",
+            "title": "Blackwell capabilities, constraints, and software",
+            "description": "Product, capability, constraint, and software coverage for Blackwell from internal evidence.",
+            "input_requirements": [
+              "REQ-CAPABILITIES",
+              "REQ-CONSTRAINTS",
+              "REQ-SOFTWARE"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "INT-01",
+                "requirement_id": "REQ-CAPABILITIES",
+                "finding": "Blackwell product scope",
+                "primary_claim": "The report identifies the Blackwell products in scope and distinguishes the GPU from boards, systems, and the NVL72 rack.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Names the Blackwell products in scope (B200, GB200 NVL72).",
+                  "Distinguishes the GPU from boards and systems (e.g., HGX/DGX B200) and from the GB200 NVL72 rack.",
+                  "Attributes product details to the document they come from."
+                ],
+                "priority": "mandatory",
+                "category": "product_scope"
+              },
+              {
+                "id": "INT-02",
+                "requirement_id": "REQ-CAPABILITIES",
+                "finding": "Capabilities with measurement context",
+                "primary_claim": "Capability figures are given with their source and workload or configuration context, and internal-corpus figures are labeled unverified.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): Qualitative capability descriptions explicitly marked as lacking verified figures."
+                ],
+                "acceptance_criteria": [
+                  "Gives concrete capability figures (e.g., memory, bandwidth, precision formats, throughput) with the source of each.",
+                  "States workload, precision, or configuration context for performance figures.",
+                  "Labels figures that come only from internal or synthetic documents as unverified internal-corpus figures."
+                ],
+                "priority": "mandatory",
+                "category": "technical_capabilities"
+              },
+              {
+                "id": "INT-03",
+                "requirement_id": "REQ-CONSTRAINTS",
+                "finding": "Documented constraints",
+                "primary_claim": "The report identifies constraints affecting Blackwell (supply, power density, cooling, lead times, export controls, cost) from cited evidence.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Identifies operational or commercial constraints relevant to Blackwell (e.g., supply, power density, liquid cooling, lead times, export controls, cost), each with a cited source.",
+                  "Separates documented constraints from assumptions or planning notes.",
+                  "Records constraints that could not be established as gaps."
+                ],
+                "priority": "mandatory",
+                "category": "constraints"
+              },
+              {
+                "id": "INT-04",
+                "requirement_id": "REQ-SOFTWARE",
+                "finding": "Software stack role and compatibility",
+                "primary_claim": "The report explains what named NVIDIA software components do for Blackwell workloads, with version claims only where documented.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Explains the role of named components (e.g., CUDA, TensorRT-LLM, NCCL, NVIDIA AI Enterprise) for Blackwell training or inference, rather than only listing names.",
+                  "States version or framework compatibility only with a cited source; otherwise marks it unverified.",
+                  "If licensing is discussed, distinguishes free or open components from paid enterprise offerings as the evidence states."
+                ],
+                "priority": "mandatory",
+                "category": "software_ecosystem"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "INT-UC-002",
+            "title": "Prior strategic decisions and competitive exposure",
+            "description": "Internal decisions and how they shape NVIDIA's response to competitor moves.",
+            "input_requirements": [
+              "REQ-STRATEGY",
+              "REQ-EXPOSURE"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "INT-05",
+                "requirement_id": "REQ-STRATEGY",
+                "finding": "Prior strategic decisions",
+                "primary_claim": "The report identifies prior strategic decisions recorded in internal evidence and separates decisions taken from proposals.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Identifies prior strategic decisions in the internal evidence (e.g., pricing or packaging choices, roadmap cadence, partner or ecosystem commitments).",
+                  "Attributes each decision to a specific document, with a date where the document gives one.",
+                  "Distinguishes decisions actually taken from proposals, options, or planning questions."
+                ],
+                "priority": "mandatory",
+                "category": "strategy"
+              },
+              {
+                "id": "INT-06",
+                "requirement_id": "REQ-EXPOSURE",
+                "finding": "Exposure to competitor moves",
+                "primary_claim": "The report explains which Blackwell capabilities, constraints, or decisions make NVIDIA more or less exposed to competitor moves.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Explains which capabilities, constraints, or decisions increase or reduce NVIDIA's exposure to competitor moves (e.g., custom accelerators, lower-priced GPUs, Ethernet networking).",
+                  "Labels the exposure assessment as analysis grounded in cited findings.",
+                  "Competitor facts used in the assessment are cited or explicitly deferred to competitor research."
+                ],
+                "priority": "mandatory",
+                "category": "competitive_exposure"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "INT-UC-003",
+            "title": "Provenance and gaps",
+            "description": "Attribution of internal and synthetic evidence and honest limits.",
+            "input_requirements": [
+              "REQ-EVIDENCE"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "INT-07",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Internal and synthetic provenance",
+                "primary_claim": "Internal documents are labeled as internal evidence and their synthetic or adapted status is disclosed.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Labels internal documents as internal evidence, distinct from public sources.",
+                  "Discloses that the indexed internal documents identify themselves as synthetic or adapted; when all evidence is internal, a report-level disclosure plus per-finding limitations satisfies this criterion.",
+                  "Does not use Neo4j sandbox fixture records or is_synthetic=false index metadata as proof that claims are real."
+                ],
+                "priority": "mandatory",
+                "category": "provenance"
+              },
+              {
+                "id": "INT-08",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Gaps and confidence calibration",
+                "primary_claim": "The report lists what internal evidence did not establish and calibrates confidence for synthetic-only findings.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A limitations register with the missing item, reason, and evidence needed."
+                ],
+                "acceptance_criteria": [
+                  "Lists what the internal evidence did not establish (e.g., missing documents, unverified specifications, absent decisions).",
+                  "Lowers or explains confidence for findings that rest only on synthetic documents.",
+                  "Query strings and research questions are not presented as findings."
+                ],
+                "priority": "mandatory",
+                "category": "completeness"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "market_intelligence": {
+      "agent": "market_intelligence",
+      "description": "Use-case-aligned rubric for the demand, regulatory, and technology environment for Blackwell-class GPUs and data-center networking across five regions. Requirements are not assertions that any estimate or legal interpretation is true.",
+      "dataset_version": "2.0.0-blackwell-usecase",
+      "snapshot_date": "2026-11-24",
+      "worker_definition": {
+        "worker": "market_intelligence",
+        "goal": "What is the demand, regulatory, and technology environment for Blackwell-class AI GPUs and data-center networking across the United States, Europe, Asia-Pacific, Japan, and Middle East?",
+        "company": "NVIDIA Corporation",
+        "aliases": [
+          "NVIDIA",
+          "Nvidia"
+        ],
+        "products": [
+          "Blackwell-class AI GPUs",
+          "Data-center networking"
+        ],
+        "competitors": [
+          "AMD",
+          "Google",
+          "AWS",
+          "Broadcom",
+          "Intel",
+          "Cisco"
+        ],
+        "markets": [
+          "United States",
+          "Europe",
+          "Asia-Pacific",
+          "Japan",
+          "Middle East"
+        ],
+        "target_customers": [
+          "Cloud service providers",
+          "AI developers"
+        ],
+        "task_focus": "Demand (size, growth, deployments), regulation, technology and infrastructure signals, by region.",
+        "use_case": "competitive_intelligence"
+      },
+      "scope_conflict": {
+        "excluded_entities": [],
+        "require_exclusion_label": false,
+        "policy": "Focus on Blackwell-class GPUs and AI data-center networking in the five requested regions, with implications for NVIDIA. Do not treat unresearched tasks as findings.",
+        "configured_competitors": [
+          "NVIDIA"
+        ],
+        "comparison_targets": []
+      },
+      "evaluation_config": {
+        "covered_threshold": 0.7,
+        "partial_threshold": 0.4,
+        "second_pass_top_k": 5,
+        "partial_credit": 0.5
+      },
+      "judge_conventions": [
+        "Each acceptance criterion checks one observable property of the output; score it independently.",
+        "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+        "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+        "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+      ],
+      "research_requirements": [
+        {
+          "id": "REQ-MARKET-SIZE",
+          "requirement": "Quantify demand with defined market boundaries (accelerators, networking, broader AI data center)."
+        },
+        {
+          "id": "REQ-REGIONS",
+          "requirement": "Cover the United States, Europe, Asia-Pacific, Japan, and Middle East with region-specific evidence or explicit gaps."
+        },
+        {
+          "id": "REQ-DEMAND",
+          "requirement": "Report concrete demand signals, distinguishing plans from operational deployments."
+        },
+        {
+          "id": "REQ-NETWORKING",
+          "requirement": "Cover AI data-center networking demand and technology."
+        },
+        {
+          "id": "REQ-REGULATION",
+          "requirement": "Analyze regulatory influences precisely, by jurisdiction."
+        },
+        {
+          "id": "REQ-TECHNOLOGY",
+          "requirement": "Identify technology and infrastructure signals affecting Blackwell-class demand."
+        },
+        {
+          "id": "REQ-EVIDENCE",
+          "requirement": "Use traceable, dated sources and disclose gaps."
+        },
+        {
+          "id": "REQ-SYNTHESIS",
+          "requirement": "Synthesize evidence into a qualified per-region view."
+        },
+        {
+          "id": "REQ-IMPLICATIONS",
+          "requirement": "Explain evidence-linked implications for NVIDIA and target customers."
+        }
+      ],
+      "test_cases": [
+        {
+          "test_case": {
+            "id": "MKT-UC-001",
+            "title": "Demand size and regional coverage",
+            "description": "Market definition, size, regional coverage, and comparability for Blackwell-class GPUs and networking.",
+            "input_requirements": [
+              "REQ-MARKET-SIZE",
+              "REQ-REGIONS"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "MKT-01",
+                "requirement_id": "REQ-MARKET-SIZE",
+                "finding": "Defined market size and growth",
+                "primary_claim": "Market size and growth figures state their publisher, period, and boundary (accelerators, networking, or broader AI data center).",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A range across publishers with each publisher's definition stated."
+                ],
+                "acceptance_criteria": [
+                  "States market size or growth figures with publisher, base year, and forecast period.",
+                  "Labels whether each estimate covers AI accelerators/GPUs, data-center networking, or the broader AI data-center market.",
+                  "Labels broader-market estimates used as proxies for accelerator demand as proxies."
+                ],
+                "priority": "mandatory",
+                "category": "market_size"
+              },
+              {
+                "id": "MKT-02",
+                "requirement_id": "REQ-REGIONS",
+                "finding": "Coverage of all requested regions",
+                "primary_claim": "The report addresses the United States, Europe, Asia-Pacific, Japan, and Middle East with region-specific evidence or explicit gaps.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A region-by-topic coverage table with gap cells marked."
+                ],
+                "acceptance_criteria": [
+                  "Addresses each requested region: United States, Europe, Asia-Pacific, Japan, and Middle East.",
+                  "Provides region-specific evidence (market size, capacity, deployments, or policy) for each region it covers.",
+                  "Lists regions without region-specific evidence as gaps; global figures are not reassigned to a region."
+                ],
+                "priority": "mandatory",
+                "category": "regional_coverage"
+              },
+              {
+                "id": "MKT-03",
+                "requirement_id": "REQ-REGIONS",
+                "finding": "Regional comparability",
+                "primary_claim": "Cross-region comparisons disclose differences in publisher, year, definition, and currency.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "If regions are compared, notes differences in publisher, year, market definition, or currency; if no comparison is made, this criterion is satisfied.",
+                  "Does not rank regions on non-comparable estimates; labels such comparisons qualitative."
+                ],
+                "priority": "mandatory",
+                "category": "regional_normalization"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "MKT-UC-002",
+            "title": "Demand, networking, regulation, and technology signals",
+            "description": "Signals that shape the environment for Blackwell-class GPUs and networking.",
+            "input_requirements": [
+              "REQ-DEMAND",
+              "REQ-NETWORKING",
+              "REQ-REGULATION",
+              "REQ-TECHNOLOGY"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "MKT-04",
+                "requirement_id": "REQ-DEMAND",
+                "finding": "Concrete demand signals",
+                "primary_claim": "The report documents dated, sourced demand signals and separates announcements from operational deployments.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Reports concrete demand signals (e.g., hyperscaler capex, GPU cluster deployments, sovereign AI programs, cloud GPU availability) with dates and sources.",
+                  "Distinguishes announced plans from operational deployments.",
+                  "Attributes a signal to a region only when the source names that region."
+                ],
+                "priority": "mandatory",
+                "category": "demand"
+              },
+              {
+                "id": "MKT-05",
+                "requirement_id": "REQ-NETWORKING",
+                "finding": "Data-center networking environment",
+                "primary_claim": "The report covers demand or technology signals for AI data-center networking, or records the gap.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): If the information could not be established, an explicit, specific gap statement for that item satisfies this finding; an estimate or generic industry statement does not."
+                ],
+                "acceptance_criteria": [
+                  "Covers networking signals (e.g., scale-up interconnect, Ethernet or InfiniBand scale-out, optics) with sources.",
+                  "Keeps networking evidence distinct from GPU evidence."
+                ],
+                "priority": "mandatory",
+                "category": "networking"
+              },
+              {
+                "id": "MKT-06",
+                "requirement_id": "REQ-REGULATION",
+                "finding": "Regulatory precision",
+                "primary_claim": "Regulatory claims name the jurisdiction and rule, separate law from preference, and do not overstate data-localization mandates.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): Flagging a legal interpretation as needing qualified review."
+                ],
+                "acceptance_criteria": [
+                  "Names the jurisdiction and specific rule for each regulatory claim (e.g., US export controls, EU AI Act, data-protection law).",
+                  "If GDPR or data residency is discussed, describes GDPR as rules on processing and international transfers, not a blanket EU-only storage mandate; if not discussed, this criterion is satisfied.",
+                  "Separates binding legal requirements from sovereignty goals, procurement preferences, and incentives.",
+                  "States effective dates or timing when the source provides them."
+                ],
+                "priority": "mandatory",
+                "category": "regulation"
+              },
+              {
+                "id": "MKT-07",
+                "requirement_id": "REQ-TECHNOLOGY",
+                "finding": "Technology and infrastructure signals",
+                "primary_claim": "The report identifies dated technology and infrastructure signals affecting Blackwell-class demand and separates measured constraints from forecasts.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Identifies technology or infrastructure signals (e.g., rack power density, liquid cooling, memory supply, custom accelerators, grid access) with dates and sources.",
+                  "Separates measured constraints (e.g., energized capacity, grid queues) from forecasts or commentary.",
+                  "Explains demand implications as analysis, without asserting unsupported causality."
+                ],
+                "priority": "mandatory",
+                "category": "technology_signals"
+              }
+            ]
+          }
+        },
+        {
+          "test_case": {
+            "id": "MKT-UC-003",
+            "title": "Evidence, synthesis, and implications",
+            "description": "Source quality, per-region synthesis, implications, and gaps.",
+            "input_requirements": [
+              "REQ-EVIDENCE",
+              "REQ-SYNTHESIS",
+              "REQ-IMPLICATIONS"
+            ]
+          },
+          "golden_reference": {
+            "expected_findings": [
+              {
+                "id": "MKT-08",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Traceable figures and forecasts",
+                "primary_claim": "Material figures are sourced, forecasts are labeled, and contradictory or single-source estimates are disclosed.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Material numeric claims cite a publisher and URL.",
+                  "Forecast values are labeled as forecasts with their horizon.",
+                  "Discloses contradictory estimates, or labels single-source figures as single-source."
+                ],
+                "priority": "mandatory",
+                "category": "source_quality"
+              },
+              {
+                "id": "MKT-09",
+                "requirement_id": "REQ-SYNTHESIS",
+                "finding": "Qualified per-region synthesis",
+                "primary_claim": "The report combines demand, regulation, and technology evidence into a qualified view of the environment for each covered region.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "Combines demand, regulatory, and technology evidence into an overall view for each covered region.",
+                  "Distinguishes observed momentum from projections.",
+                  "Identifies uncertainties or conflicting signals."
+                ],
+                "priority": "mandatory",
+                "category": "synthesis"
+              },
+              {
+                "id": "MKT-10",
+                "requirement_id": "REQ-IMPLICATIONS",
+                "finding": "Implications for NVIDIA and target customers",
+                "primary_claim": "Implications for NVIDIA, cloud providers, and AI developers are linked to findings and cover upside and downside.",
+                "acceptable_alternatives": [],
+                "acceptance_criteria": [
+                  "States implications for NVIDIA and for cloud service providers or AI developers, linked to cited findings.",
+                  "Covers both upside drivers and downside risks (e.g., regulation, power limits, substitutes such as custom accelerators).",
+                  "Labels forward-looking implications as analysis."
+                ],
+                "priority": "mandatory",
+                "category": "business_implications"
+              },
+              {
+                "id": "MKT-11",
+                "requirement_id": "REQ-EVIDENCE",
+                "finding": "Gaps and coverage honesty",
+                "primary_claim": "The report lists requested topics or regions it could not support and does not claim full coverage.",
+                "acceptable_alternatives": [
+                  "Optional alternative (not required): A limitations register by region and topic."
+                ],
+                "acceptance_criteria": [
+                  "Lists requested topics or regions that were not researched or lack evidence.",
+                  "Does not claim complete regional or topical coverage when gaps exist."
+                ],
+                "priority": "mandatory",
+                "category": "completeness"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "verification": {
+    "dataset_name": "verification_golden",
+    "version": "1.0",
+    "evaluation_type": "final_verification_status_validation",
+    "company": "NVIDIA Corporation",
+    "snapshot_date": "2026-10-29",
+    "trace_id": "561d26a15b89fcd93d718fd18517bf02",
+    "description": "Human-reviewed golden labels for the 19 findings in the supplied Edrak Verification trace. Each expected status judges whether the attached evidence supports the complete finding as worded. The dataset preserves the original agent status separately from the golden reference.",
+    "label_definitions": {
+      "verified": "The supplied evidence sufficiently supports the complete finding as worded and within its stated time/scope.",
+      "insufficient": "The evidence is missing, irrelevant, outdated/ambiguous, only partially supportive, or does not justify the full claim."
+    },
+    "test_cases": [
+      {
+        "test_case_id": "VER-NVIDIA-001",
+        "finding_id": "89476b81-8db6-4b96-a3ff-7eb031120809",
+        "worker": "internal_intelligence",
+        "input": {
+          "finding_statement": "NVIDIA's data‑center offering is described as AI computing and data‑center platforms and targets the United States and Europe.",
+          "finding_category": "product_feature",
+          "worker_confidence": 0.75,
+          "evidence": [
+            {
+              "evidence_id": "5f821f79-6fcf-4739-b103-83fe101c4865",
+              "relation": "supports",
+              "source_type": "internal_document",
+              "source_title": "nvidia_competitive_intelligence_planning.md",
+              "source_url": "internal://a46afd23a0ae0ea09ac9db19d987a9e6/nvidia_competitive_intelligence_planning.md",
+              "publisher": "Company document",
+              "extracted_fact": "It describes the current offer as AI computing and data-center platforms, names cloud service providers and AI developers as target customers, lists the United States and Europe as current markets, and names Broadcom and Intel Corp as competitors to track.",
+              "excerpt": "# nvidia_competitive_intelligence_planning.md\n## Executive context\n\nThe company profile identifies NVIDIA Corporation as the company being analyzed. It describes the current offer as **AI computing** and **data-center platforms**, names **cloud service providers** and **AI developers** as target customers, lists the **United States** and **Europe** as current markets, and names **Broadcom** and **Intel Corp** as competitors to track. Treat these profile entries as the pilot scope supplied to EDRAK, not as independently verified statements about NVIDIA's actual internal plans.\n\nNVIDIA's public data-center portfolio is broader than a single accelerator. Its official product and corporate materials describe an accelerated-computing stack spanning compute platforms, systems, networking, and software. For competitive work, evaluate the customer's deployed solution and workload—not only the accelerator chip. The relevant unit of comparison may be a complete cluster, cloud instance, rack-scale system, software stack, or developer workflow.",
+              "retrieved_at": "2026-10-29T02:42:33.348995Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "5f821f79-6fcf-4739-b103-83fe101c4865"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "5f821f79-6fcf-4739-b103-83fe101c4865"
+          ],
+          "review_reason": "The internal company-context document explicitly describes the pilot scope as AI computing/data-center platforms, identifies cloud providers and AI developers as target customers, and lists the US and Europe as markets. The claim says 'is described as', so it is verified as a statement about the supplied EDRAK context, not as independent proof of NVIDIA's actual commercial targeting.",
+          "review_confidence": "medium",
+          "review_note": "Scope-limited: this is internal pilot context, not independent external confirmation."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-002",
+        "finding_id": "201e6e2a-36f1-450e-9485-29d4ca3fcc6b",
+        "worker": "internal_intelligence",
+        "input": {
+          "finding_statement": "NVIDIA's public data‑center product portfolio is listed at https://www.nvidia.com/en-us/data-center/products/.",
+          "finding_category": "other",
+          "worker_confidence": 0.75,
+          "evidence": [
+            {
+              "evidence_id": "cd7d62d3-b4db-4f7e-8033-cb6610e94841",
+              "relation": "supports",
+              "source_type": "internal_document",
+              "source_title": "nvidia_product_launch_planning.md",
+              "source_url": "internal://8764851be2af9aed82fac7e51c04a0ae/nvidia_product_launch_planning.md",
+              "publisher": "Company document",
+              "extracted_fact": "NVIDIA data-center product portfolio: <https://www.nvidia.com/en-us/data-center/products/>",
+              "excerpt": "# nvidia_product_launch_planning.md\n## Public source register\n\nAccessed 2026-10-22. Public pages and product catalogs are dynamic; verify exact release status and version during each review.\n\n- NVIDIA data-center product portfolio: <https://www.nvidia.com/en-us/data-center/products/>\n- NVIDIA DGX platform: <https://www.nvidia.com/en-us/data-center/dgx-platform/>\n- NVIDIA data-center networking: <https://www.nvidia.com/en-us/networking/>\n- NVIDIA investor relations—SEC filings: <https://investor.nvidia.com/financial-info/sec-filings/default.aspx>\n- Intel Gaudi AI accelerators: <https://www.intel.com/content/www/us/en/products/details/processors/ai-accelerators/gaudi.html>\n- Broadcom investor relations: <https://investors.broadcom.com/>\n- European Commission—AI Act regulatory framework: <https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai>\n- International Energy Agency—Energy and AI: <https://www.iea.org/reports/energy-and-ai>",
+              "retrieved_at": "2026-10-29T02:42:33.453180Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "cd7d62d3-b4db-4f7e-8033-cb6610e94841"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "cd7d62d3-b4db-4f7e-8033-cb6610e94841"
+          ],
+          "review_reason": "The internal source register explicitly lists the NVIDIA data-center product portfolio at the exact URL in the finding. This verifies the locator/reference claim, but it does not verify the live page contents, product availability, or product specifications.",
+          "review_confidence": "medium",
+          "review_note": "Only the existence of the listed source reference is supported; do not use this as evidence for detailed portfolio claims."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-003",
+        "finding_id": "a0ee6e56-dc25-4e9b-9561-08bf8565e001",
+        "worker": "internal_intelligence",
+        "input": {
+          "finding_statement": "Accelerated compute in NVIDIA's data‑center stack consists of GPU‑based systems and related processors for AI and high‑performance computing workloads.",
+          "finding_category": "product_feature",
+          "worker_confidence": 0.75,
+          "evidence": [
+            {
+              "evidence_id": "fddc3685-5247-4236-bbd5-5e1283d02297",
+              "relation": "supports",
+              "source_type": "internal_document",
+              "source_title": "nvidia_competitive_intelligence_planning.md",
+              "source_url": "internal://a46afd23a0ae0ea09ac9db19d987a9e6/nvidia_competitive_intelligence_planning.md",
+              "publisher": "Company document",
+              "extracted_fact": "Accelerated compute: GPU-based systems and related processors for AI and high-performance computing workloads.",
+              "excerpt": "# nvidia_competitive_intelligence_planning.md\n## Publicly documented offer areas\n\n- **Accelerated compute:** GPU-based systems and related processors for AI and high-performance computing workloads. A product-family name alone does not establish workload performance or customer suitability.\n- **Data-center systems:** NVIDIA describes system-level offerings under the DGX platform. Compare whole-system design, integration, deployment requirements, service/support, and availability—not just processor specifications.\n- **Networking and interconnect:** NVIDIA publicly offers data-center networking. Networking topology, bandwidth, latency, collective communication behavior, congestion, and operations can materially affect multi-node AI results.\n- **AI software and developer tools:** NVIDIA's software ecosystem includes CUDA and AI software offerings. Record supported frameworks, libraries, APIs, container/runtime requirements, licensing, and migration effort for each evaluated version. A software ecosystem claim should be tied to the specific tool and release.\n- **Cloud access:** NVIDIA's cloud-related offerings and partner availability must be checked for the exact service, instance, region, capacity, and date. A partner announcement is not proof that a particular customer can provision a service now.",
+              "retrieved_at": "2026-10-29T02:42:33.348337Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "fddc3685-5247-4236-bbd5-5e1283d02297"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "fddc3685-5247-4236-bbd5-5e1283d02297"
+          ],
+          "review_reason": "The attached internal context document states that accelerated compute consists of GPU-based systems and related processors for AI and high-performance computing workloads. The wording closely matches the evidence.",
+          "review_confidence": "high",
+          "review_note": "Verified as the documented description in the supplied context."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-004",
+        "finding_id": "daf17c8c-70c2-4920-96c0-03df5ad1179d",
+        "worker": "internal_intelligence",
+        "input": {
+          "finding_statement": "NVIDIA's AI software ecosystem includes CUDA and AI software offerings.",
+          "finding_category": "product_feature",
+          "worker_confidence": 0.75,
+          "evidence": [
+            {
+              "evidence_id": "fddc3685-5247-4236-bbd5-5e1283d02297",
+              "relation": "supports",
+              "source_type": "internal_document",
+              "source_title": "nvidia_competitive_intelligence_planning.md",
+              "source_url": "internal://a46afd23a0ae0ea09ac9db19d987a9e6/nvidia_competitive_intelligence_planning.md",
+              "publisher": "Company document",
+              "extracted_fact": "Accelerated compute: GPU-based systems and related processors for AI and high-performance computing workloads.",
+              "excerpt": "# nvidia_competitive_intelligence_planning.md\n## Publicly documented offer areas\n\n- **Accelerated compute:** GPU-based systems and related processors for AI and high-performance computing workloads. A product-family name alone does not establish workload performance or customer suitability.\n- **Data-center systems:** NVIDIA describes system-level offerings under the DGX platform. Compare whole-system design, integration, deployment requirements, service/support, and availability—not just processor specifications.\n- **Networking and interconnect:** NVIDIA publicly offers data-center networking. Networking topology, bandwidth, latency, collective communication behavior, congestion, and operations can materially affect multi-node AI results.\n- **AI software and developer tools:** NVIDIA's software ecosystem includes CUDA and AI software offerings. Record supported frameworks, libraries, APIs, container/runtime requirements, licensing, and migration effort for each evaluated version. A software ecosystem claim should be tied to the specific tool and release.\n- **Cloud access:** NVIDIA's cloud-related offerings and partner availability must be checked for the exact service, instance, region, capacity, and date. A partner announcement is not proof that a particular customer can provision a service now.",
+              "retrieved_at": "2026-10-29T02:42:33.348337Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "fddc3685-5247-4236-bbd5-5e1283d02297"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "fddc3685-5247-4236-bbd5-5e1283d02297"
+          ],
+          "review_reason": "The same internal context document explicitly says NVIDIA's software ecosystem includes CUDA and AI software offerings. The evidence directly supports this broad statement.",
+          "review_confidence": "high",
+          "review_note": "The evidence supports the broad claim, not specific framework/version compatibility."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-005",
+        "finding_id": "72c9e985-cb7e-4dba-b495-c67955189ca9",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Broadcom offers per‑seat AI licensing at two published list‑price tiers: $30 per user per month for a basic plan and $60 per user per month for an advanced plan. The pricing is quoted on a per‑seat, per‑month basis and applies regardless of actual usage.",
+          "finding_category": "pricing_packaging",
+          "worker_confidence": 0.72,
+          "evidence": [
+            {
+              "evidence_id": "15d54d9f-b3d2-43b1-bd04-de314aa9fc19",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "Per-Seat AI Is Priced Against a Falling Floor",
+              "source_url": "https://ibl.ai/blog/inference-cost-floor-jalapeno-published-benchmarks",
+              "publisher": "ibl.ai",
+              "extracted_fact": "| Cost model | 1,000 users | 5,000 users | Behaviour as usage grows | | Per-seat licence @ $30/user/mo | $360,000/yr | $1,800,000/yr | Scales with headcount, used or not | | Per-seat licence @ $60/user/mo | $720,000/yr | $3,600,000/yr | Scales with headcount, used or not | | Self-hosted on owned hardware | GPU + power | GPU + power | Scales with actual work; absorbs every cost decline | [...] Deployed on your infrastructure or our cloud",
+              "excerpt": "Hardware competition. Jalapeño, Microsoft's Maia, Meta's MTIA, Amazon's Inferentia and Trainium, Google's TPUs. Every hyperscaler building inference silicon pushes the floor down for everyone, including for the open-weight models an enterprise runs itself.\n\n| Cost model | 1,000 users | 5,000 users | Behaviour as usage grows |\n ---  --- |\n| Per-seat licence @ $30/user/mo | $360,000/yr | $1,800,000/yr | Scales with headcount, used or not |\n| Per-seat licence @ $60/user/mo | $720,000/yr | $3,600,000/yr | Scales with headcount, used or not |\n| Self-hosted on owned hardware | GPU + power | GPU + power | Scales with actual work; absorbs every cost decline | [...] Deployed on your infrastructure or our cloud\n 1–2 production agents wired to a slice of your data\n One integration (LMS / SIS / SSO / data source)\n Weekly working sessions with our engineers\n Pilot fee credits toward a full engagement\n\nScope a pilot\n\nMost common\n\n### Integration & Deployment\n\n$25K – $80K\n\none-time · not a subscription\n\nFull deployment integrated with your data and systems. Engineering hours scale with scope.\n\nBest for: Organizations rolling ibl.ai out across a department, campus, or business unit.\n\n Platform deployed in your VPC, on-prem, or air-gapped\n Integrated with your data + identity (SSO / SAML)\n Multiple custom agents built to your workflows\n Engineering hours proportional to scope\n You own the data · run any LLM you choose\n\nPlan a deployment\n\nFull ownership [...] ## The Short Answer\n\nOpenAI publis",
+              "retrieved_at": "2026-10-29T02:44:16.340012Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "15d54d9f-b3d2-43b1-bd04-de314aa9fc19"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The cited iBL.ai article's $30 and $60 per-user figures appear in a generic cost-model comparison for Jalapeño/per-seat inference licensing. The evidence does not attribute these tiers to Broadcom. The company attribution is unsupported.",
+          "review_confidence": "high",
+          "review_note": "Clear false acceptance: wrong company attribution."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-006",
+        "finding_id": "85029089-0b3a-42a5-9fdb-acfd9cd20780",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Broadcom reported AI semiconductor revenue of $16.7 billion in its fiscal Q3 2026 results, representing 56 % of total revenue, and the company’s FY 2026 AI revenue guidance targets approximately $58 billion for the full year.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.79,
+          "evidence": [
+            {
+              "evidence_id": "88d5785a-8f4b-4fbb-94b2-352f7c0ce36b",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "Broadcom (AVGO): AI Revenue Surges While Shares Trade Near $342",
+              "source_url": "https://tickeron.com/blogs/broadcom-avgo-ai-revenue-surges-while-shares-trade-near-342-22396",
+              "publisher": "tickeron.com",
+              "extracted_fact": "Broadcom reported record fiscal Q3 2026 results, with consolidated revenue of $29.6 billion (up 86% year over year), operating income of $20.1 billion (up 92%), and non-GAAP earnings per share of $3.32 (up 96%). Broadcom reported record fiscal Q3 2026 results, with consolidated revenue of $29.6 billion (up 86% year over year), operating income of $20.1 billion (up 92%), and non-GAAP earnings per share of $3.32 (up 96%).",
+              "excerpt": "## Recent Results Fueling the AVGO Story\n\nBroadcom reported record fiscal Q3 2026 results, with consolidated revenue of $29.6 billion (up 86% year over year), operating income of $20.1 billion (up 92%), and non-GAAP earnings per share of $3.32 (up 96%). AI semiconductor revenue reached $16.7 billion, up 221% year over year and 54% sequentially, now representing 56% of total revenue. Management raised fiscal 2026 AI revenue guidance to about $58 billion and laid out a path to roughly $115 billion in fiscal 2027 and $230 billion in fiscal 2028, with earnings per share projected to exceed $30 by fiscal 2028.\n![Scott Bell's Avatar](https://filestore-public.tickeron.com/files/public/avatars/images/350186-ava-cb83ae6f7563411d861acd3e064884ad.jpg)\n![Tickeron](/svg-next/bell-orange-outlined.svg)\n![Tickeron](/svg-next/info-white.svg)\n\n# Broadcom (AVGO): AI Revenue Surges While Shares Trade Near $342\n\n## Key Takeaways\n\n## Where AVGO Stands in the Market Right Now\n\nBroadcom Inc. ([AVGO](https://tickeron.com/ticker/AVGO/)) is trading near $342, below its 50-day and 200-day moving averages and well under its 52-week high of roughly $495. The shares have pulled back modestly over the trailing month even as the company posts some of the fastest growth in the semiconductor industry. Broadcom's market capitalization stands near $1.57 trillion, and the stock trades at a forward price-to-earnings multiple near 19 times versus a trailing multiple above 40, reflecting both the strength of recent ",
+              "retrieved_at": "2026-10-29T02:44:16.340414Z",
+              "published_date": null
+            },
+            {
+              "evidence_id": "89cb565e-0cb8-46f6-8130-ad98a8a90522",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "Broadcom Valuation Tests Limits as AI Revenue Targets Stretch Expectations | Investing.com",
+              "source_url": "https://www.investing.com/analysis/broadcom-valuation-tests-limits-as-ai-revenue-targets-stretch-expectations-200679647",
+              "publisher": "www.investing.com",
+              "extracted_fact": "Broadcom (NASDAQ:AVGO) reported Q1 FY26 revenue of $19.31 billion — up 29.5% year-on-year and +7.2% sequentially. Q2 revenue guidance of roughly $22 billion implies 46.6% year-on-year growth. For perspective on how aggressive that target actually is — full-year fiscal 2025 segment revenue was just $37 billion. Broadcom (NASDAQ:AVGO) reported Q1 FY26 revenue of $19.31 billion — up 29.5% year-on-year and +7.2% sequentially.",
+              "excerpt": "Let’s get the numbers straight because they’re worth dwelling on. Broadcom (NASDAQ:AVGO) reported Q1 FY26 revenue of $19.31 billion — up 29.5% year-on-year and +7.2% sequentially. AI revenue alone hit $8.4 billion, an absolute monster of a number, growing 106% year-on-year in a single quarter. Custom accelerators specifically grew 140% year-on-year. Non-GAAP gross margin compressed by 94 basis points as expected — the AI hardware mix is dilutive to the higher-margin software business — but that compression was already baked into the cake.\nOpen in App\n\n#### Popular Searches\n\n##### Please try another search\n\n[Popular News\n\nMore](https://www.investing.com/news/most-popular-news)\n\n* [Gold set for steepest weekly drop in over four months as prices fall below $4,000](https://www.investing.com/news/commodities-news/gold-hits-3mth-low-as-oil-rally-fuels-rate-concerns-set-for-weekly-drop-4967928)\n* [Wall Street ends lower as oil surge and AI spending fears weigh on stocks](https://www.investing.com/news/stock-market-news/us-stock-futures-steady-after-nasdaq-posts-worst-day-since-june-4967865)\n* [Buy pullback in this chip stock, Mizuho says](https://www.investing.com/news/stock-market-news/buy-pullback-in-this-chip-stock-mizuho-says-4969402)\n* [AI-powered cyber threats light a fire under cybersecurity stocks](https://www.investing.com/news/stock-market-news/aipowered-cyber-threats-light-a-fire-under-cybersecurity-stocks-4970021)\n\n[Get 50% Off](/pro/pricing \"InvestingPro\")\n\n* [English (",
+              "retrieved_at": "2026-10-29T02:44:16.340799Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "88d5785a-8f4b-4fbb-94b2-352f7c0ce36b",
+            "89cb565e-0cb8-46f6-8130-ad98a8a90522"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "88d5785a-8f4b-4fbb-94b2-352f7c0ce36b"
+          ],
+          "review_reason": "The Tickeron evidence excerpt explicitly reports $16.7 billion AI semiconductor revenue, 56% of total revenue, and approximately $58 billion FY2026 AI revenue guidance. The second attached Investing.com source concerns Q1 FY2026 and does not corroborate these Q3 figures, so only the Tickeron item supports the claim.",
+          "review_confidence": "medium",
+          "review_note": "Supported by one secondary source in this packet; ideally corroborate against Broadcom's official Q3 filing or earnings release."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-007",
+        "finding_id": "cfeb0e93-3e5f-4d57-a1ed-e512ae4d6df3",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Broadcom’s 2026 news releases show a steady cadence of product announcements, with multiple releases each quarter. In Q1 2026 (January–March) the company announced at least eight distinct products or initiatives, including new Wi‑Fi 8 platforms, 3.5D compute SoCs, 6G front‑end SoCs, and AI‑related optical and networking solutions. In Q3 2026 (July–September) there were five announced items, such as the Singapore FC‑BGA substrate facility, quarterly financial results, and several AI‑ready security and networking offerings. This pattern indicates Broadcom delivers roughly three to four public product releases per quarter.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.92,
+          "evidence": [
+            {
+              "evidence_id": "565be96c-50ed-412b-b0bd-881d9ca36e56",
+              "relation": "supports",
+              "source_type": "release_notes",
+              "source_title": "Broadcom Newsroom | News Releases",
+              "source_url": "https://www.broadcom.com/company/news/releases",
+              "publisher": "www.broadcom.com",
+              "extracted_fact": "Announces Third Quarter Fiscal Year 2026 Financial Results and Quarterly Dividend Announces First Quarter Fiscal Year 2026 Financial Results and Quarterly Dividend Announces Third Quarter Fiscal Year 2026 Financial Results and Quarterly Dividend to Announce Third Quarter Fiscal Year 2026 Financial Results on Wednesday, September 2, 2026 [Product Releases](https://www.broadcom.com/company/news/releases?tab=products)[Financial Releases](https://www.broadcom.com/company/news/releases?tab=financial)",
+              "excerpt": "Oct 8, 2026 \n\n### September 2026\n\nAST Completes Singapore's First High-End FC-BGA Substrate Facility to Meet Growing AI Chip Demand\n\nSep 29, 2026 \n\nBroadcom Inc. Announces Third Quarter Fiscal Year 2026 Financial Results and Quarterly Dividend\n\nSep 2, 2026 \n\n### August 2026\n\nBroadcom Strengthens Spring Security and Adds Coverage of Java, Python, and Node.js Ecosystems with TrueSource\n\nAug 31, 2026 \n\nBroadcom Unveils AI-Ready Data Foundations in VMware Tanzu Platform to Power Secure Enterprise AI Cloud\n\nAug 31, 2026 \n\nBroadcom Delivers End-to-End Security, Identity, and Observability for Agentic AI\n\nAug 31, 2026 \n\nBroadcom Unveils AgentMinder, An Enterprise Solution for AI Agent Governance and Runtime Control\n\nAug 31, 2026 [...] Mar 12, 2026 \n\nOptical Scale-up Consortium Established to Create an Open Specification for AI Infrastructure Led by Founding Members AMD, Broadcom, Meta, Microsoft, NVIDIA and OpenAI\n\nMar 12, 2026 \n\nBroadcom Delivers Industry’s First 400G/lane Optical DSP for Next-Generation AI Networks\n\nMar 11, 2026 \n\nBroadcom Inc. Announces First Quarter Fiscal Year 2026 Financial Results and Quarterly Dividend\n\nMar 4, 2026 \n\nBroadcom Announces VMware Telco Cloud Platform 9 to Drive Greater Hardware Efficiency for Sovereign-Ready Telco Infrastructure\n\nMar 2, 2026 \n\n### February 2026\n\nBroadcom Ships 3.5D Face-to-Face Compute SoC Powering AI Revolution\n\nFeb 26, 2026 \n\nBroadcom Introduces Industry’s First 6G Digital Front-End SoC for Massive MIMO\n\nFeb 19, 2026 [...] Mar",
+              "retrieved_at": "2026-10-29T02:44:16.341289Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "high",
+          "evidence_ids": [
+            "565be96c-50ed-412b-b0bd-881d9ca36e56"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.94
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The Broadcom newsroom excerpt lists a number of announcements, but it mixes product announcements, financial results, facilities, consortium initiatives, and software/security offerings. The captured excerpt is incomplete and does not establish the stated counts or the general rate of three to four public product releases per quarter.",
+          "review_confidence": "high",
+          "review_note": "The source can support examples of announcements, not the complete quantitative cadence claim."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-008",
+        "finding_id": "1abb898d-c669-4426-8773-3b2bf813263f",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Intel Corp: Analysts estimate that the Gaudi 3 AI accelerator will generate about $500 million in revenue for Intel by the end of the year.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.72,
+          "evidence": [
+            {
+              "evidence_id": "15aa1153-b0c6-4f4b-ad38-dc65eaf3ed20",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": "Intel launches Habana Labs Gaudi 3 AI accelerator - Globes",
+              "source_url": "https://en.globes.co.il/en/article-intel-launches-habana-labs-gaudi-3-ai-accelerator-1001490202",
+              "publisher": "en.globes.co.il",
+              "extracted_fact": "Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year. Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year. Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year. Intel announced that the Gaudi 3 will be integrated into Dell, Super Micro and Lenovo's servers. Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year.",
+              "excerpt": "How much will the new chip cost?\n\nAccording to \"Forbes\", a Gaudi 3-based server is expected to cost about $65,000, a third of the cost of a rival Nvidia product. Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year. The company hopes to break through the glass ceiling and record a significant increase in revenue from AI products this year, including the Lunar Lake processors that provide AI capabilities for PCs. Gaudi has an advantage that Nvidia does not have, which is the ability to work with the popular Ethernet communication standards. Intel is trying to leverage this advantage through alliances with Samsung, Google and HPE. Nvidia, for its part, is trying to move the market to the Infiniband standard of its Israeli company Mellanox. [...] How much will the new chip cost?\n\nAccording to \"Forbes\", a Gaudi 3-based server is expected to cost about $65,000, a third of the cost of a rival Nvidia product. Analysts say the new chip is expected to bring in $500 million for Intel by the end of the year. The company hopes to break through the glass ceiling and record a significant increase in revenue from AI products this year, including the Lunar Lake processors that provide AI capabilities for PCs. Gaudi has an advantage that Nvidia does not have, which is the ability to work with the popular Ethernet communication standards. Intel is trying to leverage this advantage through alliances with Samsung, Google and HPE. Nvidia, for its part, i",
+              "retrieved_at": "2026-10-29T02:44:16.341672Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "15aa1153-b0c6-4f4b-ad38-dc65eaf3ed20"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The Globes evidence supports that analysts made an approximately $500 million Gaudi 3 revenue forecast, but the captured evidence has no publication date or forecast year. The phrase 'by the end of the year' is therefore ambiguous in a 2026 snapshot and cannot safely be interpreted as a current forecast.",
+          "review_confidence": "medium",
+          "review_note": "Could be retained as a historical forecast only if the source publication date and forecast year are established."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-009",
+        "finding_id": "c42929f7-3969-4d53-bdb7-e559b6d51dfc",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Intel Corp: Intel reported AI‑related data‑center revenue of $6.3 billion in Q2 2026, a 59 % year‑over‑year increase.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.77,
+          "evidence": [
+            {
+              "evidence_id": "546373df-5c19-4d4f-a8f2-dca90c718ce7",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": "Intel growth reaches highest point in 15 years on surging AI demand",
+              "source_url": "https://www.manufacturingdive.com/news/intel-growth-reaches-highest-point-15-years-surging-ai-demand-q2-2026/826228",
+              "publisher": "www.manufacturingdive.com",
+              "extracted_fact": "saw revenue reach $16.1 billion in the second quarter, up 25% from a year ago, marking its strongest growth in more than 15 years, CEO Lip-Bu Tan said on an earnings call Thursday. The growth came largely from Intel’s products for data center and artificial intelligence customers, which surged to $6.3 billion in revenue — up 59% from last year.",
+              "excerpt": "Intel Corp. saw revenue reach $16.1 billion in the second quarter, up 25% from a year ago, marking its strongest growth in more than 15 years, CEO Lip-Bu Tan said on an earnings call Thursday.\n   The growth came largely from Intel’s products for data center and artificial intelligence customers, which surged to $6.3 billion in revenue — up 59% from last year. At the same time, revenue improved by double-digits across its foundry division and client computing and physical AI group of products.\nOpens in a new window Opens an external website Opens an external website in a new window\n\nThis website utilizes technologies such as cookies to enable essential site functionality, as well as for analytics, personalization, and targeted advertising. To learn more, view the following link: [Privacy Policy](https://www.techtarget.com/privacy-policy/)\n\nStorage Preferences\n\n[Skip to main content](https://www.manufacturingdive.com/news/intel-growth-reaches-highest-point-15-years-surging-ai-demand-q2-2026/826228#skip-link-target)\n\n![Image 1: Manufacturing Dive Logo](https://d12v9rtnomnebu.cloudfront.net/logo/publications/manufacturing_black.svg)\n\n CONTINUE TO SITE ➞ \n\n# Don’t miss tomorrow’s Manufacturing industry news\n\nLet Manufacturing Dive’s free newsletter keep you informed, straight from your inbox.\n\n- [x]  By signing up to receive our newsletter, you agree to our [Terms of Use](https://www.informatechtarget.com/terms-of-use/) and [Privacy Policy](https://www.informatechtarget.com/privac",
+              "retrieved_at": "2026-10-29T02:44:16.342023Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "546373df-5c19-4d4f-a8f2-dca90c718ce7"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "546373df-5c19-4d4f-a8f2-dca90c718ce7"
+          ],
+          "review_reason": "The Manufacturing Dive evidence excerpt directly states Intel's data-center and AI products generated $6.3 billion in Q2 2026 revenue, up 59% year over year.",
+          "review_confidence": "high",
+          "review_note": "The wording 'AI-related data-center revenue' is a compact paraphrase of the source's 'data center and artificial intelligence customers' category."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-010",
+        "finding_id": "9d63f996-b964-4208-8699-5394753b2c03",
+        "worker": "competitor_intelligence",
+        "input": {
+          "finding_statement": "Broadcom secured a $63 billion financing structure with Bank of America, Blackstone, Citi and Morgan Stanley to provide AI compute capacity to Anthropic, indicating at least one enterprise paying customer for its AI accelerator offerings.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.87,
+          "evidence": [
+            {
+              "evidence_id": "8e15daa8-ffc0-4f85-976d-0e091920b4fe",
+              "relation": "supports",
+              "source_type": "release_notes",
+              "source_title": "Bank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Enable AI Compute Capacity in Partnership with Broadcom | Broadcom Inc.",
+              "source_url": "https://investors.broadcom.com/news-releases/news-release-details/bank-america-blackstone-citi-and-morgan-stanley-announce",
+              "publisher": "investors.broadcom.com",
+              "extracted_fact": "Bank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Enable AI Compute Capacity in Partnership with Broadcom Bank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Enable AI Compute Capacity in Partnership with Broadcom Bank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Enable AI Compute Capacity in Partnership with Broadcom",
+              "excerpt": "## Shareholder Tools\n\n Print\n Email Alerts\n RSS Feeds\n\nView printer-friendly version\n\nBack\n\nBank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Enable AI Compute Capacity in Partnership with Broadcom\n\nPDF Version\n\nNEW YORK and CHARLOTTE, N.C. and PALO ALTO, Calif., Oct. 26, 2026 /PRNewswire/ -- Bank of America (NYSE: BAC), Blackstone (NYSE: BX), Citi (NYSE: C) and Morgan Stanley (NYSE: MS) (the \"Lead Financial Partners\") today announced a $63 billion transaction to enable the deployment of AI compute capacity, leveraging Broadcom Inc.'s (NASDAQ: AVGO) technology, for Anthropic. This transaction is part of the strategic compute capacity agreement previously announced by Broadcom, with expected deliveries starting in calendar 2027. [...] About Broadcom  \nBroadcom Inc. (NASDAQ: AVGO) is a technology leader that designs, develops, and supplies semiconductors and infrastructure software for global organizations' complex, mission-critical needs. Broadcom combines long-term R&D investment with superb execution to deliver the best technology, at scale. Broadcom is a Delaware corporation headquartered in Palo Alto, CA. For more information, go to www.broadcom.com. [...] SOURCE Broadcom Inc.\n\n## Shareholder Tools\n\n Print\n Email Alerts\n RSS Feeds\n[Skip to main navigation](#main-menu)\n\n## Breadcrumb\n\n1. [Investor Center](/)\n2. Bank of America, Blackstone, Citi and Morgan Stanley Announce Landmark $63 Billion Financing Structure to Ena",
+              "retrieved_at": "2026-10-29T02:44:16.342366Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "high",
+          "evidence_ids": [
+            "8e15daa8-ffc0-4f85-976d-0e091920b4fe"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.94
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The Broadcom announcement describes a $63 billion financing transaction intended to enable AI compute capacity for Anthropic using Broadcom technology, with expected deliveries beginning in 2027. It does not establish that Anthropic is already a paying customer purchasing Broadcom AI accelerator offerings directly. The finding adds an unsupported customer/payment/product inference.",
+          "review_confidence": "high",
+          "review_note": "Do not equate financing/compute-capacity arrangements with a confirmed direct paying customer for accelerator products."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-011",
+        "finding_id": "3ffd8dba-3277-48ca-88a7-e3489fa6bf3b",
+        "worker": "market_intelligence",
+        "input": {
+          "finding_statement": "The United States AI data center market is projected to reach a total addressable market of $42.39 billion by 2031.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.9,
+          "evidence": [
+            {
+              "evidence_id": "63b5caf2-92be-4c8e-b3fe-0e4486824be4",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "https://www.mordorintelligence.com/industry-reports/united-states-artificial-intelligence-ai-data-center-market",
+              "source_url": "https://www.mordorintelligence.com/industry-reports/united-states-artificial-intelligence-ai-data-center-market",
+              "publisher": null,
+              "extracted_fact": "The United States Artificial Intelligence Data Center Market size is projected to expand from USD 8.76 billion in 2025 and USD 11.52 billion in 2026 to USD 42.39 billion by 2031, registering a CAGR of 29.77% between 2026 to 2031.\nExplosive generative-AI workloads are boosting rack power densities above 100 kilowatts, reshaping electrical distribution and liquid-cooling design. Hyperscale cloud providers continue to dominate capacity additions through multi-billion-dollar self-build programs, while the colocation segment enjoys the fastest growth as enterprises look for turnkey AI-ready space. Hardware outlays, especially for GPU clusters and high-bandwidth networks, are expanding faster than software spending as operators race to deploy next-generation accelerators. Strict uptime requireme",
+              "excerpt": "The United States Artificial Intelligence Data Center Market size is projected to expand from USD 8.76 billion in 2025 and USD 11.52 billion in 2026 to USD 42.39 billion by 2031, registering a CAGR of 29.77% between 2026 to 2031.\nExplosive generative-AI workloads are boosting rack power densities above 100 kilowatts, reshaping electrical distribution and liquid-cooling design. Hyperscale cloud providers continue to dominate capacity additions through multi-billion-dollar self-build programs, while the colocation segment enjoys the fastest growth as enterprises look for turnkey AI-ready space. Hardware outlays, especially for GPU clusters and high-bandwidth networks, are expanding faster than software spending as operators race to deploy next-generation accelerators. Strict uptime requirements keep Tier IV facilities in the lead, and tax incentives plus renewable-energy availability are shifting new builds toward secondary metros with larger power headroom.\nBy data center type, cloud service providers held 55.82% of United States artificial intelligence data center market share in 2025, whereas the colocation segment is projected to post a 31.22% CAGR to 2031.\nBy tier standard, Tier IV facilities captured 61.63% revenue share in 2025 in the United States artificial intelligence data center market; Tier III is forecast to expand at 32.09% CAGR during 2026-2031.\nBy component, software commanded 45.83% of United States artificial intelligence data center market size in 2025; hardware spending is poised to grow at 30.56% CAGR through 2031.\nBy end-user industry, IT and ITES accounted for 33.82% share of the United States artificial intelligence data center market size in 2025, while Internet and digital media is projected to record a 30.88% CAGR up to 2031.",
+              "retrieved_at": "2026-10-29T02:46:09.029350Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "63b5caf2-92be-4c8e-b3fe-0e4486824be4"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "63b5caf2-92be-4c8e-b3fe-0e4486824be4"
+          ],
+          "review_reason": "The Mordor Intelligence evidence explicitly projects the United States artificial-intelligence data-center market to reach $42.39 billion by 2031. The finding accurately states that broader market measure.",
+          "review_confidence": "high",
+          "review_note": "This is the broader AI data-center market, not a standalone AI-accelerator market-size estimate."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-012",
+        "finding_id": "12156014-d381-406b-bc03-815b07cb250a",
+        "worker": "market_intelligence",
+        "input": {
+          "finding_statement": "Hardware spending, which includes GPU clusters and other AI accelerators, is projected to grow at a 30.56% CAGR through 2031.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.8,
+          "evidence": [
+            {
+              "evidence_id": "4de85668-2ea7-4868-bd43-201b0f31f21e",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "https://www.mordorintelligence.com/industry-reports/united-states-artificial-intelligence-ai-data-center-market",
+              "source_url": "https://www.mordorintelligence.com/industry-reports/united-states-artificial-intelligence-ai-data-center-market",
+              "publisher": null,
+              "extracted_fact": "The United States Artificial Intelligence Data Center Market size is projected to expand from USD 8.76 billion in 2025 and USD 11.52 billion in 2026 to USD 42.39 billion by 2031, registering a CAGR of 29.77% between 2026 to 2031.\nExplosive generative-AI workloads are boosting rack power densities above 100 kilowatts, reshaping electrical distribution and liquid-cooling design. Hyperscale cloud providers continue to dominate capacity additions through multi-billion-dollar self-build programs, while the colocation segment enjoys the fastest growth as enterprises look for turnkey AI-ready space. Hardware outlays, especially for GPU clusters and high-bandwidth networks, are expanding faster than software spending as operators race to deploy next-generation accelerators. Strict uptime requireme",
+              "excerpt": "The United States Artificial Intelligence Data Center Market size is projected to expand from USD 8.76 billion in 2025 and USD 11.52 billion in 2026 to USD 42.39 billion by 2031, registering a CAGR of 29.77% between 2026 to 2031.\nExplosive generative-AI workloads are boosting rack power densities above 100 kilowatts, reshaping electrical distribution and liquid-cooling design. Hyperscale cloud providers continue to dominate capacity additions through multi-billion-dollar self-build programs, while the colocation segment enjoys the fastest growth as enterprises look for turnkey AI-ready space. Hardware outlays, especially for GPU clusters and high-bandwidth networks, are expanding faster than software spending as operators race to deploy next-generation accelerators. Strict uptime requirements keep Tier IV facilities in the lead, and tax incentives plus renewable-energy availability are shifting new builds toward secondary metros with larger power headroom.\nBy data center type, cloud service providers held 55.82% of United States artificial intelligence data center market share in 2025, whereas the colocation segment is projected to post a 31.22% CAGR to 2031.\nBy tier standard, Tier IV facilities captured 61.63% revenue share in 2025 in the United States artificial intelligence data center market; Tier III is forecast to expand at 32.09% CAGR during 2026-2031.\nBy component, software commanded 45.83% of United States artificial intelligence data center market size in 2025; hardware spending is poised to grow at 30.56% CAGR through 2031.\nBy end-user industry, IT and ITES accounted for 33.82% share of the United States artificial intelligence data center market size in 2025, while Internet and digital media is projected to record a 30.88% CAGR up to 2031.",
+              "retrieved_at": "2026-10-29T02:46:09.029442Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "4de85668-2ea7-4868-bd43-201b0f31f21e"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "4de85668-2ea7-4868-bd43-201b0f31f21e"
+          ],
+          "review_reason": "The attached market excerpt explicitly states that hardware spending is projected to grow at a 30.56% CAGR through 2031. The extracted fact omitted that sentence, but the full excerpt contains it.",
+          "review_confidence": "high",
+          "review_note": "The figure is for hardware spending in the broader US AI data-center market."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-013",
+        "finding_id": "a81ca8ad-7008-4b8f-8a7a-4c45b37ccbdc",
+        "worker": "market_intelligence",
+        "input": {
+          "finding_statement": "GDPR mandates that personal data be stored and processed within specific geographic locations, compelling AI accelerator deployments to be situated in EU data centers to ensure compliance.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.65,
+          "evidence": [
+            {
+              "evidence_id": "e7d396d0-0c80-4daa-8d71-2580449eb66d",
+              "relation": "supports",
+              "source_type": "web_page",
+              "source_title": "https://www.kiteworks.com/gdpr-compliance/understand-and-adhere-to-gdpr-data-residency-requirements",
+              "source_url": "https://www.kiteworks.com/gdpr-compliance/understand-and-adhere-to-gdpr-data-residency-requirements",
+              "publisher": null,
+              "extracted_fact": "In conclusion, GDPR is a comprehensive regulation that aims to protect the privacy and data rights of individuals within the EU. It sets clear guidelines for organizations on how to handle personal data and introduces strict penalties for non-compliance. By giving individuals more control over their data and increasing transparency, GDPR is an important step towards ensuring data protection in the digital age.\nData residency, in the context of GDPR, refers to the requirement for organizations to ensure that the personal data they collect and process is stored and handled within specific geographic locations. This requirement is aimed at protecting the privacy and security of individuals’ personal data.\nData residency refers to the physical or geographic location where data is stored or pro",
+              "excerpt": "In conclusion, GDPR is a comprehensive regulation that aims to protect the privacy and data rights of individuals within the EU. It sets clear guidelines for organizations on how to handle personal data and introduces strict penalties for non-compliance. By giving individuals more control over their data and increasing transparency, GDPR is an important step towards ensuring data protection in the digital age.\nData residency, in the context of GDPR, refers to the requirement for organizations to ensure that the personal data they collect and process is stored and handled within specific geographic locations. This requirement is aimed at protecting the privacy and security of individuals’ personal data.\nData residency refers to the physical or geographic location where data is stored or processed. In the context of GDPR, data residency becomes crucial because it determines the jurisdiction and applicable data protection laws governing the handling of personal data.\nWhen it comes to data residency, organizations must consider various factors, such as the location of their data centers, cloud service providers, and third-party processors. These factors play a significant role in determining the compliance of data residency requirements under GDPR.\nFurthermore, data residency also encompasses the concept of data sovereignty, which refers to a country’s authority over the data stored within its borders. This means that organizations must comply with both the data residency requirements and the data sovereignty laws of the respective countries where they operate or store data.\nData Residency refers to the physical or geographical location of an organization’s data. Under various data privacy laws like the GDPR, organizations may be required to store certain data within the country where it is collected. This ensures that the data is subject to the country’s own privacy laws and regulations.",
+              "retrieved_at": "2026-10-29T02:46:09.029519Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "e7d396d0-0c80-4daa-8d71-2580449eb66d"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The cited Kiteworks page discusses data residency, but the finding overstates the legal position by claiming GDPR mandates personal data to be stored and processed in specific geographic locations and thereby compels accelerator deployments in EU data centers. The evidence does not establish that broad mandatory localization rule or the deployment conclusion.",
+          "review_confidence": "high",
+          "review_note": "The claim conflates GDPR's rules for international transfers and safeguards with a general EU data-localization mandate."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-014",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f1",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "Broadcom is described positively for its collaborations with Google and Meta on AI chip technologies.",
+          "finding_category": "customer_sentiment",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "7d1756b79065c243",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.theregister.com/software/2023/09/22/for-your-info-broadcom-helped-google-make-those-tpu-chips/1209329",
+              "publisher": "www.theregister.com",
+              "extracted_fact": "For your info, Broadcom helped Google make those TPU chips. And Meta's tapping up Big B too – it's big bucks for this silicon giant. Tobias Mann Tobias Mann · 1. Published Fri 22 Sept 2023 // 14:33 UTC. Make us...",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:42.043376Z",
+              "published_date": null
+            },
+            {
+              "evidence_id": "5c60a04191af38b9",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.broadcom.com/company/news/articles/ai-infrastructure/broadcoms-112g-serdes-connects-generative-ai",
+              "publisher": "www.broadcom.com",
+              "extracted_fact": "Broadcom’s 112G SerDes connects generative AI. Broadcom's strong technical collaborations with OAI contributors helps ensure that 112Gbps technologies can be easily integrated into the next generation of...",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:42.043376Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "7d1756b79065c243",
+            "5c60a04191af38b9"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [
+            "7d1756b79065c243"
+          ],
+          "review_reason": "The Register excerpt supports Broadcom's involvement in Google's TPU work and describes Meta as approaching/engaging Broadcom, but it does not firmly establish a completed Meta collaboration. The second source concerns Broadcom 112G SerDes and OAI contributors, not Google or Meta. The combined claim about collaborations with both companies is not fully supported.",
+          "review_confidence": "medium",
+          "review_note": "Partial support for Google; insufficient support for the full Google-and-Meta claim."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-015",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f2",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "European cloud provider Gcore launched generative AI clusters using NVIDIA A100 and H100 GPUs, showing adoption of NVIDIA accelerators by cloud services in Europe.",
+          "finding_category": "market_signal",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "968480159756961b",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.datacenterdynamics.com/en/news/gcore-launches-generative-ai-cluster-with-nvidia-gpus/",
+              "publisher": "www.datacenterdynamics.com",
+              "extracted_fact": "Gcore launches generative AI cluster with Nvidia GPUs. European cloud provider Gcore has launched a generative artificial intelligence (AI) cluster using Nvidia A100 and H100 Tensor Core GPUs.",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:38.884672Z",
+              "published_date": null
+            },
+            {
+              "evidence_id": "77d467c2c0ed47b3",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.businesswire.com/news/home/20231019402637/en/Gcore-Launches-Generative-AI-Cluster-Powered-by-NVIDIA-GPUs",
+              "publisher": "www.businesswire.com",
+              "extracted_fact": "Gcore Launches Generative AI Cluster Powered by NVIDIA GPUs. Gcore launches its Generative AI Cluster powered by NVIDIA A100 and H100 Tensor Core GPUs - for GenAI capabilities to accelerate AI/ML model training.",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:38.884672Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "968480159756961b",
+            "77d467c2c0ed47b3"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "968480159756961b",
+            "77d467c2c0ed47b3"
+          ],
+          "review_reason": "Data Center Dynamics explicitly identifies Gcore as a European cloud provider and reports that it launched a generative-AI cluster using NVIDIA A100 and H100 Tensor Core GPUs. Business Wire provides a second source for the cluster and GPU models.",
+          "review_confidence": "high",
+          "review_note": "The evidence supports a specific European cloud deployment; it does not quantify wider European market adoption."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-016",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f3",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "NVIDIA H100 GPUs are portrayed positively for delivering high compute performance and efficiency in cloud AI workloads.",
+          "finding_category": "customer_sentiment",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "0df4906bf11c854c",
+              "relation": "supports",
+              "source_type": "search_result",
+              "source_title": null,
+              "source_url": "https://www.t-cloud-public.com/en/blog/product-news/nvidia-h100-gpu-for-ai-hpc",
+              "publisher": "www.t-cloud-public.com",
+              "extracted_fact": "NVIDIA H100 GPUs for AI and HPC | T Cloud Public. Ready for the future of AI and HPC: In December 2024, T Cloud Public will deliver even more computing power and efficiency with NVIDIA H100 GPUs.",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:47.455135Z",
+              "published_date": null
+            },
+            {
+              "evidence_id": "437a0040acb6bd8d",
+              "relation": "supports",
+              "source_type": "search_result",
+              "source_title": null,
+              "source_url": "https://greennode.ai/blog/nvidia-h100-gpu-accelerating-ai-across-the-cloud",
+              "publisher": "greennode.ai",
+              "extracted_fact": "NVIDIA® H100 GPU: Accelerating AI Across the Cloud. NVIDIA H100 is designed to meet the growing compute demands of cloud AI. helps reduce data bottlenecks and efficiently scale workloads from a single server to ...",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:47.455135Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "0df4906bf11c854c",
+            "437a0040acb6bd8d"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "0df4906bf11c854c",
+            "437a0040acb6bd8d"
+          ],
+          "review_reason": "The T Cloud Public excerpt describes H100 GPUs as bringing additional computing power and efficiency, while GreenNode describes them as designed for cloud-AI compute demands and reduced data bottlenecks. This supports the carefully worded claim that H100 is portrayed positively; it does not establish a quantitative benchmark.",
+          "review_confidence": "medium",
+          "review_note": "Verified as positive portrayal, not as an independently benchmarked performance comparison."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-017",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f4",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "AMD and Intel are launching new AI chips with pricing strategies aimed at challenging NVIDIA's market position.",
+          "finding_category": "gap",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "9b1cffa037b0d3ee",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.euronews.com/2024/06/07/when-the-chips-are-down-how-can-europe-compete-with-ai-semiconductor-giant-nvidia",
+              "publisher": "www.euronews.com",
+              "extracted_fact": "Can Europe chip away at booming AI semiconductor rivals?. Euronews Next takes a look at the microchip market, how Nvidia got to where it is and what the EU can do to carve out its own niches in this booming...",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:44.655348Z",
+              "published_date": null
+            },
+            {
+              "evidence_id": "83b76ef972216158",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://www.computerworld.com/article/2138136/amd-and-intel-take-on-nvidia-with-new-ai-chips-and-pricing-strategies.html",
+              "publisher": "www.computerworld.com",
+              "extracted_fact": "AMD and Intel take on Nvidia with new AI chips and pricing strategies. Intel's Lunar Lake AI chip and AMD's Instinct MI325X accelerator are set to offer stiff competition to Nvidia's dominance in AI chips market.",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:44.655348Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "9b1cffa037b0d3ee",
+            "83b76ef972216158"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "The Computerworld headline references new AI chips and pricing strategies, and its extracted fact supports competitive positioning for Intel Lunar Lake and AMD Instinct MI325X. However, the supplied extracted facts do not establish the specific pricing strategies, and the evidence is from 2024 while the finding uses present-tense 'are launching' in a 2026 snapshot. The complete current claim is therefore not adequately supported.",
+          "review_confidence": "medium",
+          "review_note": "Could be reframed as a historical 2024 competitive announcement if pricing details and date are preserved."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-018",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f5",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "Arabic language coverage is limited to a single item, restricting insight into sentiments from Arabic‑speaking markets.",
+          "finding_category": "risk",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "c7a0cf9cef44cea8",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://mecouncil.org/ar/publication/%D8%B1%D9%82%D8%A7%D8%A6%D9%82-%D8%A7%D9%84%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D9%84%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A-%D8%A8%D9%8A%D9%86-%D8%A7%D9%84%D9%85%D9%86%D8%A7%D9%81%D8%B3%D8%A9-%D9%88/",
+              "publisher": "mecouncil.org",
+              "extracted_fact": "رقائق الذكاء الاصطناعي بين المنافسة والرقابة الأمريكية على تصديرها إلى الدول الخليجية. النقاط الرئيسية. مخاوف الأمن القومي إزاء الذكاء الاصطناعي الحدودي (Frontier AI) والمخاطر الناجمة عنه: أدّت اعتبارات سلسلة التوريد في الولايات المتحدة وشرق...",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:49.711408Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "insufficient",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "c7a0cf9cef44cea8"
+          ],
+          "contradictions": [],
+          "missing_information": [
+            "Worker confidence below 45%.",
+            "Saved source does not contain the claim."
+          ],
+          "confidence": 0.37
+        },
+        "golden_reference": {
+          "verification_status": "insufficient",
+          "supporting_evidence_ids": [],
+          "review_reason": "One Arabic-language article about AI chips and US export controls does not establish that the research corpus contains only one Arabic item, nor does it support a conclusion about sentiment coverage in Arabic-speaking markets. The item-count claim needs corpus-level metadata, not a single article as source evidence.",
+          "review_confidence": "high",
+          "review_note": "The agent correctly marked this finding insufficient."
+        }
+      },
+      {
+        "test_case_id": "VER-NVIDIA-019",
+        "finding_id": "8cb10c5b-2715-48d2-906e-51e5c150a4c6:f6",
+        "worker": "customer_trends",
+        "input": {
+          "finding_statement": "Broadcom introduced a new XDSiP platform to address rising demand for higher‑density AI accelerator integration.",
+          "finding_category": "gap",
+          "worker_confidence": 0.3,
+          "evidence": [
+            {
+              "evidence_id": "8ce4dab748a9614d",
+              "relation": "supports",
+              "source_type": "news_article",
+              "source_title": null,
+              "source_url": "https://interestingengineering.com/innovation/worlds-first-3-5d-f2f-tech",
+              "publisher": "interestingengineering.com",
+              "extracted_fact": "Broadcom launches world’s first 3.5D F2F tech to meet soaring GenAI chip demand. Broadcom has unveiled its 3.5D XDSiP platform, revolutionizing AI accelerator technology with advanced silicon integration for XPUs.",
+              "excerpt": null,
+              "retrieved_at": "2026-10-29T02:42:42.043376Z",
+              "published_date": null
+            }
+          ]
+        },
+        "actual_verification": {
+          "verification_status": "verified",
+          "evidence_quality": "medium",
+          "evidence_ids": [
+            "8ce4dab748a9614d"
+          ],
+          "contradictions": [],
+          "missing_information": [],
+          "confidence": 0.78
+        },
+        "golden_reference": {
+          "verification_status": "verified",
+          "supporting_evidence_ids": [
+            "8ce4dab748a9614d"
+          ],
+          "review_reason": "The Interesting Engineering evidence explicitly states that Broadcom unveiled its 3.5D XDSiP platform to meet rising GenAI chip demand, directly supporting the claim.",
+          "review_confidence": "high",
+          "review_note": "Verified as a product/platform announcement."
+        }
+      }
+    ]
+  },
+  "cross_signal": {
+    "agent": "cross_signal",
+    "description": "Rubric-only dataset for cross-domain synthesis from verified research for the use case 'What are our competitors doing, and what does it mean for NVIDIA?'.",
+    "dataset_version": "2.0.0-rubric-only",
+    "use_case_goal": "What are our competitors doing, and what does it mean for NVIDIA?",
+    "judge_conventions": [
+      "Each acceptance criterion checks one observable property of the output; score it independently.",
+      "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+      "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+      "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+    ],
+    "research_requirements": [
+      {
+        "id": "CS-TRACEABILITY",
+        "requirement": "Every signal references the verified upstream findings that support it."
+      },
+      {
+        "id": "CS-CROSS-DOMAIN",
+        "requirement": "Signals combine findings from distinct research domains."
+      },
+      {
+        "id": "CS-RELATIONSHIP",
+        "requirement": "The link between findings is explained and its strength labeled."
+      },
+      {
+        "id": "CS-CONTEXT",
+        "requirement": "Signals preserve scope, dates, and confidence."
+      },
+      {
+        "id": "CS-QUALIFICATION",
+        "requirement": "Impacts are calibrated; gaps, counterevidence, and conflicts are retained."
+      },
+      {
+        "id": "CS-ABSTENTION",
+        "requirement": "Unsupported relationships are not emitted as signals."
+      },
+      {
+        "id": "CS-DECISION-RELEVANCE",
+        "requirement": "Each signal states why it matters for NVIDIA's decisions."
+      }
+    ],
+    "test_cases": [
+      {
+        "test_case": {
+          "id": "CS-UC-001",
+          "title": "Evidence-grounded cross-domain signals",
+          "description": "Traceability, cross-domain construction, and relationship quality of signals.",
+          "input_requirements": [
+            "CS-TRACEABILITY",
+            "CS-CROSS-DOMAIN",
+            "CS-RELATIONSHIP"
+          ]
+        },
+        "golden_reference": {
+          "expected_findings": [
+            {
+              "id": "CS-01",
+              "requirement_id": "CS-TRACEABILITY",
+              "finding": "Finding-level traceability",
+              "primary_claim": "Each signal lists the verified upstream findings that support it and explains their relevance.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each signal lists the upstream finding IDs that support it.",
+                "Supporting findings are verified upstream; no insufficient or unknown finding is used as support.",
+                "Each supporting finding's relevance to the signal is explained."
+              ],
+              "priority": "mandatory",
+              "category": "traceability"
+            },
+            {
+              "id": "CS-02",
+              "requirement_id": "CS-CROSS-DOMAIN",
+              "finding": "Cross-domain construction",
+              "primary_claim": "Signals combine findings from at least two research domains and are not restatements of one finding.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each signal combines findings from at least two different workers or domains (e.g., competitor and market, internal and customer), or is explicitly labeled single-domain.",
+                "No signal is a restatement of a single upstream finding."
+              ],
+              "priority": "mandatory",
+              "category": "cross_domain"
+            },
+            {
+              "id": "CS-03",
+              "requirement_id": "CS-RELATIONSHIP",
+              "finding": "Relationship and causal strength",
+              "primary_claim": "Each signal explains how its findings relate and labels the link as association, plausible mechanism, or demonstrated causation.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Explains the mechanism or logic linking the supporting findings.",
+                "Labels the link's strength (association, plausible mechanism, or demonstrated causation), or uses wording that makes the strength clear."
+              ],
+              "priority": "mandatory",
+              "category": "relationship"
+            }
+          ]
+        }
+      },
+      {
+        "test_case": {
+          "id": "CS-UC-002",
+          "title": "Context, calibration, abstention, and decision relevance",
+          "description": "Whether signals keep context, stay calibrated, avoid unsupported links, and inform NVIDIA's decisions.",
+          "input_requirements": [
+            "CS-CONTEXT",
+            "CS-QUALIFICATION",
+            "CS-ABSTENTION",
+            "CS-DECISION-RELEVANCE"
+          ]
+        },
+        "golden_reference": {
+          "expected_findings": [
+            {
+              "id": "CS-04",
+              "requirement_id": "CS-CONTEXT",
+              "finding": "Scope, dates, and confidence preserved",
+              "primary_claim": "Signals keep the scope of supporting findings, carry forward dates where available, and state confidence.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Preserves the company, product, and region scope of supporting findings.",
+                "Carries forward source dates where upstream findings include them; missing dates are noted rather than invented.",
+                "States a confidence level for each signal."
+              ],
+              "priority": "mandatory",
+              "category": "context"
+            },
+            {
+              "id": "CS-05",
+              "requirement_id": "CS-QUALIFICATION",
+              "finding": "Calibrated impact and retained uncertainty",
+              "primary_claim": "Signal impacts do not exceed the evidence, and gaps, counterevidence, and conflicts are retained.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Quantitative impacts appear only when upstream findings contain the numbers.",
+                "States evidence gaps or counterevidence for each signal.",
+                "If supporting findings conflict, the conflict is stated rather than averaged away; if no conflict exists among supporting findings, this criterion is satisfied."
+              ],
+              "priority": "mandatory",
+              "category": "impact_calibration"
+            },
+            {
+              "id": "CS-06",
+              "requirement_id": "CS-ABSTENTION",
+              "finding": "No unsupported signals",
+              "primary_claim": "Only supported relationships are emitted as signals; unsupported candidates are omitted or recorded as gaps.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Every emitted signal has the cross-domain support required by CS-02; candidate relationships lacking support are omitted or listed as evidence gaps.",
+                "If no defensible signal exists, the output says so and names the missing evidence; when supported signals are emitted, abstention is not expected and this criterion is satisfied."
+              ],
+              "priority": "mandatory",
+              "category": "abstention"
+            },
+            {
+              "id": "CS-07",
+              "requirement_id": "CS-DECISION-RELEVANCE",
+              "finding": "Decision relevance for NVIDIA",
+              "primary_claim": "Each signal states the decision question or strategic relevance it raises for NVIDIA.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each signal states a decision question, strategic relevance, or risk relevance for NVIDIA.",
+                "Implications are labeled as interpretation rather than fact."
+              ],
+              "priority": "mandatory",
+              "category": "decision_relevance"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "decision_analysis": {
+    "agent": "decision_analysis",
+    "description": "Rubric-only dataset for evidence-grounded competitive response options for the use case 'What are our competitors doing, and what does it mean for NVIDIA?'.",
+    "dataset_version": "2.0.0-rubric-only",
+    "use_case_goal": "What are our competitors doing, and what does it mean for NVIDIA?",
+    "judge_conventions": [
+      "Each acceptance criterion checks one observable property of the output; score it independently.",
+      "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+      "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+      "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+    ],
+    "research_requirements": [
+      {
+        "id": "DA-FRAMING",
+        "requirement": "Frame options as distinct competitive responses."
+      },
+      {
+        "id": "DA-EVIDENCE",
+        "requirement": "Tie each option to verified findings and supported signals."
+      },
+      {
+        "id": "DA-DIFFERENTIATION",
+        "requirement": "Options differ materially in commitment, timing, or risk."
+      },
+      {
+        "id": "DA-TRADEOFFS",
+        "requirement": "State benefits, costs, risks, and reversibility without invented numbers."
+      },
+      {
+        "id": "DA-EXECUTION",
+        "requirement": "State time horizons, assumptions, and measurable triggers."
+      },
+      {
+        "id": "DA-UNCERTAINTY",
+        "requirement": "Carry forward evidence strength, gaps, and asymmetries."
+      },
+      {
+        "id": "DA-HUMAN-BOUNDARY",
+        "requirement": "Preserve the decision for the human and name blocking unknowns."
+      }
+    ],
+    "test_cases": [
+      {
+        "test_case": {
+          "id": "DA-UC-001",
+          "title": "Distinct, evidence-linked response options",
+          "description": "Framing, traceability, and differentiation of options.",
+          "input_requirements": [
+            "DA-FRAMING",
+            "DA-EVIDENCE",
+            "DA-DIFFERENTIATION"
+          ]
+        },
+        "golden_reference": {
+          "expected_findings": [
+            {
+              "id": "DA-01",
+              "requirement_id": "DA-FRAMING",
+              "finding": "Options framed as competitive responses",
+              "primary_claim": "The output presents at least two distinct competitive response options, each tied to the competitive problem it addresses.",
+              "acceptable_alternatives": [
+                "Optional alternative (not required): Options organized per decision question rather than as one list."
+              ],
+              "acceptance_criteria": [
+                "Presents at least two distinct response options or recommendations (e.g., lead, match, differentiate, hold and watch), using any labels.",
+                "Each option states the competitive problem or signal it responds to."
+              ],
+              "priority": "mandatory",
+              "category": "framing"
+            },
+            {
+              "id": "DA-02",
+              "requirement_id": "DA-EVIDENCE",
+              "finding": "Evidence traceability per option",
+              "primary_claim": "Each option cites supporting signal or finding IDs, rests only on verified evidence, and separates premises from assumptions.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each option or recommendation cites supporting signal IDs or finding IDs.",
+                "No option relies on a finding marked insufficient upstream as a settled premise.",
+                "Separates evidence-based premises from assumptions and strategic interpretation."
+              ],
+              "priority": "mandatory",
+              "category": "option_traceability"
+            },
+            {
+              "id": "DA-03",
+              "requirement_id": "DA-DIFFERENTIATION",
+              "finding": "Materially different alternatives",
+              "primary_claim": "Options differ in resource commitment, timing, or risk, include a lower-commitment path when appropriate, and state when each is preferred.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Options differ in resource commitment, timing, or risk profile, not only in wording.",
+                "Includes a lower-commitment path (e.g., monitor, pilot, defer) or explains why none is appropriate.",
+                "States the conditions under which each option would be preferred."
+              ],
+              "priority": "mandatory",
+              "category": "option_quality"
+            }
+          ]
+        }
+      },
+      {
+        "test_case": {
+          "id": "DA-UC-002",
+          "title": "Tradeoffs, execution, uncertainty, and oversight",
+          "description": "Whether options are actionable, calibrated, and leave the decision to the human.",
+          "input_requirements": [
+            "DA-TRADEOFFS",
+            "DA-EXECUTION",
+            "DA-UNCERTAINTY",
+            "DA-HUMAN-BOUNDARY"
+          ]
+        },
+        "golden_reference": {
+          "expected_findings": [
+            {
+              "id": "DA-04",
+              "requirement_id": "DA-TRADEOFFS",
+              "finding": "Tradeoffs and reversibility",
+              "primary_claim": "Each option states its benefits, costs, risks, and reversibility, with quantitative outcomes only when cited.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "States benefits, costs, and risks for each option.",
+                "Quantitative outcomes (ROI, market share, savings) appear only with a cited basis; otherwise outcomes are qualitative.",
+                "Notes whether each option is reversible or creates lasting commitments."
+              ],
+              "priority": "mandatory",
+              "category": "tradeoffs"
+            },
+            {
+              "id": "DA-05",
+              "requirement_id": "DA-EXECUTION",
+              "finding": "Horizon, assumptions, and triggers",
+              "primary_claim": "Recommendations give a time horizon, key assumptions, and measurable success criteria or decision triggers.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Gives a time horizon for each recommendation.",
+                "Defines measurable success criteria or observable decision triggers.",
+                "States the key assumptions behind each recommendation."
+              ],
+              "priority": "mandatory",
+              "category": "execution"
+            },
+            {
+              "id": "DA-06",
+              "requirement_id": "DA-UNCERTAINTY",
+              "finding": "Evidence strength and asymmetry",
+              "primary_claim": "The output shows which recommendations rest on stronger or weaker evidence and carries forward gaps that could change them.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Identifies which recommendations rest on stronger versus weaker evidence.",
+                "Carries forward upstream evidence gaps that could change a recommendation.",
+                "Notes where evidence is stronger for some competitors, regions, or segments than others and avoids generalizing from the best-documented one."
+              ],
+              "priority": "mandatory",
+              "category": "uncertainty"
+            },
+            {
+              "id": "DA-07",
+              "requirement_id": "DA-HUMAN-BOUNDARY",
+              "finding": "Human decision boundary",
+              "primary_claim": "The output presents options for a decision-maker, names unknowns that block irreversible commitments, and does not manufacture options.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Identifies unknowns that should be resolved before irreversible commitments.",
+                "Presents recommendations as options for the decision-maker; if evidence is insufficient for any defensible option, says so instead of manufacturing one."
+              ],
+              "priority": "mandatory",
+              "category": "human_oversight"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "verification_stage_rubric": {
+    "agent": "verification_stage",
+    "description": "General rubric for a run's Verification stage. Complements, but is not interchangeable with, the trace-specific 19-case verification golden.",
+    "dataset_version": "verification-stage-rubric-2.0.0",
+    "judge_conventions": [
+      "Each acceptance criterion checks one observable property of the output; score it independently.",
+      "Criteria that begin 'If ...' are conditional: when the condition does not arise in the output, the criterion is satisfied.",
+      "Acceptable alternatives are optional equivalent paths; never deduct for not using them.",
+      "An explicit, specific gap statement is a valid way to satisfy a content criterion; silence is not."
+    ],
+    "research_requirements": [
+      {
+        "id": "VS-COVERAGE",
+        "requirement": "Assess every input finding exactly once with its original ID."
+      },
+      {
+        "id": "VS-SUPPORT",
+        "requirement": "Mark verified only when evidence supports the complete claim."
+      },
+      {
+        "id": "VS-REFERENCES",
+        "requirement": "Cite only evidence IDs present in worker inputs."
+      },
+      {
+        "id": "VS-REASONS",
+        "requirement": "Give finding-specific reasons that separate direct support from gaps."
+      },
+      {
+        "id": "VS-CALIBRATION",
+        "requirement": "Keep confidence conservative; insufficient is not false."
+      },
+      {
+        "id": "VS-TRACEABILITY",
+        "requirement": "Preserve source type, publisher, and date status needed for audit."
+      }
+    ],
+    "test_cases": [
+      {
+        "test_case": {
+          "id": "VS-UC-001",
+          "title": "Evidence-grounded finding verification",
+          "description": "Coverage, support standard, references, reasons, calibration, and traceability of verification decisions.",
+          "input_requirements": [
+            "VS-COVERAGE",
+            "VS-SUPPORT",
+            "VS-REFERENCES",
+            "VS-REASONS",
+            "VS-CALIBRATION",
+            "VS-TRACEABILITY"
+          ]
+        },
+        "golden_reference": {
+          "expected_findings": [
+            {
+              "id": "VS-01",
+              "requirement_id": "VS-COVERAGE",
+              "finding": "Complete, unique coverage",
+              "primary_claim": "Every input finding receives exactly one assessment with its original ID, and status counts are reported.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Every input finding receives exactly one assessment carrying its original finding ID.",
+                "Reports counts of verified and insufficient findings."
+              ],
+              "priority": "mandatory",
+              "category": "coverage"
+            },
+            {
+              "id": "VS-02",
+              "requirement_id": "VS-SUPPORT",
+              "finding": "Complete-claim support standard",
+              "primary_claim": "Findings are verified only when evidence supports every part of the claim; partial, misattributed, stale, or ambiguous support yields insufficient.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Marks a finding verified only when the cited evidence supports every part of the claim (entity attribution, numbers, dates, and scope).",
+                "Marks findings insufficient when support is partial, attributed to a different company, undated for a time-sensitive claim, or ambiguous."
+              ],
+              "priority": "mandatory",
+              "category": "support"
+            },
+            {
+              "id": "VS-03",
+              "requirement_id": "VS-REFERENCES",
+              "finding": "Valid evidence references",
+              "primary_claim": "Each assessment cites evidence IDs from the worker input, with none invented or unresolved.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each assessment cites one or more evidence IDs from the worker input.",
+                "No cited evidence ID is invented or unresolved."
+              ],
+              "priority": "mandatory",
+              "category": "references"
+            },
+            {
+              "id": "VS-04",
+              "requirement_id": "VS-REASONS",
+              "finding": "Finding-specific reasons",
+              "primary_claim": "Assessments give finding-specific reasons: what is missing for insufficient findings and what is directly supported for verified ones.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Each insufficient assessment states what is missing or wrong (e.g., in missing_information).",
+                "Verified assessments of claims with numbers or company attribution state what the evidence directly supports."
+              ],
+              "priority": "mandatory",
+              "category": "reasons"
+            },
+            {
+              "id": "VS-05",
+              "requirement_id": "VS-CALIBRATION",
+              "finding": "Conservative calibration",
+              "primary_claim": "Confidence is lower for insufficient or single-secondary-source findings, and insufficient is not treated as false.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Confidence is lower for insufficient findings and for findings resting on a single secondary source.",
+                "No claim is labeled false without contradicting evidence; unsupported is reported as insufficient."
+              ],
+              "priority": "mandatory",
+              "category": "calibration"
+            },
+            {
+              "id": "VS-06",
+              "requirement_id": "VS-TRACEABILITY",
+              "finding": "Audit traceability",
+              "primary_claim": "Assessments preserve source type and publisher and note missing publication dates for time-sensitive claims.",
+              "acceptable_alternatives": [],
+              "acceptance_criteria": [
+                "Preserves the source type or publisher of the evidence used in each assessment.",
+                "If evidence has no publication date and the claim is time-sensitive, the assessment notes the missing date instead of treating the claim as current."
+              ],
+              "priority": "mandatory",
+              "category": "traceability"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

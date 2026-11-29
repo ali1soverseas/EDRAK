@@ -19,10 +19,9 @@ class Settings(BaseSettings):
     EDRAK_ENV: str = "development"
     EDRAK_DEBUG: bool = True
 
-    # LLM Settings (Ollama Cloud / Local OSS)
-    # Every component talks to the native Ollama client, so the OLLAMA_* names match
-    # customer_trends' own settings. The LLM_* names stay accepted as environment
-    # aliases so an existing .env keeps working.
+    # LLM Settings
+    # OLLAMA_* remains available for the native Ollama and customer_trends clients.
+    # The LLM_* names stay accepted as environment aliases for existing .env files.
     OLLAMA_MODEL: str = Field(
         default="gpt-oss:120b",
         validation_alias=AliasChoices("OLLAMA_MODEL", "LLM_MODEL"),
@@ -41,6 +40,12 @@ class Settings(BaseSettings):
         default=0.2,
         validation_alias=AliasChoices("OLLAMA_TEMPERATURE", "LLM_TEMPERATURE"),
     )
+    LLM_PROVIDER: str = "ollama"
+    NVIDIA_MODEL: str = "meta/llama-3.1-70b-instruct"
+    NVIDIA_BASE_URL: Optional[str] = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_API_KEY: Optional[str] = None
+    NVIDIA_TEMPERATURE: float = 0.2
+    NVIDIA_TIMEOUT_S: float = 120.0
 
     # Orchestration control-plane limits
     # 1 not 2: a replan now re-dispatches only the workers whose findings
@@ -54,12 +59,12 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"  # or 'BAAI/bge-small-en-v1.5'
     EMBEDDING_DIMENSION: int = 384
     EMBEDDING_ALLOW_FALLBACK: bool = False
-    RETRIEVAL_MIN_SCORE: float = 0.30
+    RETRIEVAL_MIN_SCORE: float = 0.25
 
     # Internal Intelligence Worker Reranking & Retrieval Settings
-    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.58
-    INTERNAL_RERANK_MAX_ITEMS: int = 12
-    INTERNAL_RERANK_MIN_ITEMS: int = 5
+    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.50
+    INTERNAL_RERANK_MAX_ITEMS: int = 20
+    INTERNAL_RERANK_MIN_ITEMS: int = 6
 
     # Storage & Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent.parent.parent
