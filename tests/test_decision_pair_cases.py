@@ -31,35 +31,21 @@ def test_every_defined_pair_has_three_cases():
     assert len({case["id"] for case in cases}) == len(cases)
 
 
-def test_shared_history_keeps_the_narrower_sentence_even_when_one_criterion_outweighs():
+def test_each_pair_focuses_on_both_criteria_with_the_stronger_one_first():
     by_kind = {}
     for case in build_cases():
         by_kind.setdefault(case["relation"], {})[case["kind"]] = case
     for relation, kinds in by_kind.items():
         spec = RELATION_BY_ID[relation]
-        together = kinds["together"]
-        outweighed = kinds["outweighed"]
-        sentence = f"Examine {spec['focus']} in more depth."
-        assert together["label"] == spec["label"]
-        assert together["emphasis"] == sentence
-        assert together["preference"]["status"] == "applied"
-        assert together["preference"]["relation"] == relation
-        assert outweighed["preference"]["status"] == "applied"
-        assert outweighed["preference"]["relation"] == relation
-        assert outweighed["emphasis"] == sentence
-        assert set(together["pair"]).issubset(together["preference"]["aspects"])
-
-
-def test_a_split_asks_for_the_trade_off_between_the_two_focuses():
-    for case in build_cases():
-        if case["kind"] != "split":
-            continue
-        left, right = case["pair"]
-        assert case["preference"]["status"] == "uncertain"
-        assert case["preference"]["criteria"] == [left, right]
-        assert case["emphasis"] == (
-            f"Make the trade-off between {CRITERIA[left]['focus']} and {CRITERIA[right]['focus']} explicit."
-        )
+        left, right = kinds["together"]["pair"]
+        sentence = f"Focus on {CRITERIA[left]['label']}, {CRITERIA[right]['label']}."
+        assert kinds["together"]["label"] == spec["label"]
+        for kind in KINDS:
+            preference = kinds[kind]["preference"]
+            assert preference["status"] == "applied"
+            assert preference["criteria"] == [left, right]
+            assert kinds[kind]["emphasis"] == sentence
+            assert preference["scores"][left] >= preference["scores"][right]
 
 
 def test_each_emphasis_is_what_both_decision_prompts_receive():

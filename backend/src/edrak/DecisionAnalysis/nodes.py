@@ -108,10 +108,10 @@ RULES
     company's own capability. Use "unknown" whenever the evidence does not say.
     Strong evidence does not make something high impact or easy.
 
-11. If analysis_emphasis is given, go deeper on that criterion, or on the more
-    specific combination it names, in the rationale, actions, risks and success
-    criteria of every question where it is relevant. It decides what to examine,
-    not which answer to give. It does not change confidence, impact or feasibility.
+11. If analysis_emphasis is given, go deeper on each criterion it names
+    in the rationale, actions, risks and success criteria of every question
+    where it is relevant. It decides what to examine, not which answer to give.
+    It does not change confidence, impact or feasibility.
     Do not mention past decisions or preferences.
 
 12. Return only the structured response.

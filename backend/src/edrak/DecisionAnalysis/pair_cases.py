@@ -1,8 +1,7 @@
 """Histories that turn each criteria pair into a decision-agent emphasis.
 
-The agent does not see the tags. It sees one sentence from ``emphasis_text``.
-Two histories per pair change that sentence. A third keeps the narrower
-sentence even when one criterion outweighs the other.
+The agent does not see the tags. It sees one sentence from ``emphasis_text``:
+the highest-scoring criteria, named as "Focus on ...".
 """
 
 from __future__ import annotations
@@ -36,8 +35,9 @@ def history_for(left: str, right: str, kind: str) -> list[dict[str, Any]]:
 
     ``together`` puts both criteria on the same two decisions.
     ``outweighed`` does the same, and the typed reason names the first criterion,
-    so its score is higher. The pair still narrows the focus.
+    so its score is higher and it is listed first.
     ``split`` puts each criterion on its own decisions.
+    Both criteria are named while they are among the top scores.
     """
     if kind == "together":
         return [_row([left, right], title=f"{left} and {right}"), _row([left, right], title=f"{left} and {right} again")]
@@ -87,14 +87,10 @@ def _row(option: list[str], reason: list[str] | None = None, title: str = "") ->
     }
 
 
-def _checks(left: str, right: str, spec: dict[str, str], kind: str) -> str:
-    shared = "Options stay unranked. The text does not mention past decisions."
-    if kind == "split":
-        return (
-            f"Each option makes the trade-off between {CRITERIA[left]['focus']} "
-            f"and {CRITERIA[right]['focus']} explicit. {shared}"
-        )
+def _checks(left: str, right: str, _spec: dict[str, str], _kind: str) -> str:
+    labels = ", ".join(CRITERIA[name]["label"] for name in (left, right))
     return (
         f"The rationale, actions, risks, success criteria, and each option's thesis, "
-        f"trade-offs and risks examine {spec['focus']}. {shared}"
+        f"trade-offs and risks focus on {labels}. "
+        "Options stay unranked. The text does not mention past decisions."
     )

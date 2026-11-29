@@ -137,7 +137,9 @@ async def preference_for(email: str, request: Any) -> tuple[dict[str, Any] | Non
     )
     if not chosen:
         return account, {"status": "none"}, 0
-    return account, infer_preference(chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR), len(chosen)
+    return account, infer_preference(
+        chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, focus_k=settings.PERSONALIZATION_FOCUS_K,
+    ), len(chosen)
 
 
 def _text(value: Any) -> str:
