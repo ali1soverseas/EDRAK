@@ -88,7 +88,8 @@ def selected_aspects() -> list[Aspect]:
     return [BY_ID[x] for x in wanted if x in BY_ID] if wanted else list(ASPECTS)
 
 STAGES: dict[str, int] = {
-    "queued": 0, "identifying": 10, "crawling": 30, "searching": 55, "profiling": 75, "indexing": 90, "ready": 100,
+    "queued": 0, "identifying": 10, "crawling": 30, "searching": 55, "profiling": 75, "indexing": 90, "graph_indexing": 95,
+    "ready": 100,
 }
 
 # Page types, from URL path and link text. The first match wins.
@@ -2308,6 +2309,30 @@ async def wait_for_builds() -> None:
         await asyncio.gather(*list(_jobs), return_exceptions=True)
 
 
+def sync_profile_to_graph(kb: dict[str, Any]) -> dict[str, Any]:
+    """Index one stored profile into Neo4j so the competitor worker's prior-knowledge step sees it.
+
+    SQLite stays the source of truth. Never raises; returns the outcome
+    (indexed / skipped / failed) that the build records on the profile as ``graph_sync``.
+    """
+    from edrak.graph.ingestion.kb_profiles import try_sync_kb_profile
+
+    if not kb or kb.get("status") == "failed" or not kb.get("profile"):
+        return {"status": "skipped", "reason": "no successful profile", "at": now_iso()}
+    domain = kb.get("website_domain")
+    return try_sync_kb_profile(kb["kb_key"], kb["name"], kb["profile"], f"https://{domain}" if domain else None)
+
+
+async def index_profile_in_graph(db: Any, kb: dict[str, Any]) -> dict[str, Any]:
+    """Index a successfully built profile into Neo4j and record the outcome on it."""
+    from edrak.db.repositories import competitor_kb as kb_repo
+
+    outcome = await asyncio.to_thread(sync_profile_to_graph, kb)
+    await kb_repo.set_graph_sync(db, kb["kb_key"], outcome)
+    await db.commit()
+    return outcome
+
+
 async def build_for_entity(workspace_id: str, entity_id: str, *, force: bool = False,
                            builder: Optional[CompetitorKbBuilder] = None) -> None:
     """Build (or reuse) one tracked competitor's knowledge base. Never raises."""
@@ -2361,6 +2386,12 @@ async def build_for_entity(workspace_id: str, entity_id: str, *, force: bool = F
                         for row in await kb_repo.list_pages(db, kb["kb_key"])
                     ]
                 if reuse:
+                    if (kb.get("profile") or {}).get("graph_sync", {}).get("status") not in ("indexed", "superseded"):
+                        # A reused profile that was never indexed (built before the graph sync, or the
+                        # graph was down then) is indexed now, before the job shows as ready.
+                        await set_stage("graph_indexing", status="building", kb_key=kb["kb_key"])
+                        async with get_db() as db:
+                            await index_profile_in_graph(db, kb)
                     await set_stage("ready", status=kb["status"], kb_key=kb["kb_key"])
                     return
                 result = await asyncio.to_thread(
@@ -2427,6 +2458,16 @@ async def build_for_entity(workspace_id: str, entity_id: str, *, force: bool = F
                         await entities_repo.add_entity_link(db, entity_id, link.get("platform", ""), link.get("url", ""),
                                                             verified=True, found_on_url=link.get("found_on_url"))
                     await db.commit()
+                    if status != "failed":
+                        # Every successfully built profile is indexed into Neo4j before the job is "ready".
+                        await kb_repo.update_job(db, workspace_id, entity_id, kb_key=result.kb_key,
+                                                 status="building", stage="graph_indexing",
+                                                 progress=STAGES["graph_indexing"])
+                        await db.commit()
+                        await index_profile_in_graph(db, {
+                            "kb_key": result.kb_key, "name": name, "status": status, "profile": profile,
+                            "website_domain": domain_of(result.website) or None,
+                        })
                     await kb_repo.update_job(
                         db, workspace_id, entity_id, kb_key=result.kb_key, status=status,
                         stage="ready" if status != "failed" else "failed", progress=100,

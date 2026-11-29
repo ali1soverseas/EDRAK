@@ -21,6 +21,16 @@ official-source rule are checked here:
     unverified    seen before but never verified, or only in company documents              -> searched for confirmation
     missing       nothing known                                                             -> searched from scratch
 
+Competitor knowledge-base facts (graph/ingestion/kb_profiles.py) come back from the graph with the
+run findings. They are claims, not verified facts:
+
+    official_claim     quoted from the competitor's own site   -> reusable like a verified finding, but a
+                                                                  price, plan, availability or metric known
+                                                                  only from it stays "insufficient" (reused
+                                                                  AND searched to confirm current terms)
+    third_party_claim  only other sites say it                  -> unverified (steers the search)
+    self_claim         marketing about itself                   -> unverified (never covers anything)
+
 A reused finding keeps its original retrieval dates and records the source evidence ids.
 Its evidence therefore ages across runs without changing the historical graph record.
 Company documents never cover a requirement on their own: a battlecard is the company's claim
@@ -63,6 +73,8 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 PRIOR_ORIGIN = "edrak_graph"           # search_results entries and evidence that came from earlier runs
+KB_ORIGIN = "kb_profile"               # ...of which these came from the competitor knowledge base
+KB_REUSABLE_STATUS = "official_claim"
 FRESH_DAYS = 90                        # how long a verified fact is reused...
 VOLATILE_FRESH_DAYS = 30               # ...unless it is about prices, plans, availability or releases
 VOLATILE_WORDS = (
@@ -229,7 +241,23 @@ def _evidence_text(e: Dict[str, Any]) -> str:
 # NODE: HYBRID RETRIEVAL (step 3)
 # ============================================================
 
-def _graph_findings(workspace_id: str | None, competitor: str, exclude: str | None) -> List[Dict[str, Any]]:
+def _competitor_domains(state, competitor: str) -> List[str]:
+    """Website domains the task gave for this competitor; they match the knowledge-base Company node."""
+    info = (state.get("competitor_info") or {}).get(competitor) or {}
+    domains = []
+    for value in [info.get("website"), *(info.get("official_domains") or [])]:
+        if value:
+            host = urlsplit(value if "://" in value else f"https://{value}").hostname or ""
+            host = host.lower()
+            if host.startswith("www."):
+                host = host[4:]
+            if host:
+                domains.append(host)
+    return list(dict.fromkeys(domains))
+
+
+def _graph_findings(workspace_id: str | None, competitor: str, exclude: str | None,
+                    domains: List[str] | None = None) -> List[Dict[str, Any]]:
     from edrak.graph.connection import effective_graph_workspace_id
 
     workspace_id = effective_graph_workspace_id(workspace_id)
@@ -245,7 +273,8 @@ def _graph_findings(workspace_id: str | None, competitor: str, exclude: str | No
     conn = get_connection()
     if not conn.available():
         return []
-    return findings_about(conn, workspace_id, slugify(competitor), exclude_request_id=exclude, limit=MAX_PRIOR_PER_COMPETITOR)
+    return findings_about(conn, workspace_id, slugify(competitor), exclude_request_id=exclude,
+                          limit=MAX_PRIOR_PER_COMPETITOR, domains=domains)
 
 
 class _CompanyDocuments:
@@ -281,7 +310,7 @@ def hybrid_retrieval_node(state) -> Dict[str, Any]:
     prior: Dict[str, List[Dict[str, Any]]] = {}
     for competitor in state.get("competitors", []):
         try:
-            prior[competitor] = _graph_findings(workspace_id, competitor, exclude)
+            prior[competitor] = _graph_findings(workspace_id, competitor, exclude, _competitor_domains(state, competitor))
         except Exception:  # noqa: BLE001 - the graph never blocks the worker
             logger.warning("Graph lookup failed for %s", competitor, exc_info=True)
             prior[competitor] = []
@@ -310,9 +339,11 @@ def hybrid_retrieval_node(state) -> Dict[str, Any]:
             logger.warning("Company-document lookup failed", exc_info=True)
 
     found = sum(len(v) for v in prior.values())
+    from_kb = sum(1 for v in prior.values() for p in v if p.get("origin") == KB_ORIGIN)
     log_action(
         "competitor_intelligence",
-        f"found {found} earlier finding(s) and company-document passages for {len(internal)} requirement(s)",
+        f"found {found - from_kb} earlier finding(s), {from_kb} knowledge-base fact(s) "
+        f"and company-document passages for {len(internal)} requirement(s)",
     )
     save_node_output("hybrid_retrieval", {"prior_findings": prior, "internal_context": internal}, 1)
     return {"prior_findings": prior, "internal_context": internal}
@@ -359,7 +390,8 @@ def _map_requirements(state, competitor, reqs, candidates) -> Dict[str, Dict[str
     if not candidates:
         return mapping
     view = [
-        {"id": pid, "finding": p["statement"][:400], "seen": (p.get("observed_at") or "")[:10]}
+        {"id": pid, "finding": p["statement"][:400], "seen": (p.get("observed_at") or "")[:10],
+         **({"source": "competitor knowledge base"} if p.get("origin") == KB_ORIGIN else {})}
         for pid, p in candidates.items()
     ]
     result = call_structured(coverage_prompt(state, competitor, reqs, view), CoverageMap)
@@ -418,24 +450,33 @@ def _judge(p: Dict[str, Any], window: int, today: str | None) -> Dict[str, Any]:
     age = max((a for a in ages if a is not None), default=None)
     joined = "\n".join(_evidence_text(e) for e in evidence)
     grounded = bool(evidence) and grounding_problem(p.get("statement", ""), joined) is None
+    from_kb = p.get("origin") == KB_ORIGIN
+    if from_kb:
+        # A knowledge-base fact counts only when it was quoted from the competitor's own site.
+        verified = p.get("verification_status") == KB_REUSABLE_STATUS
+        own = verified
+    else:
+        verified = p.get("verification_status") == "verified"
+        own = p.get("worker") == OWN_WORKER and not p.get("synthetic_only")
     return {
-        "verified": p.get("verification_status") == "verified",
+        "verified": verified,
         "age": age,
         "fresh": bool(evidence),
         "grounded": grounded,
-        "own": p.get("worker") == OWN_WORKER and not p.get("synthetic_only"),
+        "own": own,
+        "kb": from_kb,
         "evidence": evidence,
     }
 
 
-def _source_entry(competitor: str, rid: str, e: Dict[str, Any]) -> Dict[str, Any]:
+def _source_entry(competitor: str, rid: str, e: Dict[str, Any], from_kb: bool = False) -> Dict[str, Any]:
     """An earlier run's evidence as a search_results entry, so grounding, the report and the
     WorkerResult treat it like any other source (stage 0, already judged, never re-synthesized)."""
     return {
         "competitor": competitor,
         "requirement_id": rid,
         "query": "",
-        "purpose": "evidence from an earlier Edrak run",
+        "purpose": "competitor knowledge base (official site)" if from_kb else "evidence from an earlier Edrak run",
         "search_type": "prior_knowledge",
         "stage": 0,
         "title": e.get("source_title") or "",
@@ -449,7 +490,7 @@ def _source_entry(competitor: str, rid: str, e: Dict[str, Any]) -> Dict[str, Any
         "evidence_id": e.get("evidence_id"),
         "retrieved_at": e.get("retrieved_at"),
         "judged": True,
-        "source_class": "prior_verified",
+        "source_class": "kb_official" if from_kb else "prior_verified",
     }
 
 
@@ -512,7 +553,7 @@ def assess_coverage_node(state) -> Dict[str, Any]:
                         continue
                     used_findings.add(p["finding_id"])
                     for e in j["evidence"]:
-                        src = _source_entry(competitor, r["id"], e)
+                        src = _source_entry(competitor, r["id"], e, j["kb"])
                         sources.setdefault((competitor, src["url"]), src)
                     index = {k[1]: v for k, v in sources.items() if k[0] == competitor}
                     finding = {
@@ -532,6 +573,7 @@ def assess_coverage_node(state) -> Dict[str, Any]:
                         "prior_finding_id": p["finding_id"],
                         "prior_request_id": p.get("request_id"),
                         "observed_at": p.get("observed_at"),
+                        **({"prior_source": KB_ORIGIN, "kb_key": p.get("kb_key")} if j["kb"] else {}),
                     }
                     finding["evidence_urls"] = [e["source_url"] for e in finding["evidence"]]
                     reused.append(ensure_finding_confidence(finding, index))
@@ -550,15 +592,25 @@ def assess_coverage_node(state) -> Dict[str, Any]:
                     entry.update(status="insufficient", reason=f"Earlier evidence is weak (confidence {best:.2f}); find a stronger source.")
                 elif needs_official:
                     entry.update(status="insufficient", reason="Known only from third-party sources; this figure needs the company's own page.")
+                elif window < FRESH_DAYS and all(f.get("prior_source") == KB_ORIGIN for f in mine):
+                    entry.update(
+                        status="insufficient",
+                        reason="Known only from the competitor's own site (knowledge base); confirm the current terms.",
+                    )
                 else:
                     entry.update(status="covered", reason="Verified in an earlier run, still current and supported by its stored evidence.")
                 entry["last_verified"] = max((f.get("observed_at") or "" for f in mine), default="")[:10] or None
+                if mine and any(f.get("prior_source") == KB_ORIGIN for f in mine):
+                    entry["from_knowledge_base"] = True
             elif stale:
                 last = max((p.get("observed_at") or "" for p, _ in stale))[:10]
                 entry.update(
                     status="stale", last_verified=last,
                     reason=f"Last verified {last}, older than the {window}-day window; look for what changed since.",
                 )
+            elif judged and all(j["kb"] for _, j in judged):
+                entry.update(status="unverified", last_verified=None,
+                             reason="The knowledge base has only third-party or self-reported claims about this; confirm it.")
             elif judged:
                 entry.update(status="unverified", last_verified=None,
                              reason="Seen in earlier runs but never verified, or its stored evidence no longer supports it.")

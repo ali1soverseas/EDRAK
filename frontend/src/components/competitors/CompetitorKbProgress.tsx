@@ -15,6 +15,7 @@ const STAGE: Record<string, [string, string]> = {
   searching: ["Searching public sources", "جارٍ البحث في المصادر العامة"],
   profiling: ["Building the profile", "جارٍ بناء الملف"],
   indexing: ["Saving to the knowledge base", "جارٍ الحفظ في قاعدة المعرفة"],
+  graph_indexing: ["Adding to the knowledge graph", "جارٍ الإضافة إلى شبكة المعرفة"],
 };
 
 export const isBuilding = (rows: CompetitorKb[]) => rows.some((r) => ACTIVE.has(r.status));

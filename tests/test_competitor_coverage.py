@@ -49,9 +49,15 @@ GRAPH = {
      evidence=[ev("e-gaudi", "https://www.chipinsights.net/accelerators/intel-gaudi-3", "Intel Corp prices Gaudi 3 at 15,625 dollars per accelerator.", "2026-10-15T09:00:00+00:00", [{"metric_id": "list_price", "entity_id": "intel-corp", "value_text": "15,625 dollars"}])]),
  ],
 }
+KB_GRAPH: dict = {}  # competitor knowledge-base facts, read from the shared public scope
+
+
 class FakeConn:
     def available(self): return True
     def read(self, q, **p):
+        if p["ws"] == "__public__":
+            assert p["exclude"] is None
+            return KB_GRAPH.get(p["company_id"], [])
         assert p["ws"] == "sandbox" and p["exclude"] == "req-now"
         return GRAPH.get(p["company_id"], [])
 

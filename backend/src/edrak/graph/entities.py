@@ -61,6 +61,10 @@ TREND_SERIES = "TrendSeries"  # one search-interest series for a SearchTerm in o
 # Internal evidence channels that come from a live system instead of an uploaded document.
 DATA_CHANNELS = {"sql_database": "table", "rest_api": "endpoint"}
 
+# Workspace id under which shared, public facts live (the competitor knowledge base, see
+# ingestion/kb_profiles.py). Retrieval reads it alongside the request's own workspace.
+PUBLIC_WORKSPACE_ID = "__public__"
+
 _PRIMITIVES = (str, int, float, bool)
 _SECOND_LEVEL = {"co", "com", "org", "net", "gov", "edu", "ac"}  # co.uk, com.eg, ...
 

@@ -248,6 +248,38 @@ query-planning prompt.
 The planning prompt block itself is untrusted context, not evidence. Reusable graph findings
 pass the separate checks described above, and the verification pipeline still reviews worker findings.
 
+### Competitor knowledge base in the graph
+
+Competitor profiles built by `knowledge/competitor_kb.py` are copied into Neo4j by
+`ingestion/kb_profiles.py`. SQLite (`competitor_kb.profile`) stays the source of truth: the graph
+copy is rebuilt with `python scripts/sync_competitor_kb_to_graph.py` (add `--dry-run` to count only).
+
+- **When:** every successful build (status `ready` or `partial`) runs a `graph_indexing` step after the
+  profile is saved and **before** the job is marked `ready`. A reused profile that was never indexed is
+  indexed the same way. Failed builds are not indexed. Facts a rebuild no longer has are deleted.
+- **Outcome:** stored on the profile as `graph_sync` = `{status: indexed | skipped | failed, facts,
+  company_id, at, reason}`. `skipped` means the graph is off or unreachable; a Neo4j error is `failed`
+  but never fails the build. Re-run the sync script to retry.
+- **What:** each verified profile field (description, key facts, offerings, plans, policies, segments,
+  markets, channels, partners, claims, news, in-scope aspect facts) becomes a `Finding` ABOUT the
+  competitor's `Company`, SUPPORTED_BY an `Evidence` with the quoted sentence, the page URL and the
+  page's `fetched_at` as `retrieved_at`. Findings carry `origin: 'kb_profile'` and `kb_key`.
+- **Scope:** profiles are shared, so these findings live under `workspace_id = '__public__'`
+  (`entities.PUBLIC_WORKSPACE_ID`). `findings_about` reads the request's workspace and the public
+  scope (own limit, run findings first).
+- **Identity:** the sync reuses the `Company` whose id is `slugify(name)` or whose `domains` contain
+  the profile's website domain; `findings_about(domains=...)` matches the same way.
+- **Rebuilds replace, never stack:** facts are keyed by `kb_key` + field + statement, so an unchanged
+  fact is updated in place; changed and removed facts are deleted. A profile first built without its
+  website (`kb_key = name:<name>`) is superseded once a build finds the site: the domain-keyed profile
+  deletes the name-only facts for that company, and a name-only profile is never written over a
+  company that has a domain-keyed one (outcome `superseded`).
+- **Trust:** `verification_status` is `official_claim` (quoted from the competitor's own site),
+  `third_party_claim` or `self_claim` (marketing). In `agents/competitor_intelligence/prior.py` only an
+  `official_claim` can cover a requirement; a price, plan, availability or metric known only from the
+  knowledge base stays `insufficient` (reused and searched again), and old facts become `stale` by the
+  usual freshness windows.
+
 ## 7. Using the retrievers directly
 
 ```python

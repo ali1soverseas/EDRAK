@@ -7,6 +7,11 @@ of searched again. Everything else only steers the new searches.
 Same rules as GraphRetriever: filtered on ``workspace_id`` (nothing without one), and
 ``exclude_request_id`` hides the run that is asking.
 
+Competitor knowledge-base facts (graph/ingestion/kb_profiles.py) live under the shared
+``PUBLIC_WORKSPACE_ID`` and are read alongside the workspace's own findings, with their own limit so
+a large profile never crowds out what earlier runs verified. They come back with
+``origin = 'kb_profile'`` and a claim status (official_claim / third_party_claim / self_claim).
+
     from edrak.graph.retrieval.prior_findings import findings_about
 
     findings_about(conn, "sandbox", "amd", exclude_request_id="req-nvidia-003")
@@ -18,10 +23,14 @@ import re
 from typing import Any
 
 from ..connection import GraphConnection
+from ..entities import PUBLIC_WORKSPACE_ID
+
+KB_LIMIT = 80
 
 Q_FINDINGS_ABOUT = """
-MATCH (f:Finding {workspace_id: $ws})-[:ABOUT]->(:Company {id: $company_id})
-WHERE ($exclude IS NULL OR f.request_id <> $exclude)
+MATCH (f:Finding {workspace_id: $ws})-[:ABOUT]->(c:Company)
+WHERE (c.id = $company_id OR any(d IN $domains WHERE d IN coalesce(c.domains, [])))
+  AND ($exclude IS NULL OR f.request_id <> $exclude)
 WITH DISTINCT f ORDER BY f.observed_at DESC LIMIT $limit
 OPTIONAL MATCH (f)-[:SUPPORTED_BY]->(e:Evidence)
 OPTIONAL MATCH (o:MetricObservation {workspace_id: $ws})-[:EXTRACTED_FROM]->(e)
@@ -34,7 +43,7 @@ RETURN f.finding_id AS finding_id, f.statement AS statement, f.category AS categ
        f.request_id AS request_id, f.verification_status AS verification_status,
        coalesce(f.verified_confidence, f.confidence) AS confidence, f.evidence_quality AS evidence_quality,
        f.observed_at AS observed_at, coalesce(f.synthetic_only, false) AS synthetic_only,
-       coalesce(f.limitations, []) AS limitations, evidence
+       coalesce(f.limitations, []) AS limitations, f.origin AS origin, f.kb_key AS kb_key, evidence
 ORDER BY observed_at DESC
 """
 
@@ -50,15 +59,25 @@ def findings_about(
     *,
     exclude_request_id: str | None = None,
     limit: int = 60,
+    domains: list[str] | None = None,
+    include_kb: bool = True,
+    kb_limit: int = KB_LIMIT,
 ) -> list[dict[str, Any]]:
     """Findings ABOUT a company, newest first, one per distinct statement.
 
     The same statement verified in several runs comes back once, from the newest run, so its
-    ``observed_at`` is the latest time a run saw it.
+    ``observed_at`` is the latest time a run saw it. ``domains`` also matches a Company node whose
+    website domains overlap (the knowledge base and a run may name the company differently).
+    Run findings come first, so a statement both have is kept from the run.
     """
     if not workspace_id or not company_id:
         return []
-    rows = conn.read(Q_FINDINGS_ABOUT, ws=workspace_id, company_id=company_id, exclude=exclude_request_id, limit=limit)
+    domains = [d for d in (domains or []) if d]
+    rows = conn.read(Q_FINDINGS_ABOUT, ws=workspace_id, company_id=company_id, domains=domains,
+                     exclude=exclude_request_id, limit=limit)
+    if include_kb and workspace_id != PUBLIC_WORKSPACE_ID:
+        rows = list(rows) + list(conn.read(Q_FINDINGS_ABOUT, ws=PUBLIC_WORKSPACE_ID, company_id=company_id,
+                                           domains=domains, exclude=None, limit=kb_limit))
     seen: set[str] = set()
     out = []
     for row in rows:

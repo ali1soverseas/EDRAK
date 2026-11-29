@@ -95,6 +95,10 @@ CREATE INDEX assessment_ws    IF NOT EXISTS FOR (n:Assessment)        ON (n.work
 CREATE INDEX theme_obs_ws     IF NOT EXISTS FOR (n:ThemeObservation)  ON (n.workspace_id, n.request_id);
 CREATE INDEX trend_ws         IF NOT EXISTS FOR (n:TrendSeries)       ON (n.workspace_id, n.keyword);
 CREATE INDEX data_source_ws   IF NOT EXISTS FOR (n:DataSource)        ON (n.workspace_id);
+// Competitor knowledge-base projection (graph/ingestion/kb_profiles.py)
+CREATE INDEX finding_kb       IF NOT EXISTS FOR (n:Finding)           ON (n.origin, n.kb_key);
+CREATE INDEX evidence_kb      IF NOT EXISTS FOR (n:Evidence)          ON (n.origin, n.kb_key);
+CREATE INDEX company_kb       IF NOT EXISTS FOR (n:Company)           ON (n.kb_key);
 // Adding a label to an existing full-text index needs DROP INDEX entity_names; then this file again.
 CREATE FULLTEXT INDEX entity_names IF NOT EXISTS
   FOR (n:Company|Product|Market|Topic|Feature|PricingPlan|Regulation|Theme|Platform|Industry) ON EACH [n.name, n.aliases];
@@ -130,6 +134,10 @@ CREATE FULLTEXT INDEX claim_text IF NOT EXISTS
 // (:WorkerResult {key, status, attempt, confidence, started_at, completed_at, error, gaps[]})
 //                                                                         WorkerResult (status: WorkerStatus)
 // (:Finding {finding_id, statement, category, confidence, limitations[]}) Finding (category: FindingCategory)
+//    Competitor knowledge-base facts (graph/ingestion/kb_profiles.py) are Findings too, with
+//    {origin:'kb_profile', kb_key, kb_field, worker:'competitor_kb', workspace_id:'__public__',
+//     verification_status: official_claim | third_party_claim | self_claim, observed_at = page fetched_at}.
+//    Shared by every workspace; rebuilt from SQLite competitor_kb.profile by scripts/sync_competitor_kb_to_graph.py.
 // (:Evidence {evidence_id, source_type, source_title, source_url, publisher,
 //    extracted_fact, excerpt, retrieved_at, published_at, is_synthetic, quality,
 //    platform, language, engagement_total, snippet_only, provider, content_hash})

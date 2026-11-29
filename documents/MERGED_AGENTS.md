@@ -14,6 +14,16 @@ version that scored higher in `comparison_report.md` (Optimized vs GraphRAG, one
 | stage: decision_analysis | **0.651** | 0.566 | Optimized |
 | stage: verification | **0.610** | 0.517 | Optimized |
 
+## Competitor knowledge base → graph (added after the merge)
+
+The GraphRAG competitor agent now also reuses the competitor knowledge-base profiles, through the
+graph: each verified profile fact is copied into Neo4j (shared `__public__` scope) after a build, and
+the agent's existing `hybrid_retrieval` → `assess_coverage` steps read it with the run findings.
+Official-site facts can cover a requirement; prices/plans/metrics known only from the profile are
+re-checked; third-party and marketing claims only steer the search. SQLite stays the source of truth;
+`scripts/sync_competitor_kb_to_graph.py` rebuilds the graph copy (run it once to backfill existing
+profiles). Details: `backend/src/edrak/graph/README.md` → "Competitor knowledge base in the graph".
+
 ## Shared code decisions
 
 - **`core/llm.py`**: GraphRAG version (Langfuse agent tags/auto-callbacks, OpenAI-compatible client for

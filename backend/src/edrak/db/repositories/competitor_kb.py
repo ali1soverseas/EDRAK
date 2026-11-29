@@ -104,6 +104,25 @@ async def get_kb(db: aiosqlite.Connection, kb_key: str) -> Optional[dict[str, An
     return row
 
 
+async def set_graph_sync(db: aiosqlite.Connection, kb_key: str, outcome: dict[str, Any]) -> None:
+    """Record on the stored profile whether (and when) it was indexed into Neo4j."""
+    await db.execute(
+        "UPDATE competitor_kb SET profile = json_set(profile, '$.graph_sync', json(?)) WHERE kb_key = ?",
+        (json.dumps(outcome, ensure_ascii=False), kb_key),
+    )
+
+
+async def list_kbs(db: aiosqlite.Connection, statuses: Iterable[str] = ("ready", "partial")) -> list[dict[str, Any]]:
+    """Every stored profile with one of these statuses (used to rebuild the graph projection)."""
+    statuses = list(statuses)
+    marks = ",".join("?" for _ in statuses)
+    rows = await fetch_all(db, f"SELECT * FROM competitor_kb WHERE status IN ({marks}) ORDER BY kb_key", tuple(statuses))
+    for row in rows:
+        row["markets"] = _loads(row["markets"], [])
+        row["profile"] = _loads(row["profile"], {})
+    return rows
+
+
 async def save_kb(db: aiosqlite.Connection, kb_key: str, *, name: str, website_domain: Optional[str],
                   markets: list[str], status: str, profile: Optional[dict[str, Any]] = None,
                   page_count: Optional[int] = None, chunk_count: Optional[int] = None,
