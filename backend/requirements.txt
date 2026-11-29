@@ -1,0 +1,72 @@
+# API
+fastapi
+uvicorn[standard]
+aiosqlite
+python-multipart
+sse-starlette
+
+# Security
+argon2-cffi
+
+# Validation / configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# LangGraph / LLM integration
+langgraph
+langgraph-checkpoint-sqlite
+langchain
+langchain-core
+langchain-ollama
+langchain-openai
+ollama
+tavily-python
+requests
+
+# Structured logging
+structlog
+
+# Tracing
+deepeval>=4.3,<5
+
+# Language detection (customer trends evidence language tagging)
+langdetect
+
+# MCP
+mcp<2
+
+# HTTP
+httpx
+
+# RAG / vector store
+chromadb
+neo4j>=5,<6
+
+# Document / web parsing
+pypdf
+# PDF profile import: per-page markdown, and OCR for scanned pages when the Tesseract
+# program is installed (a system package, not a pip one). PyMuPDF is AGPL-3.0 or
+# commercially licensed.
+pymupdf>=2.0
+pymupdf4llm>=2.0
+python-docx
+openpyxl
+
+# Brief export (PDF), and the browser fallback for JavaScript-only sites in the website
+# profile import. The import imports it lazily and carries on without it.
+playwright
+beautifulsoup4
+lxml
+trafilatura
+
+# Data handling
+pandas
+
+# Retry / resilience
+tenacity
+
+# Testing / development
+pytest
+pytest-asyncio
+ruff
