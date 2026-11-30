@@ -362,3 +362,44 @@ def test_a_successful_build_is_indexed_into_the_graph_before_it_is_ready(monkeyp
     assert synced == ["jumia.com.eg"]
     assert ("graph_sync", "jumia.com.eg", "indexed") in events
     assert events.index(("graph_sync", "jumia.com.eg", "indexed")) < [i for i, e in enumerate(events) if e[1] == "ready"][0]
+
+
+def test_reuse_is_capped_per_requirement_and_still_covers(monkeypatch):
+    """Five reusable earlier findings for one requirement: the best two are reused, it stays covered."""
+    import edrak.graph.connection as gc
+
+    statements = [f"Jumia sells electronics online in market {i}." for i in range(5)]
+    rows = []
+    for i, st in enumerate(statements):
+        rows.append({
+            "finding_id": f"run-f-{i}", "statement": st, "category": "product_feature",
+            "worker": "competitor_intelligence", "request_id": "req-old", "verification_status": "verified",
+            "confidence": 0.6 + i * 0.05, "evidence_quality": "medium", "observed_at": RECENT,
+            "synthetic_only": False, "limitations": [], "origin": None, "kb_key": None,
+            "evidence": [{"evidence_id": f"run-e-{i}", "source_type": "web_page", "source_url": f"{SITE}/sells/{i}",
+                          "excerpt": st, "extracted_fact": st, "retrieved_at": RECENT, "is_synthetic": False,
+                          "observations": []}],
+        })
+
+    class Conn(FakeConn):
+        def read(self, q, **p):
+            return rows if p["ws"] == "sandbox" else []
+
+    def respond(prompt):
+        cands = json.loads(prompt.split("EARLIER FINDINGS:")[1].split("RULES")[0])
+        return NS(matches=[NS(requirement_id="R1", prior_ids=[c["id"] for c in cands], answers="full")])
+
+    monkeypatch.setattr(gc, "get_connection", lambda: Conn())
+    monkeypatch.setattr(prior, "_CompanyDocuments", lambda: NS(search=lambda *a, **k: []))
+    monkeypatch.setattr(prior, "call_structured", lambda prompt, model: respond(prompt))
+    monkeypatch.setattr(prior, "_official_required", lambda r: False)
+    monkeypatch.setattr(prior, "save_node_output", lambda *a, **k: None)
+    s = copy.deepcopy(STATE)
+    s["research_requirements"] = [{"id": "R1", "competitor": "Jumia", "requirement": "What Jumia sells online"}]
+    s.update(prior.hybrid_retrieval_node(s))
+    s.update(prior.assess_coverage_node(s))
+
+    cov = _cov(s)["R1"]
+    assert cov["status"] == "covered"
+    reused = [f["prior_finding_id"] for f in s["verified_findings"]]
+    assert reused == ["run-f-4", "run-f-3"]  # the two most confident

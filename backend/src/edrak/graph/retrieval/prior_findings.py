@@ -25,7 +25,7 @@ from typing import Any
 from ..connection import GraphConnection
 from ..entities import PUBLIC_WORKSPACE_ID
 
-KB_LIMIT = 80
+KB_LIMIT = 20  # knowledge-base facts per company; callers may pass their own kb_limit
 
 Q_FINDINGS_ABOUT = """
 MATCH (f:Finding {workspace_id: $ws})-[:ABOUT]->(c:Company)

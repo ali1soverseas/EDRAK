@@ -82,8 +82,13 @@ VOLATILE_WORDS = (
     "beta", "launch", "announc", "roadmap", "recent", "latest", "new ",
 )
 REUSE_MIN_CONFIDENCE = 0.6
-MAX_PRIOR_PER_COMPETITOR = 60
-MAX_CANDIDATES_PER_PROMPT = 25
+# Prior knowledge is bounded: every reused finding is carried into the profile, comparison, report and
+# verification calls, so a large reuse set makes the whole run slow. Two well-supported findings per
+# requirement are enough to mark it covered; the rest add length, not coverage.
+MAX_PRIOR_PER_COMPETITOR = 20          # earlier-run findings read from the graph per competitor
+MAX_KB_PER_COMPETITOR = 20             # competitor knowledge-base facts read per competitor
+MAX_CANDIDATES_PER_PROMPT = 15         # earlier findings shown to the coverage model per competitor
+MAX_REUSED_PER_REQUIREMENT = 2         # earlier findings reused per requirement
 INTERNAL_TOP_K = 3
 INTERNAL_MIN_RELEVANCE = 0.45
 OWN_WORKER = "competitor_intelligence"
@@ -274,7 +279,7 @@ def _graph_findings(workspace_id: str | None, competitor: str, exclude: str | No
     if not conn.available():
         return []
     return findings_about(conn, workspace_id, slugify(competitor), exclude_request_id=exclude,
-                          limit=MAX_PRIOR_PER_COMPETITOR, domains=domains)
+                          limit=MAX_PRIOR_PER_COMPETITOR, domains=domains, kb_limit=MAX_KB_PER_COMPETITOR)
 
 
 class _CompanyDocuments:
@@ -528,6 +533,13 @@ def assess_coverage_node(state) -> Dict[str, Any]:
                 and mentions(p.get("statement", "") + " " + "\n".join(_evidence_text(e) for e in j["evidence"]),
                              competitor, aliases)
             ]
+            all_reusable = bool(reusable) and len(reusable) == len(judged)
+            # Best first: run findings over knowledge-base claims, then confidence, then the newest.
+            reusable = sorted(
+                reusable,
+                key=lambda pj: (not pj[1]["kb"], pj[0].get("confidence") or 0.0, pj[0].get("observed_at") or ""),
+                reverse=True,
+            )[:MAX_REUSED_PER_REQUIREMENT]
             stale = [(p, j) for p, j in judged if j["verified"] and j["age"] is not None and j["age"] > window]
             docs = internal.get(r["id"]) or []
 
@@ -586,7 +598,7 @@ def assess_coverage_node(state) -> Dict[str, Any]:
                 )
                 if not mine:
                     entry.update(status="unverified", reason="Earlier findings were already used for another requirement.")
-                elif match["answers"] != "full" or len(mine) != len(judged):
+                elif match["answers"] != "full" or not all_reusable:
                     entry.update(status="insufficient", reason="Earlier runs answer only part of this; find the rest.")
                 elif best < REUSE_MIN_CONFIDENCE:
                     entry.update(status="insufficient", reason=f"Earlier evidence is weak (confidence {best:.2f}); find a stronger source.")
