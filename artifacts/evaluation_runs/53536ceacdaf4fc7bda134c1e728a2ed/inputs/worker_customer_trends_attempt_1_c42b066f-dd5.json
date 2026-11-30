@@ -1,0 +1,151 @@
+{
+  "task_id": "c42b066f-dd54-4fa6-a0cf-acdb3c522886",
+  "worker": "customer_trends",
+  "status": "failed",
+  "attempt": 1,
+  "findings": [],
+  "evidence": [],
+  "gaps": [
+    "only 24 evidence items were collected; at least 30 are needed",
+    "1 platform(s) have at least 20 items; at least 2 are needed",
+    "0 item(s) in 'ar'; at least 10 are needed",
+    "the run failed with PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\GIGA BYIT\\\\Downloads\\\\EDRAK_merged_agents\\\\EDRAK\\\\artifacts\\\\runs\\\\53536ceacdaf4fc7bda134c1e728a2ed\\\\.customer-trends-tracing.ah9hi5z5.tmp' -> 'C:\\\\Users\\\\GI"
+  ],
+  "conflicts": [],
+  "confidence": null,
+  "started_at": "2026-11-30T00:47:01.266598Z",
+  "completed_at": "2026-11-30T00:47:24.276598Z",
+  "error": "the run failed with PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\GIGA BYIT\\\\Downloads\\\\EDRAK_merged_agents\\\\EDRAK\\\\artifacts\\\\runs\\\\53536ceacdaf4fc7bda134c1e728a2ed\\\\.customer-trends-tracing.ah9hi5z5.tmp' -> 'C:\\\\Users\\\\GI",
+  "metadata": {
+    "worker_schema_version": "1.0",
+    "run_id": "c42b066f-dd54-4fa6-a0cf-acdb3c522886.a1",
+    "control_summary": {
+      "status": "insufficient",
+      "headline": "24 evidence items were collected from 1 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+      "overall_confidence": "low",
+      "findings_count": 0,
+      "evidence_count": 24,
+      "coverage": {
+        "by_platform": {
+          "facebook": 24
+        },
+        "by_source_type": {
+          "social_post": 24
+        },
+        "by_language": {
+          "en": 24
+        },
+        "relevance_filter": {
+          "enabled": true,
+          "item_types": [
+            "social_comment"
+          ],
+          "token_estimate": "tokens are an estimate: characters divided by 4",
+          "comments_in": 0,
+          "dropped": {},
+          "kept": 0,
+          "kept_by_reason": {},
+          "sent_to_llm": 0,
+          "tokens_before": 0,
+          "tokens_after": 0,
+          "by_platform": {}
+        }
+      },
+      "gaps": [
+        "only 24 evidence items were collected; at least 30 are needed",
+        "1 platform(s) have at least 20 items; at least 2 are needed",
+        "0 item(s) in 'ar'; at least 10 are needed",
+        "the run failed with PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\GIGA BYIT\\\\Downloads\\\\EDRAK_merged_agents\\\\EDRAK\\\\artifacts\\\\runs\\\\53536ceacdaf4fc7bda134c1e728a2ed\\\\.customer-trends-tracing.ah9hi5z5.tmp' -> 'C:\\\\Users\\\\GI"
+      ],
+      "warnings": [
+        "the run failed with PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\GIGA BYIT\\\\Downloads\\\\EDRAK_merged_agents\\\\EDRAK\\\\artifacts\\\\runs\\\\53536ceacdaf4fc7bda134c1e728a2ed\\\\.customer-trends-tracing.ah9hi5z5.tmp' -> 'C:\\\\Users\\\\GI"
+      ],
+      "budget_used": {
+        "tool_calls": 5.0,
+        "cost_usd": 0.062,
+        "seconds": 23.01
+      }
+    },
+    "artifact": {
+      "result_location": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\53536ceacdaf4fc7bda134c1e728a2ed\\customer_trends_tracing.json",
+      "evidence_store": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\backend\\data\\evidence.db",
+      "evidence_count": 24,
+      "batch_ids": [
+        "b_fc33989a4e52",
+        "b_867d88bf39e2"
+      ]
+    },
+    "finding_metrics": {},
+    "themes": [],
+    "trend_series": [],
+    "official_accounts": [
+      {
+        "owner": "NVIDIA",
+        "platform": "x",
+        "url": "https://x.com/nvidia",
+        "is_entity": true
+      },
+      {
+        "owner": "NVIDIA",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/NVIDIA",
+        "is_entity": true
+      },
+      {
+        "owner": "NVIDIA",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/nvidia/",
+        "is_entity": true
+      },
+      {
+        "owner": "AWS",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/amazonwebservices",
+        "is_entity": false
+      },
+      {
+        "owner": "AWS",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/amazonwebservices",
+        "is_entity": false
+      },
+      {
+        "owner": "AWS",
+        "platform": "x",
+        "url": "https://x.com/awscloud",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/Intel",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/intel",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "x",
+        "url": "https://x.com/intel",
+        "is_entity": false
+      }
+    ],
+    "stance_counts": {},
+    "graph_prior": {
+      "findings": 8,
+      "signals": 4,
+      "gaps": 5,
+      "metrics": 8,
+      "assessments": 0,
+      "themes": 6,
+      "trends": 4,
+      "focus_hint": true
+    },
+    "research_goal": "What are target customers—cloud hyperscalers, enterprise data centers and AI startups, sovereign AI nations and research institutions, PC gamers and creative professionals, and autonomous vehicle and robotics OEMs—saying about NVIDIA Blackwell GPUs versus competitors in sentiment, needs, complaints, reviews, social conversation, and search interest?",
+    "research_focus": "Customer perception of Blackwell B200 and GB200 NVL72 performance, availability, pricing, CUDA/NIM software, and switching toward Google TPU, AMD Instinct, AWS Trainium, or Intel Gaudi."
+  }
+}

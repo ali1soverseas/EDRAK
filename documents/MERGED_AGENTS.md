@@ -7,7 +7,7 @@ version that scored higher in `comparison_report.md` (Optimized vs GraphRAG, one
 | Component | Optimized | GraphRAG | Taken from |
 |---|---:|---:|---|
 | worker: competitor_intelligence | 0.463 | **0.535** | GraphRAG (+ optimized `discovery.py`, see below) |
-| worker: market_intelligence | 0.498 | **0.623** | GraphRAG |
+| worker: market_intelligence | 0.498 | **0.623** | Optimized (team choice after the merge; the folder is identical to optimized_version, with its tests) |
 | worker: internal_intelligence | **0.606** | 0.564 | GraphRAG (team choice: keeps the Graph RAG integration as built; the folder is identical to graphRag_version) |
 | worker: customer_trends | 0.175 | 0.189 | Optimized (neither produced findings; optimized has the relevance filter, profile metrics and eval trace work) |
 | stage: cross_signal | 0.664 | **0.701** | GraphRAG (+ optimized `CrossSignal/tracing.py`, used by run_manager) |
@@ -53,10 +53,9 @@ embedding mismatch instead of silently dropping and recreating the collection.
 
 `backend/tests/test_competitor_curated_profiles.py`, `test_competitor_intelligence_gaps.py`,
 `test_competitor_intelligence_tracing.py`, `test_competitor_intelligence_prompts.py` (optimized competitor graph),
-`test_market_intelligence_tracing.py` (optimized market),
 `test_internal_conflicts.py`, `test_internal_intelligence_tracing.py` (optimized internal), `test_cross_signal_schema_instruction.py` (optimized cross-signal).
-`tests/test_market_worker.py`, `tests/test_competitor_worker.py`, `tests/test_orchestration_cross_signal.py` are the
-GraphRAG versions; `tests/test_decisionAnalysis.py` is the optimized version.
+`tests/test_competitor_worker.py`, `tests/test_orchestration_cross_signal.py` are the
+GraphRAG versions; `tests/test_decisionAnalysis.py`, `tests/test_market_worker.py` and `backend/tests/test_market_intelligence_tracing.py` are the optimized versions.
 
 ## Already broken before the merge (not introduced here)
 

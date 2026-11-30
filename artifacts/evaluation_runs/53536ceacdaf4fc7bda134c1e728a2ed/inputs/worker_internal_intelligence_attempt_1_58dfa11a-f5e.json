@@ -1,0 +1,538 @@
+{
+  "task_id": "58dfa11a-f5e0-475f-b6b9-f5758882cbb0",
+  "worker": "internal_intelligence",
+  "status": "completed",
+  "attempt": 1,
+  "findings": [
+    {
+      "finding_id": "d4728108-b79a-426c-babf-22a3fcf2cebb",
+      "statement": "Direct database extraction from 'enterprise_deals' returned 6 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "category": "positioning",
+      "evidence_refs": [
+        {
+          "evidence_id": "dc0dfa70-a0ec-46c1-8510-d9752862ce4e",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.78,
+      "limitations": [
+        "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+        "Claim type: internal_claim",
+        "Supporting quote: [\n  {\n    \"product_name\": \"B200 GPU\",\n    \"segment\": \"Hyperscaler\",\n    \"region\""
+      ]
+    },
+    {
+      "finding_id": "eb6a1b09-45a3-4dcf-a5d9-81c554ccf288",
+      "statement": "Direct database extraction from 'gpu_products' returned 2 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "category": "positioning",
+      "evidence_refs": [
+        {
+          "evidence_id": "56858062-d88e-46a4-912c-9a00aed23d1b",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.78,
+      "limitations": [
+        "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+        "Claim type: internal_claim",
+        "Supporting quote: [\n  {\n    \"product_id\": 2,\n    \"product_name\": \"B200 GPU\",\n    \"architecture\": \""
+      ]
+    },
+    {
+      "finding_id": "f8fec546-bca4-44c5-bb31-08f19bc832ed",
+      "statement": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "category": "positioning",
+      "evidence_refs": [
+        {
+          "evidence_id": "eb4ce772-b8ef-4248-a173-4eba28177455",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.78,
+      "limitations": [
+        "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+        "Claim type: internal_claim",
+        "Supporting quote: [\n  {\n    \"subscription_id\": \"SUB-2026-01\",\n    \"offering_name\": \"NVIDIA AI Ente"
+      ]
+    },
+    {
+      "finding_id": "f735047d-823c-42f0-b530-5d3b19cb99ba",
+      "statement": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "category": "positioning",
+      "evidence_refs": [
+        {
+          "evidence_id": "18f131ff-5b80-4d54-9678-b387ceaa1bef",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.77,
+      "limitations": [
+        "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+        "Claim type: internal_claim",
+        "Supporting quote: [\n  {\n    \"component_name\": \"CUDA Toolkit\",\n    \"category\": \"Platform SDK\",\n    "
+      ]
+    },
+    {
+      "finding_id": "e7a06d01-3b70-49b0-9df4-6609c8d418d2",
+      "statement": "B200 GPU; Enterprise / Cloud; $30,000 - $35,000; 72-75%",
+      "category": "pricing_packaging",
+      "evidence_refs": [
+        {
+          "evidence_id": "4c5379fb-8b84-4cd7-a360-737840388ee2",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.57,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_internal_pricing_packaging_2026.md\n## Hardware Price Tiers (Target ASP)"
+      ]
+    },
+    {
+      "finding_id": "3fb5212e-d3f6-44c8-9ecf-38699c94a4dd",
+      "statement": "Enterprise and hyperscale adoption of NVIDIA Hopper (H100/H200) and Blackwell (B200/GB200) architectures continues to expand across four distinct customer segments: Hyperscale Cloud Service Providers (Tier-1 CSPs), Emerging GPU Cloud Specialists (Tier-2 Neoclouds), Sovereign AI Programs, and Fortune 500 Enterprise On-Premises deployments.",
+      "category": "pricing_packaging",
+      "evidence_refs": [
+        {
+          "evidence_id": "0287bcbf-12d1-4a4d-ae49-839fb7d2db5a",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.54,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_customer_adoption_2026.md\n## Executive Summary\n\nEnterprise and hypersca"
+      ]
+    },
+    {
+      "finding_id": "ce2b5a43-d142-4622-8b4c-1fa068b25f5f",
+      "statement": "KR 1.1: Drive Blackwell (GB200 NVL72) cluster delivery to hyperscalers with an average gross margin target of 74-76%.",
+      "category": "positioning",
+      "evidence_refs": [
+        {
+          "evidence_id": "7d0eac17-fbf3-4899-8e5b-1865ba3f4083",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.54,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_internal_strategy_2026.md\n## Objective 1: Accelerate Enterprise Full-St"
+      ]
+    },
+    {
+      "finding_id": "18053347-6cde-4f8c-8885-5a8ff5763287",
+      "statement": "Advanced dual-die packaging for Blackwell B200 and GB200 relies on TSMC CoWoS-L (Chip-on-Wafer-on-Substrate with Local Silicon Interconnect).",
+      "category": "product_feature",
+      "evidence_refs": [
+        {
+          "evidence_id": "9d440dab-ce8d-44b7-9be2-4168d14d7de6",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.53,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_regional_availability_2026.md\n## Supply Chain Constraints & Component B"
+      ]
+    },
+    {
+      "finding_id": "0b3afb17-0091-4ed7-b241-e69f2e0063ce",
+      "statement": "NVIDIA's accelerated computing architecture is built on three generations currently active across hyperscale and enterprise datacenters: Ampere (A100), Hopper (H100, H200), and Blackwell (B200, GB200).",
+      "category": "product_feature",
+      "evidence_refs": [
+        {
+          "evidence_id": "bae1c2fe-af5e-4f32-872d-64f5b06739b5",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.53,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_accelerator_portfolio_2026.md\n## Executive Portfolio Overview\n\nNVIDIA's"
+      ]
+    },
+    {
+      "finding_id": "bcf858e1-69b7-4cd7-8a2f-86ed0eb4ae77",
+      "statement": "Rack Architecture: 18 compute trays containing 36 Grace CPUs and 72 Blackwell GPUs, linked via 9 NVLink switch trays with 18 NVLink 5.0 chips.",
+      "category": "product_feature",
+      "evidence_refs": [
+        {
+          "evidence_id": "097b9ad8-d264-45e7-9b5a-c565415ebe01",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.52,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_accelerator_portfolio_2026.md\n## 2.4 NVIDIA GB200 NVL72 Platform (Rack-"
+      ]
+    },
+    {
+      "finding_id": "fdb1f180-c501-405c-9efa-4cdd9a389eaa",
+      "statement": "B200 SXM5: 14 to 18 weeks order-to-delivery lead time for enterprise customers.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "3a5cd957-688a-4f4c-bffe-6f1d51a71449",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.5,
+      "limitations": [
+        "Claim type: verified_fact",
+        "Supporting quote: # nvidia_regional_availability_2026.md\n## 2.1 United States & North America\n\n- *"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "dc0dfa70-a0ec-46c1-8510-d9752862ce4e",
+      "source_type": "synthetic_internal",
+      "source_title": "Internal Database [nvidia_enterprise_db.enterprise_deals]",
+      "source_url": "sql://nvidia_enterprise_db/enterprise_deals",
+      "publisher": "Database System: nvidia_enterprise_db",
+      "extracted_fact": "Direct database extraction from 'enterprise_deals' returned 6 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "excerpt": "[\n  {\n    \"product_name\": \"B200 GPU\",\n    \"segment\": \"Hyperscaler\",\n    \"region\": \"North America\",\n    \"deal_count\": 3,\n    \"total_units_ordered\": 60000,\n    \"total_deal_value_usd\": 1657500000.0,\n    \"average_discount_pct\": 15.0,\n    \"earliest_deal_date\": \"2026-02-01\",\n    \"latest_deal_date\": \"2026-04-05\",\n    \"approval_statuses\": \"Approved (VP Deal Desk),Approved (CFO Review)\",\n    \"deal_desk_owners\": \"Sarah Chen\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Hyperscaler\",\n    \"region\": \"North America\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 120,\n    \"total_deal_value_usd\": 297540000.0,\n    \"average_discount_pct\": 14.5,\n    \"earliest_deal_date\": \"2026-01-15\",\n    \"latest_deal_date\": \"2026-01-15\",\n    \"approval_statuses\": \"Approved (VP Deal Desk)\",\n    \"deal_desk_owners\": \"Sarah Chen\"\n  },\n  {\n    \"product_name\": \"B200 GPU\",\n    \"segment\": \"Tier 2 Cloud\",\n    \"region\": \"North America\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 6000,\n    \"total_deal_value_usd\": 173550000.0,\n    \"average_discount_pct\": 11.0,\n    \"earliest_deal_date\": \"2026-02-18\",\n    \"latest_deal_date\": \"2026-02-18\",\n    \"approval_statuses\": \"Approved (Sales Director)\",\n    \"deal_desk_owners\": \"James Park\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Sovereign AI\",\n    \"region\": \"MENA\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 40,\n    \"total_deal_value_usd\": 102080000.0,\n    \"average_discount_pct\": 12.0,\n    \"earliest_deal_date\": \"2026-03-10\",\n    \"latest_deal_date\": \"2026-03-10\",\n    \"approval_statuses\": \"Approved (Govt Desk)\",\n    \"deal_desk_owners\": \"Lena M\\u00fcller\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Tier 1 Cloud\",\n    \"region\": \"APAC\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 30,\n    \"total_deal_value_usd\": 77085000.0,\n    \"average_discount_pct\": 11.5,\n    \"earliest_deal_date\": \"2026-04-18\",\n    \"latest_deal_date\": \"2026-04-18\",\n    \"approval_statuses\": \"Approved (VP Deal Desk)\",\n    \"deal_desk_owners\": \"Kevin Tanaka\"\n  }\n]",
+      "page_text": "[\n  {\n    \"product_name\": \"B200 GPU\",\n    \"segment\": \"Hyperscaler\",\n    \"region\": \"North America\",\n    \"deal_count\": 3,\n    \"total_units_ordered\": 60000,\n    \"total_deal_value_usd\": 1657500000.0,\n    \"average_discount_pct\": 15.0,\n    \"earliest_deal_date\": \"2026-02-01\",\n    \"latest_deal_date\": \"2026-04-05\",\n    \"approval_statuses\": \"Approved (VP Deal Desk),Approved (CFO Review)\",\n    \"deal_desk_owners\": \"Sarah Chen\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Hyperscaler\",\n    \"region\": \"North America\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 120,\n    \"total_deal_value_usd\": 297540000.0,\n    \"average_discount_pct\": 14.5,\n    \"earliest_deal_date\": \"2026-01-15\",\n    \"latest_deal_date\": \"2026-01-15\",\n    \"approval_statuses\": \"Approved (VP Deal Desk)\",\n    \"deal_desk_owners\": \"Sarah Chen\"\n  },\n  {\n    \"product_name\": \"B200 GPU\",\n    \"segment\": \"Tier 2 Cloud\",\n    \"region\": \"North America\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 6000,\n    \"total_deal_value_usd\": 173550000.0,\n    \"average_discount_pct\": 11.0,\n    \"earliest_deal_date\": \"2026-02-18\",\n    \"latest_deal_date\": \"2026-02-18\",\n    \"approval_statuses\": \"Approved (Sales Director)\",\n    \"deal_desk_owners\": \"James Park\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Sovereign AI\",\n    \"region\": \"MENA\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 40,\n    \"total_deal_value_usd\": 102080000.0,\n    \"average_discount_pct\": 12.0,\n    \"earliest_deal_date\": \"2026-03-10\",\n    \"latest_deal_date\": \"2026-03-10\",\n    \"approval_statuses\": \"Approved (Govt Desk)\",\n    \"deal_desk_owners\": \"Lena M\\u00fcller\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Tier 1 Cloud\",\n    \"region\": \"APAC\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 30,\n    \"total_deal_value_usd\": 77085000.0,\n    \"average_discount_pct\": 11.5,\n    \"earliest_deal_date\": \"2026-04-18\",\n    \"latest_deal_date\": \"2026-04-18\",\n    \"approval_statuses\": \"Approved (VP Deal Desk)\",\n    \"deal_desk_owners\": \"Kevin Tanaka\"\n  },\n  {\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"segment\": \"Internal\",\n    \"region\": \"North America\",\n    \"deal_count\": 1,\n    \"total_units_ordered\": 4,\n    \"total_deal_value_usd\": 11600000.0,\n    \"average_discount_pct\": 0.0,\n    \"earliest_deal_date\": \"2026-05-15\",\n    \"latest_deal_date\": \"2026-05-15\",\n    \"approval_statuses\": \"Internal Allocation\",\n    \"deal_desk_owners\": \"Engineering\"\n  }\n]",
+      "retrieved_at": "2026-11-30T00:48:07.155013Z",
+      "is_synthetic": true,
+      "metadata": {
+        "channel": "sql_database",
+        "db_name": "nvidia_enterprise_db",
+        "table": "enterprise_deals",
+        "query": "SELECT\n    product_name,\n    segment,\n    region,\n    COUNT(*) AS deal_count,\n    SUM(units_ordered) AS total_units_ordered,\n    SUM(total_deal_value_usd) AS total_deal_value_usd,\n    AVG(discount_pct) AS average_discount_pct,\n    MIN(deal_date) AS earliest_deal_date,\n    MAX(deal_date) AS latest_deal_date,\n    GROUP_CONCAT(DISTINCT approval_status) AS approval_statuses,\n    GROUP_CONCAT(DISTINCT deal_desk_owner) AS deal_desk_owners\nFROM enterprise_deals\nWHERE product_name IN ('B200 GPU', 'GB200 NVL72 rack')\nGROUP BY product_name, segment, region\nORDER BY total_deal_value_usd DESC;",
+        "row_count": 6,
+        "relevance_score": 0.98,
+        "origin": "internal_db",
+        "rank": 1
+      }
+    },
+    {
+      "evidence_id": "56858062-d88e-46a4-912c-9a00aed23d1b",
+      "source_type": "synthetic_internal",
+      "source_title": "Internal Database [nvidia_enterprise_db.gpu_products]",
+      "source_url": "sql://nvidia_enterprise_db/gpu_products",
+      "publisher": "Database System: nvidia_enterprise_db",
+      "extracted_fact": "Direct database extraction from 'gpu_products' returned 2 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "excerpt": "[\n  {\n    \"product_id\": 2,\n    \"product_name\": \"B200 GPU\",\n    \"architecture\": \"Blackwell\",\n    \"segment\": \"Enterprise / Cloud\",\n    \"target_asp_usd\": 32500.0,\n    \"target_gross_margin_pct\": 73.5,\n    \"release_quarter\": \"Q2 FY2026\",\n    \"tdp_watts\": 700,\n    \"hbm_capacity_gb\": 192,\n    \"memory_bandwidth_tbps\": 8.0,\n    \"nvlink_version\": \"NVLink 5.0\",\n    \"nvlink_bandwidth_gbps\": 1800,\n    \"cuda_compute_capability\": \"10.0\",\n    \"fp8_tflops\": 9000.0,\n    \"bf16_tflops\": 4500.0\n  },\n  {\n    \"product_id\": 1,\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"architecture\": \"Blackwell\",\n    \"segment\": \"Hyperscaler\",\n    \"target_asp_usd\": 2900000.0,\n    \"target_gross_margin_pct\": 75.0,\n    \"release_quarter\": \"Q2 FY2026\",\n    \"tdp_watts\": 120000,\n    \"hbm_capacity_gb\": 13824,\n    \"memory_bandwidth_tbps\": 576.0,\n    \"nvlink_version\": \"NVLink 5.0\",\n    \"nvlink_bandwidth_gbps\": 1800,\n    \"cuda_compute_capability\": \"10.0\",\n    \"fp8_tflops\": 1440000.0,\n    \"bf16_tflops\": 720000.0\n  }\n]",
+      "page_text": "[\n  {\n    \"product_id\": 2,\n    \"product_name\": \"B200 GPU\",\n    \"architecture\": \"Blackwell\",\n    \"segment\": \"Enterprise / Cloud\",\n    \"target_asp_usd\": 32500.0,\n    \"target_gross_margin_pct\": 73.5,\n    \"release_quarter\": \"Q2 FY2026\",\n    \"tdp_watts\": 700,\n    \"hbm_capacity_gb\": 192,\n    \"memory_bandwidth_tbps\": 8.0,\n    \"nvlink_version\": \"NVLink 5.0\",\n    \"nvlink_bandwidth_gbps\": 1800,\n    \"cuda_compute_capability\": \"10.0\",\n    \"fp8_tflops\": 9000.0,\n    \"bf16_tflops\": 4500.0\n  },\n  {\n    \"product_id\": 1,\n    \"product_name\": \"GB200 NVL72 rack\",\n    \"architecture\": \"Blackwell\",\n    \"segment\": \"Hyperscaler\",\n    \"target_asp_usd\": 2900000.0,\n    \"target_gross_margin_pct\": 75.0,\n    \"release_quarter\": \"Q2 FY2026\",\n    \"tdp_watts\": 120000,\n    \"hbm_capacity_gb\": 13824,\n    \"memory_bandwidth_tbps\": 576.0,\n    \"nvlink_version\": \"NVLink 5.0\",\n    \"nvlink_bandwidth_gbps\": 1800,\n    \"cuda_compute_capability\": \"10.0\",\n    \"fp8_tflops\": 1440000.0,\n    \"bf16_tflops\": 720000.0\n  }\n]",
+      "retrieved_at": "2026-11-30T00:48:19.778536Z",
+      "is_synthetic": true,
+      "metadata": {
+        "channel": "sql_database",
+        "db_name": "nvidia_enterprise_db",
+        "table": "gpu_products",
+        "query": "SELECT\n    product_id,\n    product_name,\n    architecture,\n    segment,\n    target_asp_usd,\n    target_gross_margin_pct,\n    release_quarter,\n    tdp_watts,\n    hbm_capacity_gb,\n    memory_bandwidth_tbps,\n    nvlink_version,\n    nvlink_bandwidth_gbps,\n    cuda_compute_capability,\n    fp8_tflops,\n    bf16_tflops\nFROM gpu_products\nWHERE architecture = 'Blackwell'\nORDER BY product_name;",
+        "row_count": 2,
+        "relevance_score": 0.98,
+        "origin": "internal_db",
+        "rank": 2
+      }
+    },
+    {
+      "evidence_id": "eb4ce772-b8ef-4248-a173-4eba28177455",
+      "source_type": "synthetic_internal",
+      "source_title": "Internal Database [nvidia_enterprise_db.software_arr]",
+      "source_url": "sql://nvidia_enterprise_db/software_arr",
+      "publisher": "Database System: nvidia_enterprise_db",
+      "extracted_fact": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "excerpt": "[\n  {\n    \"subscription_id\": \"SUB-2026-01\",\n    \"offering_name\": \"NVIDIA AI Enterprise\",\n    \"pricing_model\": \"Per GPU / year\",\n    \"annual_list_price_usd\": 4500.0,\n    \"active_licenses\": 320000,\n    \"total_arr_usd\": 1440000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 42.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-02\",\n    \"offering_name\": \"NIM microservices\",\n    \"pricing_model\": \"Per GPU / hour (annualized)\",\n    \"annual_list_price_usd\": 8760.0,\n    \"active_licenses\": 95000,\n    \"total_arr_usd\": 832200000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 68.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-03\",\n    \"offering_name\": \"DGX Cloud\",\n    \"pricing_model\": \"Monthly per node (ann.)\",\n    \"annual_list_price_usd\": 444000.0,\n    \"active_licenses\": 1850,\n    \"total_arr_usd\": 821400000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 55.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-05\",\n    \"offering_name\": \"Base Command Platform\",\n    \"pricing_model\": \"Per cluster / month (ann.)\",\n    \"annual_list_price_usd\": 600000.0,\n    \"active_licenses\": 640,\n    \"total_arr_usd\": 384000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 37.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-04\",\n    \"offering_name\": \"NVIDIA Omniverse Enterprise\",\n    \"pricing_model\": \"Per seat / year\",\n    \"annual_list_price_usd\": 3000.0,\n    \"active_licenses\": 22000,\n    \"total_arr_usd\": 66000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 29.0\n  }\n]",
+      "page_text": "[\n  {\n    \"subscription_id\": \"SUB-2026-01\",\n    \"offering_name\": \"NVIDIA AI Enterprise\",\n    \"pricing_model\": \"Per GPU / year\",\n    \"annual_list_price_usd\": 4500.0,\n    \"active_licenses\": 320000,\n    \"total_arr_usd\": 1440000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 42.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-02\",\n    \"offering_name\": \"NIM microservices\",\n    \"pricing_model\": \"Per GPU / hour (annualized)\",\n    \"annual_list_price_usd\": 8760.0,\n    \"active_licenses\": 95000,\n    \"total_arr_usd\": 832200000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 68.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-03\",\n    \"offering_name\": \"DGX Cloud\",\n    \"pricing_model\": \"Monthly per node (ann.)\",\n    \"annual_list_price_usd\": 444000.0,\n    \"active_licenses\": 1850,\n    \"total_arr_usd\": 821400000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 55.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-05\",\n    \"offering_name\": \"Base Command Platform\",\n    \"pricing_model\": \"Per cluster / month (ann.)\",\n    \"annual_list_price_usd\": 600000.0,\n    \"active_licenses\": 640,\n    \"total_arr_usd\": 384000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 37.0\n  },\n  {\n    \"subscription_id\": \"SUB-2026-04\",\n    \"offering_name\": \"NVIDIA Omniverse Enterprise\",\n    \"pricing_model\": \"Per seat / year\",\n    \"annual_list_price_usd\": 3000.0,\n    \"active_licenses\": 22000,\n    \"total_arr_usd\": 66000000.0,\n    \"fiscal_year\": 2026,\n    \"yoy_growth_pct\": 29.0\n  }\n]",
+      "retrieved_at": "2026-11-30T00:48:46.923085Z",
+      "is_synthetic": true,
+      "metadata": {
+        "channel": "sql_database",
+        "db_name": "nvidia_enterprise_db",
+        "table": "software_arr",
+        "query": "SELECT\n    subscription_id,\n    offering_name,\n    pricing_model,\n    annual_list_price_usd,\n    active_licenses,\n    total_arr_usd,\n    fiscal_year,\n    yoy_growth_pct\nFROM software_arr\nWHERE fiscal_year = (SELECT MAX(fiscal_year) FROM software_arr)\nORDER BY total_arr_usd DESC;",
+        "row_count": 5,
+        "relevance_score": 0.98,
+        "origin": "internal_db",
+        "rank": 3
+      }
+    },
+    {
+      "evidence_id": "18f131ff-5b80-4d54-9678-b387ceaa1bef",
+      "source_type": "synthetic_internal",
+      "source_title": "Internal REST API [nvidia_ops_api: /v1/software/catalog]",
+      "source_url": "api://nvidia_ops_api/v1/software/catalog",
+      "publisher": "Internal Microservice: nvidia_ops_api",
+      "extracted_fact": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?'.",
+      "excerpt": "[\n  {\n    \"component_name\": \"CUDA Toolkit\",\n    \"category\": \"Platform SDK\",\n    \"license_type\": \"Proprietary Free\",\n    \"purpose_description\": \"Parallel computing platform and compilers\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.0\",\n    \"pricing_model\": \"Free\"\n  },\n  {\n    \"component_name\": \"cuDNN 9.x\",\n    \"category\": \"Primitives Library\",\n    \"license_type\": \"Proprietary Free\",\n    \"purpose_description\": \"Deep learning primitives and fused flash-attention kernels\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.8\",\n    \"pricing_model\": \"Free\"\n  },\n  {\n    \"component_name\": \"TensorRT-LLM\",\n    \"category\": \"Inference Optimization\",\n    \"license_type\": \"Apache 2.0 Open\",\n    \"purpose_description\": \"Paged KV-cache, in-flight batching, 2.8x higher throughput\",\n    \"supported_gpus\": \"H100, H200, B200\",\n    \"cuda_version_min\": \"12.2\",\n    \"pricing_model\": \"Free / Open Source\"\n  },\n  {\n    \"component_name\": \"Triton Inference Server\",\n    \"category\": \"Model Serving\",\n    \"license_type\": \"BSD-3 Open\",\n    \"purpose_description\": \"Multi-framework concurrent model serving platform\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.8\",\n    \"pricing_model\": \"Free / Open Source\"\n  },\n  {\n    \"component_name\": \"NVIDIA AI Enterprise 5.x\",\n    \"category\": \"Commercial Suite\",\n    \"license_type\": \"Commercial Subscription\",\n    \"purpose_description\": \"Production AI suite with 24/7 SLA, security patches, lo",
+      "page_text": "[\n  {\n    \"component_name\": \"CUDA Toolkit\",\n    \"category\": \"Platform SDK\",\n    \"license_type\": \"Proprietary Free\",\n    \"purpose_description\": \"Parallel computing platform and compilers\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.0\",\n    \"pricing_model\": \"Free\"\n  },\n  {\n    \"component_name\": \"cuDNN 9.x\",\n    \"category\": \"Primitives Library\",\n    \"license_type\": \"Proprietary Free\",\n    \"purpose_description\": \"Deep learning primitives and fused flash-attention kernels\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.8\",\n    \"pricing_model\": \"Free\"\n  },\n  {\n    \"component_name\": \"TensorRT-LLM\",\n    \"category\": \"Inference Optimization\",\n    \"license_type\": \"Apache 2.0 Open\",\n    \"purpose_description\": \"Paged KV-cache, in-flight batching, 2.8x higher throughput\",\n    \"supported_gpus\": \"H100, H200, B200\",\n    \"cuda_version_min\": \"12.2\",\n    \"pricing_model\": \"Free / Open Source\"\n  },\n  {\n    \"component_name\": \"Triton Inference Server\",\n    \"category\": \"Model Serving\",\n    \"license_type\": \"BSD-3 Open\",\n    \"purpose_description\": \"Multi-framework concurrent model serving platform\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"11.8\",\n    \"pricing_model\": \"Free / Open Source\"\n  },\n  {\n    \"component_name\": \"NVIDIA AI Enterprise 5.x\",\n    \"category\": \"Commercial Suite\",\n    \"license_type\": \"Commercial Subscription\",\n    \"purpose_description\": \"Production AI suite with 24/7 SLA, security patches, long-term support\",\n    \"supported_gpus\": \"A100, H100, H200, B200\",\n    \"cuda_version_min\": \"12.0\",\n    \"pricing_model\": \"$4,500/GPU/year or $1.00/GPU/hour\"\n  },\n  {\n    \"component_name\": \"NVIDIA NIM Microservices\",\n    \"category\": \"Microservices\",\n    \"license_type\": \"Commercial (NVAIE)\",\n    \"purpose_description\": \"Turnkey OCI containerized endpoints for 100+ open foundation models\",\n    \"supported_gpus\": \"H100, H200, B200\",\n    \"cuda_version_min\": \"12.2\",\n    \"pricing_model\": \"Included in NVAIE ($1.00/GPU/hr)\"\n  },\n  {\n    \"component_name\": \"NeMo Framework\",\n    \"category\": \"Training & Guardrails\",\n    \"license_type\": \"Commercial (NVAIE)\",\n    \"purpose_description\": \"Distributed 3D parallelism training, alignment, curation, and guardrails\",\n    \"supported_gpus\": \"H100, H200, B200\",\n    \"cuda_version_min\": \"12.2\",\n    \"pricing_model\": \"Included in NVAIE\"\n  }\n]",
+      "retrieved_at": "2026-11-30T00:48:54.620116Z",
+      "is_synthetic": true,
+      "metadata": {
+        "channel": "rest_api",
+        "api_id": "nvidia_ops_api",
+        "endpoint": "/v1/software/catalog",
+        "params": {},
+        "relevance_score": 0.96,
+        "origin": "internal_api",
+        "rank": 4
+      }
+    },
+    {
+      "evidence_id": "4c5379fb-8b84-4cd7-a360-737840388ee2",
+      "source_type": "internal_document",
+      "source_title": "nvidia_internal_pricing_packaging_2026.md",
+      "source_url": "internal://1edd47e987560413f1f5f870664e180c/nvidia_internal_pricing_packaging_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "B200 GPU; Enterprise / Cloud; $30,000 - $35,000; 72-75%",
+      "excerpt": "# nvidia_internal_pricing_packaging_2026.md\n## Hardware Price Tiers (Target ASP)\n\n| Product | Segment | Target ASP | Target Gross Margin |\n|---------|---------|-----------|---------------------|\n| GB200 NVL72 rack | Hyperscaler | $2.8M - $3.0M | 74-76% |\n| B200 GPU | Enterprise / Cloud | $30,000 - $35,000 | 72-75% |\n| H200 GPU | Enterprise / Cloud | $25,000 - $30,000 | 70-73% |\n| H100 GPU (legacy) | Price-sensitive | $18,000 - $22,000 | 65-68% |\n| Spectrum-X switch bundle | Enterprise Ethernet | $150,000 - $400,000 per pod | 60-65% |",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:51.116932Z",
+      "is_synthetic": false,
+      "metadata": {
+        "heading": "Hardware Price Tiers (Target ASP)",
+        "note": "Synthetic document for EDRAK testing. All prices and discounts are illustrative.",
+        "title": "nvidia_internal_pricing_packaging_2026.md",
+        "author": "Pricing & Deal Desk",
+        "source_uri": "internal://1edd47e987560413f1f5f870664e180c/nvidia_internal_pricing_packaging_2026.md",
+        "last_updated": "Q1 FY2026",
+        "doc_type": "internal_doc",
+        "is_synthetic": "false",
+        "classification": "Internal Pricing (Adapted / Synthetic)",
+        "document_id": "1edd47e987560413f1f5f870664e180c",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "origin": "internal",
+        "filename": "nvidia_internal_pricing_packaging_2026.md",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_11980e1db4ea",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 pricing strategy, packaging, and discount tiers for cloud hyperscalers and enterprise data centers",
+        "confidence_score": 0.73,
+        "relevance_score": 0.666,
+        "rank": 5
+      }
+    },
+    {
+      "evidence_id": "0287bcbf-12d1-4a4d-ae49-839fb7d2db5a",
+      "source_type": "internal_document",
+      "source_title": "nvidia_customer_adoption_2026.md",
+      "source_url": "internal://6d793a799622c0ea9ac30c4e5a1bd101/nvidia_customer_adoption_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "Enterprise and hyperscale adoption of NVIDIA Hopper (H100/H200) and Blackwell (B200/GB200) architectures continues to expand across four distinct customer segments: Hyperscale Cloud Service Providers (Tier-1 CSPs), Emerging GPU Cloud Specialists (Tier-2 Neoclouds), Sovereign AI Programs, and Fortune 500 Enterprise On-Premises deployments.",
+      "excerpt": "# nvidia_customer_adoption_2026.md\n## Executive Summary\n\nEnterprise and hyperscale adoption of NVIDIA Hopper (H100/H200) and Blackwell (B200/GB200) architectures continues to expand across four distinct customer segments: Hyperscale Cloud Service Providers (Tier-1 CSPs), Emerging GPU Cloud Specialists (Tier-2 Neoclouds), Sovereign AI Programs, and Fortune 500 Enterprise On-Premises deployments.",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:51.130260Z",
+      "is_synthetic": false,
+      "metadata": {
+        "heading": "Executive Summary",
+        "is_synthetic": "false",
+        "origin": "internal",
+        "doc_type": "internal_doc",
+        "document_id": "6d793a799622c0ea9ac30c4e5a1bd101",
+        "title": "nvidia_customer_adoption_2026.md",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "filename": "nvidia_customer_adoption_2026.md",
+        "source_uri": "internal://6d793a799622c0ea9ac30c4e5a1bd101/nvidia_customer_adoption_2026.md",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_153fdba4402a",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 pricing strategy, packaging, and discount tiers for cloud hyperscalers and enterprise data centers",
+        "confidence_score": 0.71,
+        "relevance_score": 0.635,
+        "rank": 6
+      }
+    },
+    {
+      "evidence_id": "7d0eac17-fbf3-4899-8e5b-1865ba3f4083",
+      "source_type": "internal_document",
+      "source_title": "nvidia_internal_strategy_2026.md",
+      "source_url": "internal://5b489ac7ff91cd33bacd7b4019e4da05/nvidia_internal_strategy_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "KR 1.1: Drive Blackwell (GB200 NVL72) cluster delivery to hyperscalers with an average gross margin target of 74-76%.",
+      "excerpt": "# nvidia_internal_strategy_2026.md\n## Objective 1: Accelerate Enterprise Full-Stack AI Platform (Blackwell & NIM)\n\n- **KR 1.1:** Drive Blackwell (GB200 NVL72) cluster delivery to hyperscalers with an average gross margin target of 74-76%.\n- **KR 1.2:** Grow NVIDIA AI Enterprise and NIM microservices recurring revenue to a $2.0B annualized run rate.\n- **KR 1.3:** Maintain 85%+ developer stickiness on CUDA / TensorRT despite open-source alternatives (ROCm, PyTorch Triton).",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:46.458493Z",
+      "is_synthetic": false,
+      "metadata": {
+        "filename": "nvidia_internal_strategy_2026.md",
+        "doc_type": "internal_doc",
+        "origin": "internal",
+        "is_synthetic": "false",
+        "document_id": "5b489ac7ff91cd33bacd7b4019e4da05",
+        "source_uri": "internal://5b489ac7ff91cd33bacd7b4019e4da05/nvidia_internal_strategy_2026.md",
+        "note": "Synthetic document for EDRAK testing. Figures are illustrative, not real NVIDIA data.",
+        "heading": "Objective 1: Accelerate Enterprise Full-Stack AI Platform (Blackwell & NIM)",
+        "classification": "Internal Strategic Telemetry (Adapted / Synthetic)",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "author": "Corporate Strategy & Hyperscaler GTM",
+        "last_updated": "Q1 FY2026",
+        "title": "nvidia_internal_strategy_2026.md",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_68ca06d6fc87",
+        "search_query": "CUDA cuDNN and NVIDIA NIM microservices software maturity and integration status with Blackwell B200 and GB200 NVL72 GPUs",
+        "confidence_score": 0.69,
+        "relevance_score": 0.632,
+        "rank": 7
+      }
+    },
+    {
+      "evidence_id": "9d440dab-ce8d-44b7-9be2-4168d14d7de6",
+      "source_type": "internal_document",
+      "source_title": "nvidia_regional_availability_2026.md",
+      "source_url": "internal://40f260ad87e854625405d84810a884ef/nvidia_regional_availability_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "Advanced dual-die packaging for Blackwell B200 and GB200 relies on TSMC CoWoS-L (Chip-on-Wafer-on-Substrate with Local Silicon Interconnect).",
+      "excerpt": "# nvidia_regional_availability_2026.md\n## Supply Chain Constraints & Component Bottlenecks\n\n1. **TSMC CoWoS-L Advanced Packaging**:\n   - Advanced dual-die packaging for Blackwell B200 and GB200 relies on TSMC CoWoS-L (Chip-on-Wafer-on-Substrate with Local Silicon Interconnect).\n   - Packaging capacity is currently running at 94% utilization globally. TSMC Fab 18 and AP6 expansions will not ease pressure until Q3 FY2026.\n2. **HBM3e Memory Sourcing (SK Hynix & Micron)**:\n   - 141GB H200 and 192GB B200 require 8-high and 12-high HBM3e stacks running at 9.6 Gbps.\n   - SK Hynix currently supplies 72% of NVIDIA's HBM3e volume, with Micron supplying 28%. Allocation remains tight through calendar year 2026.\n3. **Liquid Cooling Infrastructure (CDU & Manifolds)**:\n   - Rack-scale GB200 NVL72 deployments require liquid cooling loops with 120kW+ heat rejection capability per rack.\n   - Global shortages in certified Coolant Distribution Units (CDUs) from partners (Vertiv, Schneider Electric, CoolIT) have lengthened data center readiness lead times by 8 to 12 weeks.",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:43.939288Z",
+      "is_synthetic": false,
+      "metadata": {
+        "source_uri": "internal://40f260ad87e854625405d84810a884ef/nvidia_regional_availability_2026.md",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "title": "nvidia_regional_availability_2026.md",
+        "filename": "nvidia_regional_availability_2026.md",
+        "origin": "internal",
+        "doc_type": "internal_doc",
+        "heading": "Supply Chain Constraints & Component Bottlenecks",
+        "document_id": "40f260ad87e854625405d84810a884ef",
+        "is_synthetic": "false",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_473d61b15c45",
+        "search_query": "NVIDIA Blackwell GPU supply chain constraints, manufacturing capacity, and production bottlenecks affecting B200 and GB200 NVL72 availability",
+        "confidence_score": 0.65,
+        "relevance_score": 0.628,
+        "rank": 8
+      }
+    },
+    {
+      "evidence_id": "bae1c2fe-af5e-4f32-872d-64f5b06739b5",
+      "source_type": "internal_document",
+      "source_title": "nvidia_accelerator_portfolio_2026.md",
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "NVIDIA's accelerated computing architecture is built on three generations currently active across hyperscale and enterprise datacenters: Ampere (A100), Hopper (H100, H200), and Blackwell (B200, GB200).",
+      "excerpt": "# nvidia_accelerator_portfolio_2026.md\n## Executive Portfolio Overview\n\nNVIDIA's accelerated computing architecture is built on three generations currently active across hyperscale and enterprise datacenters: **Ampere (A100)**, **Hopper (H100, H200)**, and **Blackwell (B200, GB200)**.\n\nSystems are categorized into two primary paradigms:\n1. **Discrete GPU Accelerators**: SXM5 and PCIe modular boards integrated into OEM and ODM chassis.\n2. **Integrated Rack-Scale Platforms**: Liquid-cooled and NVLink-switched clustered superchips such as the **GB200 NVL72**.",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:41.414475Z",
+      "is_synthetic": false,
+      "metadata": {
+        "is_synthetic": "false",
+        "heading": "Executive Portfolio Overview",
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "doc_type": "internal_doc",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_c64c608cf444",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.64,
+        "relevance_score": 0.622,
+        "rank": 9
+      }
+    },
+    {
+      "evidence_id": "097b9ad8-d264-45e7-9b5a-c565415ebe01",
+      "source_type": "internal_document",
+      "source_title": "nvidia_accelerator_portfolio_2026.md",
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "Rack Architecture: 18 compute trays containing 36 Grace CPUs and 72 Blackwell GPUs, linked via 9 NVLink switch trays with 18 NVLink 5.0 chips.",
+      "excerpt": "# nvidia_accelerator_portfolio_2026.md\n## 2.4 NVIDIA GB200 NVL72 Platform (Rack-Scale Supercomputer)\n\n- **Rack Architecture**: 18 compute trays containing 36 Grace CPUs and 72 Blackwell GPUs, linked via 9 NVLink switch trays with 18 NVLink 5.0 chips.\n- **Topology**: Single unified 72-GPU NVLink domain operating as a massive virtual accelerator.\n- **Aggregate Memory**: 13.8 TB of HBM3e + 17.2 TB of LPDDR5X system memory.\n- **Aggregate NVLink Bandwidth**: 130 TB/s bisection bandwidth within the rack.\n- **Cooling Architecture**: 100% liquid-cooled chassis requiring a dedicated Coolant Distribution Unit (CDU) with warm-water inlet (25°C to 32°C).\n- **Rack Power Budget**: 120 kW to 135 kW per fully configured 42U/48U rack.\n- **Peak Performance**: 1.44 ExaFLOPS FP8 inference, 720 PetaFLOPS BF16 training.",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:41.413532Z",
+      "is_synthetic": false,
+      "metadata": {
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "doc_type": "internal_doc",
+        "heading": "2.4 NVIDIA GB200 NVL72 Platform (Rack-Scale Supercomputer)",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "is_synthetic": "false",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_b50c9b99f04f",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.64,
+        "relevance_score": 0.612,
+        "rank": 10
+      }
+    },
+    {
+      "evidence_id": "f53b16c2-9708-4178-9f68-4875f0a302e1",
+      "source_type": "internal_document",
+      "source_title": "nvidia_accelerator_portfolio_2026.md",
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "Memory Bandwidth: 8.0 TB/s",
+      "excerpt": "# nvidia_accelerator_portfolio_2026.md\n## 2.3 NVIDIA B200 Tensor Core GPU (Blackwell Architecture)\n\n- **Compute Capability**: CUDA compute 10.0\n- **Process Technology**: Dual TSMC 4NP die connected via 10 TB/s high-speed NV-HBI (High-Bandwidth Interconnect) chiplet interface (208 billion transistors aggregate)\n- **Memory Configuration**: 192GB HBM3e (8 stacks of 24GB)\n- **Memory Bandwidth**: 8.0 TB/s\n- **Interconnect**: NVLink 5.0 delivering 1.8 TB/s bidirectional bandwidth per GPU (18 links of 100 GB/s)\n- **Host Interface**: PCIe Gen6 ready (PCIe Gen5 x16 backward compatible)\n- **Thermal Design Power (TDP)**: 700W – 1000W (1000W liquid-cooled; 700W air-cooled SXM5)\n- **Blackwell Second-Generation Transformer Engine**:\n  - FP4 Tensor Core: 18,000 TFLOPS (sparse) / 9,000 TFLOPS (dense)\n  - FP8 Tensor Core: 9,000 TFLOPS (sparse) / 4,500 TFLOPS (dense)\n  - BF16/FP16 Tensor Core: 4,500 TFLOPS (sparse) / 2,250 TFLOPS (dense)\n  - FP64 Tensor Core: 80 TFLOPS\n- **Key Innovations**: Hardware decompression engine (up to 800 GB/s), confidential computing at line rate, FP4 micro-tensor scaling.",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:41.435942Z",
+      "is_synthetic": false,
+      "metadata": {
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "is_synthetic": "false",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "doc_type": "internal_doc",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "heading": "2.3 NVIDIA B200 Tensor Core GPU (Blackwell Architecture)",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_55572685fb1c",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.63,
+        "relevance_score": 0.596,
+        "rank": 11
+      }
+    },
+    {
+      "evidence_id": "3a5cd957-688a-4f4c-bffe-6f1d51a71449",
+      "source_type": "internal_document",
+      "source_title": "nvidia_regional_availability_2026.md",
+      "source_url": "internal://40f260ad87e854625405d84810a884ef/nvidia_regional_availability_2026.md",
+      "publisher": "Company document",
+      "extracted_fact": "B200 SXM5: 14 to 18 weeks order-to-delivery lead time for enterprise customers.",
+      "excerpt": "# nvidia_regional_availability_2026.md\n## 2.1 United States & North America\n\n- **H100 SXM5**: 2 to 4 weeks delivery from premier distributors (TD SYNNEX, Arrow, Ingram Micro).\n- **H200 SXM5**: 6 to 8 weeks standard procurement lead time.\n- **B200 SXM5**: 14 to 18 weeks order-to-delivery lead time for enterprise customers.\n- **GB200 NVL72**: 22 to 26 weeks. 80% of volume is prioritized for hyperscalers (Microsoft Azure, AWS, Google Cloud, Meta).",
+      "page_text": null,
+      "retrieved_at": "2026-11-30T00:47:51.130990Z",
+      "is_synthetic": false,
+      "metadata": {
+        "document_id": "40f260ad87e854625405d84810a884ef",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "origin": "internal",
+        "title": "nvidia_regional_availability_2026.md",
+        "doc_type": "internal_doc",
+        "heading": "2.1 United States & North America",
+        "filename": "nvidia_regional_availability_2026.md",
+        "source_uri": "internal://40f260ad87e854625405d84810a884ef/nvidia_regional_availability_2026.md",
+        "is_synthetic": "false",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_580dc265d959",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 pricing strategy, packaging, and discount tiers for cloud hyperscalers and enterprise data centers",
+        "confidence_score": 0.67,
+        "relevance_score": 0.591,
+        "rank": 12
+      }
+    }
+  ],
+  "gaps": [
+    "Some evidence comes from synthetic or adapted internal documents, not authentic company records."
+  ],
+  "conflicts": [],
+  "confidence": 0.62,
+  "started_at": "2026-11-30T00:47:01.187846Z",
+  "completed_at": "2026-11-30T00:57:56.491940Z",
+  "error": null,
+  "metadata": {
+    "query_count": 6,
+    "evidence_count": 12,
+    "finding_count": 11,
+    "discarded_count": 0,
+    "discarded_evidence": [],
+    "llm_used": false,
+    "summary": "Internal Intelligence Assessment for 'What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?':\n- Analyzed 12 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+    "graph_prior": {
+      "findings": 8,
+      "signals": 4,
+      "gaps": 5,
+      "metrics": 6,
+      "assessments": 0,
+      "themes": 0,
+      "trends": 0,
+      "focus_hint": false
+    },
+    "research_goal": "What are NVIDIA's own Blackwell GPU capabilities, constraints, internal gaps, and prior decisions that determine how competitor moves affect NVIDIA's B200 and GB200 NVL72 position?",
+    "research_focus": "Internal product specs, supply constraints, CUDA/cuDNN/NIM software maturity, Quantum-2 and Spectrum-X integration, pricing strategy, and prior competitive responses for Blackwell GPUs."
+  }
+}

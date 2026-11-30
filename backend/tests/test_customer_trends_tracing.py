@@ -2,6 +2,8 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
+
 from edrak.agents.customer_trends import nodes
 from edrak.agents.customer_trends.schemas.common import ProcessingResponse, ToolStatus
 from edrak.agents.customer_trends.schemas.task import brief_from_task
@@ -18,7 +20,6 @@ from edrak.contracts import (
     UseCase,
     WorkerType,
 )
-from pydantic import BaseModel
 
 
 def _task() -> ResearchTask:
@@ -49,7 +50,7 @@ def test_customer_spanned_nodes_and_tools_are_deepeval_observed():
         assert getattr(getattr(nodes, name), "_is_deepeval_observed", False), name
 
 
-def test_customer_span_is_saved_under_parent_request_folder(tmp_path):
+def test_customer_spans_are_not_written_to_a_separate_json_file(tmp_path):
     task = _task()
     brief = brief_from_task(task)
     artifacts_dir = tmp_path / "configured-artifacts"
@@ -68,76 +69,12 @@ def test_customer_span_is_saved_under_parent_request_folder(tmp_path):
     finally:
         reset_trace_context(token)
 
-    assert destination.resolve() == (
-        artifacts_dir
-        / "runs"
-        / task.parent_request_id
-        / "customer_trends_tracing.json"
-    )
-    record = json.loads(destination.read_text(encoding="utf-8"))
-    assert record["request_id"] == task.parent_request_id
-    assert record["run_id"] == brief.run_id
-    assert record["worker"] == "customer_trends"
-    assert record["spans"][0]["input"] == {"query": "sentiment"}
-    assert record["spans"][0]["output"] == {"count": 2}
-    assert record["spans"][0]["attempt"] == task.attempt
+    assert destination is None
+    assert list(artifacts_dir.rglob("customer_trends_tracing.json")) == []
 
 
 @pytest.mark.asyncio
-async def test_node_span_is_saved_under_run_folder(
-    monkeypatch,
-    tmp_path,
-):
-    task = _task()
-    brief = brief_from_task(task)
-    span_updates = []
-
-    async def fake_run_branch(name, _state, _deps):
-        assert name == "social"
-        return {
-            "batches": {"social": ["batch-1"]},
-            "branch_notes": {"social": "collected"},
-            "branch_errors": {"social": ""},
-        }
-
-    monkeypatch.setattr(
-        nodes,
-        "update_current_span",
-        lambda **kwargs: span_updates.append(kwargs),
-    )
-    monkeypatch.setattr(nodes, "run_branch", fake_run_branch)
-    artifacts_dir = tmp_path / "artifacts"
-    token = bind_trace_context(
-        brief,
-        request_id=task.parent_request_id,
-        artifacts_dir=artifacts_dir,
-    )
-    try:
-        result = await nodes.social(
-            {"brief": brief.model_dump(mode="json")},
-            SimpleNamespace(),
-        )
-    finally:
-        reset_trace_context(token)
-
-    assert result["batches"]["social"] == ["batch-1"]
-    assert span_updates[0]["input"]["run_id"] == brief.run_id
-    assert span_updates[-1]["output"]["batch_ids"] == ["batch-1"]
-    trace_path = (
-        artifacts_dir
-        / "runs"
-        / task.parent_request_id
-        / "customer_trends_tracing.json"
-    )
-    trace = json.loads(trace_path.read_text(encoding="utf-8"))
-    node_span = trace["spans"][-1]
-    assert node_span["name"] == "customer_trends.social"
-    assert node_span["input"]["run_id"] == brief.run_id
-    assert node_span["output"]["batch_ids"] == ["batch-1"]
-
-
-@pytest.mark.asyncio
-async def test_customer_tool_creates_deepeval_and_json_span(monkeypatch, tmp_path):
+async def test_customer_tool_is_observed_without_local_span_json(monkeypatch, tmp_path):
     task = _task()
     brief = brief_from_task(task)
     updates = []
@@ -177,16 +114,7 @@ async def test_customer_tool_creates_deepeval_and_json_span(monkeypatch, tmp_pat
     assert json.loads(result)["count"] == 2
     assert updates[0]["input"] == {"query": "customer sentiment"}
     assert updates[-1]["output"]["status"] == "ok"
-    trace_path = (
-        tmp_path
-        / "artifacts"
-        / "runs"
-        / task.parent_request_id
-        / "customer_trends_tracing.json"
-    )
-    trace = json.loads(trace_path.read_text(encoding="utf-8"))
-    assert trace["spans"][0]["name"] == "customer_trends.test_customer_tool"
-    assert trace["spans"][0]["output"]["count"] == 2
+    assert list(tmp_path.rglob("customer_trends_tracing.json")) == []
 
 
 def test_every_customer_tool_is_deepeval_observed():

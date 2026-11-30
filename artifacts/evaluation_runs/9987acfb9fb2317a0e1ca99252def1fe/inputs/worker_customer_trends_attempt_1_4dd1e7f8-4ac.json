@@ -1,0 +1,231 @@
+{
+  "task_id": "4dd1e7f8-4acb-4b7f-83cd-8317326f8214",
+  "worker": "customer_trends",
+  "status": "partial",
+  "attempt": 1,
+  "findings": [],
+  "evidence": [],
+  "gaps": [
+    "the accounts branch reported an error: the official accounts could not all be read in time",
+    "the demand branch reported an error: the branch did not finish in 73.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, gdelt bad response, gdelt rate limited, serper bad response",
+    "the social branch reported an error: the branch did not finish in 74.2 s",
+    "no search interest series was collected, so demand over time is unknown",
+    "the run stopped at its time limit of 300 s"
+  ],
+  "conflicts": [],
+  "confidence": 0.3,
+  "started_at": "2026-11-30T01:52:27.060875Z",
+  "completed_at": "2026-11-30T01:57:27.290875Z",
+  "error": null,
+  "metadata": {
+    "worker_schema_version": "1.0",
+    "run_id": "4dd1e7f8-4acb-4b7f-83cd-8317326f8214.a1",
+    "control_summary": {
+      "status": "partial",
+      "headline": "331 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 4 critical and 1 minor coverage gap(s) remain.",
+      "overall_confidence": "low",
+      "findings_count": 0,
+      "evidence_count": 331,
+      "coverage": {
+        "by_platform": {
+          "reddit": 120,
+          "facebook": 95,
+          "instagram": 56,
+          "x": 56,
+          "unknown": 2,
+          "youtube": 2
+        },
+        "by_source_type": {
+          "social_post": 261,
+          "social_comment": 68,
+          "news": 2
+        },
+        "by_language": {
+          "en": 296,
+          "ar": 19,
+          "unknown": 8,
+          "ne": 3,
+          "id": 2,
+          "da": 1,
+          "fr": 1,
+          "ro": 1
+        },
+        "relevance_filter": {
+          "enabled": true,
+          "item_types": [
+            "social_comment"
+          ],
+          "token_estimate": "tokens are an estimate: characters divided by 4",
+          "comments_in": 83,
+          "dropped": {
+            "empty": 2,
+            "llm_irrelevant": 5,
+            "spam": 1,
+            "too_short": 7
+          },
+          "kept": 68,
+          "kept_by_reason": {
+            "kept_on_error": 40,
+            "term_match": 22,
+            "llm_relevant": 6
+          },
+          "sent_to_llm": 51,
+          "tokens_before": 2446,
+          "tokens_after": 2398,
+          "by_platform": {
+            "facebook": {
+              "comments_in": 57,
+              "dropped": {
+                "empty": 1
+              },
+              "kept": 56,
+              "kept_by_reason": {
+                "kept_on_error": 36,
+                "term_match": 20
+              },
+              "sent_to_llm": 36,
+              "tokens_before": 1722,
+              "tokens_after": 1718
+            },
+            "instagram": {
+              "comments_in": 26,
+              "dropped": {
+                "empty": 1,
+                "llm_irrelevant": 5,
+                "spam": 1,
+                "too_short": 7
+              },
+              "kept": 12,
+              "kept_by_reason": {
+                "kept_on_error": 4,
+                "llm_relevant": 6,
+                "term_match": 2
+              },
+              "sent_to_llm": 15,
+              "tokens_before": 724,
+              "tokens_after": 680
+            }
+          }
+        }
+      },
+      "gaps": [
+        "the accounts branch reported an error: the official accounts could not all be read in time",
+        "the demand branch reported an error: the branch did not finish in 73.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, gdelt bad response, gdelt rate limited, serper bad response",
+        "the social branch reported an error: the branch did not finish in 74.2 s",
+        "no search interest series was collected, so demand over time is unknown",
+        "the run stopped at its time limit of 300 s"
+      ],
+      "warnings": [
+        "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+        "the relevance filter ran out of time (60 s) for 40 comment(s); they were kept",
+        "the run stopped at its time limit of 300 s"
+      ],
+      "budget_used": {
+        "tool_calls": 31.0,
+        "cost_usd": 0.44549999999999995,
+        "seconds": 300.23
+      }
+    },
+    "artifact": {
+      "result_location": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\9987acfb9fb2317a0e1ca99252def1fe\\customer_trends\\4dd1e7f8-4acb-4b7f-83cd-8317326f8214.a1\\output.json",
+      "evidence_store": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\backend\\data\\evidence.db",
+      "evidence_count": 331,
+      "batch_ids": [
+        "b_d34c44f72988",
+        "b_563d94925f89",
+        "b_6329f772541d",
+        "b_5ac1663edc6d",
+        "b_33dbfc35107f",
+        "b_6cf0d552570f",
+        "b_7f16e4946e7c",
+        "b_3797712b83c4",
+        "b_685be94a7340",
+        "b_0db6d936afbd",
+        "b_9b13f150dcd2",
+        "b_32e2b3100dfc",
+        "b_578bee8c9752",
+        "b_3f66554c5374",
+        "b_caeb6830c5dd",
+        "b_b6c479ea89d3",
+        "b_814791b6e33c",
+        "b_6da1b582b50f",
+        "b_c45f17c55bfb",
+        "b_e8b3b00efbed",
+        "b_1647eb0fe62b",
+        "b_9e00b94a8532"
+      ]
+    },
+    "finding_metrics": {},
+    "themes": [],
+    "trend_series": [],
+    "official_accounts": [
+      {
+        "owner": "NVIDIA",
+        "platform": "x",
+        "url": "https://x.com/nvidia",
+        "is_entity": true
+      },
+      {
+        "owner": "NVIDIA",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/NVIDIA",
+        "is_entity": true
+      },
+      {
+        "owner": "NVIDIA",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/nvidia/",
+        "is_entity": true
+      },
+      {
+        "owner": "AWS",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/amazonwebservices",
+        "is_entity": false
+      },
+      {
+        "owner": "AWS",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/amazonwebservices",
+        "is_entity": false
+      },
+      {
+        "owner": "AWS",
+        "platform": "x",
+        "url": "https://x.com/awscloud",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "facebook",
+        "url": "https://www.facebook.com/Intel",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "instagram",
+        "url": "https://www.instagram.com/intel",
+        "is_entity": false
+      },
+      {
+        "owner": "Intel",
+        "platform": "x",
+        "url": "https://x.com/intel",
+        "is_entity": false
+      }
+    ],
+    "stance_counts": {},
+    "graph_prior": {
+      "findings": 8,
+      "signals": 4,
+      "gaps": 5,
+      "metrics": 8,
+      "assessments": 0,
+      "themes": 6,
+      "trends": 4,
+      "focus_hint": true
+    },
+    "research_goal": "What are target customers saying about NVIDIA Blackwell GPUs versus competing AI accelerators?",
+    "research_focus": "cloud hyperscalers (Microsoft Azure, AWS, Google Cloud, OCI), enterprise data centers and AI startups, sovereign AI nations and research institutions, PC gamers and creative professionals, autonomous vehicle and robotics OEMs; sentiment, needs, complaints, reviews, social conversation, and search interest."
+  }
+}

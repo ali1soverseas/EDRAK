@@ -590,7 +590,7 @@ flowchart LR
     graph <--> tools["tools and providers"]
     tools --> store[("evidence.db")]
     graph <--> store
-    graph --> sink[("customer_trends_tracing.json")]
+    graph --> sink[("task output.json")]
     graph --> checkpoints[("checkpoints.db")]
     sink --> shared["WorkerResult (compact)"]
     store --> shared
@@ -616,7 +616,9 @@ Storage layout (paths resolve as in `settings.py`: `EDRAK_DATA_DIR` against `bac
     cache/<sha256>.json                 provider results, kept EDRAK_CACHE_TTL_S seconds
     youtube_quota.json                  YouTube units and searches used today
 <ARTIFACTS_PATH>/                       default <repository>/artifacts
-    runs/<request_id>/customer_trends_tracing.json   results of the request's runs, by run id
+    runs/<request_id>/customer_trends/<task_id>.a<attempt>/output.json
+                                                    full result; embedded in WorkerResult metadata
+                                                    after orchestration writes its compact output
     runs/<run_id>/customer_trends/eval_trace.json   only with EVAL_TRACE_ENABLED
 ```
 

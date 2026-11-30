@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import io
 import json
 import logging
 import os
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -30,20 +28,15 @@ from ..contracts.verification import VerificationDecision, VerificationStatus
 from ..contracts.worker import WorkerNotRegisteredError
 from ..core.action_log import log_action
 from ..DecisionAnalysis.service import run_decision_analysis
-from .artifacts import save_task_artifacts
+from .artifacts import (
+    _include_customer_trends_result,
+    _safe_artifact_component,
+    save_task_artifacts,
+)
 from .planner import LlmPlanner, PlanningError
 from .state import RESET, OrchestrationState
 
 logger = logging.getLogger(__name__)
-
-_ARTIFACT_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
-
-
-def _safe_artifact_component(value: str) -> str:
-    if _ARTIFACT_COMPONENT.fullmatch(value):
-        return value
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
-
 
 def _artifact_root() -> Path:
     from ..core.config import settings
@@ -62,6 +55,8 @@ def _worker_artifact_dir(task: ResearchTask) -> Path:
 def _write_json_artifact(directory: Path, name: str, payload: dict[str, Any]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{name}.json"
+    if name == "output":
+        payload = _include_customer_trends_result(path, payload)
     temporary = path.with_suffix(".json.tmp")
     temporary.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",

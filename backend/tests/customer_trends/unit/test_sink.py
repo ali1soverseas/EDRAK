@@ -28,8 +28,9 @@ def test_write_and_read_back(sink: LocalSink, store: EvidenceStore, tmp_path: Pa
     store.create_run(result.run_id, result.task_id)
     location = sink.write_result(result)
     expected = (
-        tmp_path / "artifacts" / "runs" / result.run_id / "customer_trends_tracing.json"
-    )  # a run with no orchestrator request is its own request
+        tmp_path / "artifacts" / "runs" / result.run_id / "customer_trends"
+        / f"{result.task_id}.a1" / "output.json"
+    )
     assert location == str(expected)
     assert expected.is_file()
     assert sink.read_result(result.run_id) == result
@@ -46,18 +47,24 @@ def test_result_file_is_pretty_utf8_json_without_escaped_unicode(
     assert b"\n  " in raw
     assert "ملخص النتائج".encode() in raw
     assert b"\\u06" not in raw
-    assert json.loads(raw)["results"][result.run_id]["schema_version"] == "1.0"
+    assert json.loads(raw)["schema_version"] == "1.0"
+    assert path.name == "output.json"
 
 
 def test_rewriting_replaces_the_previous_result(sink: LocalSink, store: EvidenceStore) -> None:
     first = make_result(headline="first")
     store.create_run(first.run_id, first.task_id)
-    sink.write_result(first)
-    sink.write_result(make_result(headline="second"))
-    assert sink.read_result(first.run_id).control_summary.headline == "second"
-    assert list(Path(sink.result_path(first.run_id)).parent.iterdir()) == [
-        sink.result_path(first.run_id)
-    ]
+    first_path = Path(sink.write_result(first))
+    retry = make_result(
+        headline="second",
+        brief=first.brief.model_copy(update={"run_id": "retry.a2"}),
+    )
+    store.create_run(retry.run_id, retry.task_id)
+    retry_path = Path(sink.write_result(retry))
+    assert sink.read_result(first.run_id).control_summary.headline == "first"
+    assert sink.read_result(retry.run_id).control_summary.headline == "second"
+    assert first_path != retry_path
+    assert first_path.name == retry_path.name == "output.json"
 
 
 def test_reading_a_missing_result_fails_clearly(sink: LocalSink) -> None:
@@ -98,6 +105,7 @@ def test_arabic_evidence_survives_store_query_sink_write_and_sink_read_byte_for_
     )
     path = Path(sink.write_result(result))
     assert ARABIC_TEXT.encode("utf-8") in path.read_bytes()
+    assert path.name == "output.json"
 
     again = sink.read_result(RUN_ID)
     assert again.provenance["quote"].encode("utf-8") == ARABIC_TEXT.encode("utf-8")

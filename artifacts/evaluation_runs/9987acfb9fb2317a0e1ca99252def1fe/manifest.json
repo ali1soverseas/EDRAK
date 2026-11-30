@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "analysis_id": "9987acfb9fb2317a0e1ca99252def1fe",
+  "status": "cancelled",
+  "started_at_utc": "2026-11-30T01:52:21.945257+00:00",
+  "stages": [
+    {
+      "node": "plan",
+      "completed_at_utc": "2026-11-30T01:52:24.330108+00:00",
+      "artifacts": [
+        "context/plan.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T01:57:27.368566+00:00",
+      "artifacts": [
+        "inputs\\worker_customer_trends_attempt_1_4dd1e7f8-4ac.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T02:01:04.622339+00:00",
+      "artifacts": [
+        "inputs\\worker_market_intelligence_attempt_1_a853ec7f-85a.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T02:02:41.734275+00:00",
+      "artifacts": [
+        "inputs\\worker_internal_intelligence_attempt_1_1c4aa962-c6f.json",
+        "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_001.json",
+        "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_002.json",
+        "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_003.json"
+      ]
+    }
+  ],
+  "artifacts": {
+    "initial_input": "inputs\\initial_input.json",
+    "plan": "context\\plan.json",
+    "worker:4dd1e7f8-4acb-4b7f-83cd-8317326f8214:1": "inputs\\worker_customer_trends_attempt_1_4dd1e7f8-4ac.json",
+    "worker:a853ec7f-85a5-4696-9d47-c3710a528ce6:1": "inputs\\worker_market_intelligence_attempt_1_a853ec7f-85a.json",
+    "worker:1c4aa962-c6fe-4a03-afc3-bb6e94630c04:1": "inputs\\worker_internal_intelligence_attempt_1_1c4aa962-c6f.json",
+    "rag:1c4aa962-c6fe-4a03-afc3-bb6e94630c04:1:1": "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_001.json",
+    "rag:1c4aa962-c6fe-4a03-afc3-bb6e94630c04:1:2": "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_002.json",
+    "rag:1c4aa962-c6fe-4a03-afc3-bb6e94630c04:1:3": "inputs\\rag_internal_intelligence_attempt_1_1c4aa962-c6f_003.json"
+  },
+  "warnings": [],
+  "updated_at_utc": "2026-11-30T11:40:24.880778+00:00",
+  "completed_at_utc": "2026-11-30T11:40:24.880716+00:00"
+}

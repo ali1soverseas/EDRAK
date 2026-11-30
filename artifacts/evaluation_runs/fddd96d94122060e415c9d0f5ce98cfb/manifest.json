@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "analysis_id": "fddd96d94122060e415c9d0f5ce98cfb",
+  "status": "completed",
+  "started_at_utc": "2026-11-30T11:58:45.931873+00:00",
+  "stages": [
+    {
+      "node": "plan",
+      "completed_at_utc": "2026-11-30T11:58:55.616189+00:00",
+      "artifacts": [
+        "context/plan.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T12:02:08.301313+00:00",
+      "artifacts": [
+        "inputs\\worker_internal_intelligence_attempt_1_296e9a3d-fe6.json",
+        "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_001.json",
+        "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_002.json",
+        "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_003.json",
+        "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_004.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T12:04:14.900977+00:00",
+      "artifacts": [
+        "inputs\\worker_customer_trends_attempt_1_94ab8743-2bb.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T12:04:43.581297+00:00",
+      "artifacts": [
+        "inputs\\worker_market_intelligence_attempt_1_79f4cbd1-4dc.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T12:22:38.306801+00:00",
+      "artifacts": [
+        "inputs\\worker_competitor_intelligence_attempt_1_a85ed6c3-c36.json"
+      ]
+    },
+    {
+      "node": "verify",
+      "completed_at_utc": "2026-11-30T12:27:12.835066+00:00",
+      "artifacts": [
+        "inputs\\verification_pass_001.json"
+      ]
+    },
+    {
+      "node": "human_review",
+      "completed_at_utc": "2026-11-30T12:32:05.210979+00:00",
+      "artifacts": [
+        "outputs\\human_review_007.json"
+      ]
+    },
+    {
+      "node": "cross_signal",
+      "completed_at_utc": "2026-11-30T12:32:40.467001+00:00",
+      "artifacts": [
+        "inputs\\cross_signal.json"
+      ]
+    },
+    {
+      "node": "decision_analysis",
+      "completed_at_utc": "2026-11-30T12:36:58.504994+00:00",
+      "artifacts": [
+        "inputs\\decision_analysis.json"
+      ]
+    },
+    {
+      "node": "finalize",
+      "completed_at_utc": "2026-11-30T12:36:58.884553+00:00",
+      "artifacts": [
+        "inputs\\orchestration_result.json"
+      ]
+    }
+  ],
+  "artifacts": {
+    "initial_input": "inputs\\initial_input.json",
+    "plan": "context\\plan.json",
+    "worker:296e9a3d-fe6c-47c9-be36-a35cb6b494aa:1": "inputs\\worker_internal_intelligence_attempt_1_296e9a3d-fe6.json",
+    "rag:296e9a3d-fe6c-47c9-be36-a35cb6b494aa:1:1": "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_001.json",
+    "rag:296e9a3d-fe6c-47c9-be36-a35cb6b494aa:1:2": "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_002.json",
+    "rag:296e9a3d-fe6c-47c9-be36-a35cb6b494aa:1:3": "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_003.json",
+    "rag:296e9a3d-fe6c-47c9-be36-a35cb6b494aa:1:4": "inputs\\rag_internal_intelligence_attempt_1_296e9a3d-fe6_004.json",
+    "worker:94ab8743-2bbb-4290-a0ac-ad0c7b347a0b:1": "inputs\\worker_customer_trends_attempt_1_94ab8743-2bb.json",
+    "worker:79f4cbd1-4dc1-4c8b-a7ce-f6166deda23f:1": "inputs\\worker_market_intelligence_attempt_1_79f4cbd1-4dc.json",
+    "worker:a85ed6c3-c36b-478a-98de-6b80f6fc383b:1": "inputs\\worker_competitor_intelligence_attempt_1_a85ed6c3-c36.json",
+    "verification:1": "inputs\\verification_pass_001.json",
+    "cross_signal": "inputs\\cross_signal.json",
+    "decision_analysis": "inputs\\decision_analysis.json",
+    "orchestration_result": "inputs\\orchestration_result.json"
+  },
+  "warnings": [],
+  "updated_at_utc": "2026-11-30T12:36:59.155625+00:00",
+  "completed_at_utc": "2026-11-30T12:36:59.155593+00:00"
+}

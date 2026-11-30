@@ -87,8 +87,10 @@ A run produces three things:
 - **`CustomerTrendsResult`**, the full result: findings, theme aggregates with quotes, search
   interest series, a control summary (status, headline, confidence, coverage, gaps, warnings,
   budget used) and the provenance (models, providers, fallbacks, timings, tool calls). It is
-  written to `<ARTIFACTS_PATH>/runs/<request_id>/customer_trends_tracing.json` by the sink (the `run_id` stands in as `request_id` for a run that has no orchestrator request)
-  (`ResultSink`, `LocalSink`) and read back with `ResultSink.read_result(run_id)`.
+  written to `<ARTIFACTS_PATH>/runs/<request_id>/customer_trends/<task_id>.a<attempt>/output.json`
+  by the sink (`ResultSink`, `LocalSink`) and read back with `ResultSink.read_result(run_id)`.
+  For orchestrated tasks, the full result is preserved under
+  `WorkerResult.metadata["customer_trends_result"]` when the compact worker output is written.
 - **The evidence store**, `<EDRAK_DATA_DIR>/evidence.db` (SQLite): every collected item with its
   source, theme aggregates, metrics and findings. Findings cite evidence ids that exist here.
 - **`WorkerResult`**, the compact shared contract returned to the orchestrator: findings, the

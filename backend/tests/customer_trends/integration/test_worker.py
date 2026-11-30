@@ -74,7 +74,7 @@ def test_the_result_points_to_the_stored_artifact(tmp_path: Path) -> None:
     assert artifact["evidence_count"] > 60
     run_id = result.metadata["run_id"]
     with EvidenceStore.from_settings(settings) as store:
-        request_id = Path(artifact["result_location"]).parent.name  # the orchestrator request
+        request_id = Path(artifact["result_location"]).parent.parent.parent.name
         full = LocalSink(store, settings.artifacts_dir, parent_request_id=request_id).read_result(
             run_id
         )
