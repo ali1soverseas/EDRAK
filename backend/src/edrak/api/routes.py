@@ -17,6 +17,7 @@ from edrak.api.routers import (
     documents,
     entities,
     evaluation,
+    langfuse_eval,
     monitors,
     profile_import,
     runs,
@@ -40,6 +41,7 @@ for module in (
     workspace,
     chat,
     evaluation,
+    langfuse_eval,
     competitor_kb,
 ):
     router.include_router(module.router)
