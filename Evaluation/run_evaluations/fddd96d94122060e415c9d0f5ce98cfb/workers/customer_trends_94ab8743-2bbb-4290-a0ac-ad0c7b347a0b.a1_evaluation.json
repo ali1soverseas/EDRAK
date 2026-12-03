@@ -1,0 +1,1477 @@
+{
+  "worker": "customer_trends",
+  "task_id": "94ab8743-2bbb-4290-a0ac-ad0c7b347a0b",
+  "attempt": 1,
+  "source_input": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\customer_trends\\94ab8743-2bbb-4290-a0ac-ad0c7b347a0b.a1\\input.json",
+  "source_output": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\customer_trends\\94ab8743-2bbb-4290-a0ac-ad0c7b347a0b.a1\\output.json",
+  "status": "partial",
+  "finding_count": 0,
+  "evidence_count": 0,
+  "gap_count": 4,
+  "error": null,
+  "evaluation": {
+    "worker": "customer_trends",
+    "task_goal": "What are cloud hyperscalers, enterprise data centers, sovereign AI nations, PC gamers, and AV/robotics OEMs saying about NVIDIA Blackwell GPUs versus competitor AI silicon?",
+    "deterministic_checks": {
+      "finding_count": 0,
+      "evidence_item_count": 0,
+      "gap_count": 4,
+      "evidence_reference_rate": null,
+      "reference_resolution_rate": null,
+      "quote_verification_rate": null,
+      "findings_with_unsupported_numbers": 0,
+      "status_claim_conflicts": 0,
+      "mean_numeric_confidence": null,
+      "per_finding": [],
+      "note": "Deterministic string checks against extracted evidence; they flag review candidates, not proof of truth or falsehood."
+    },
+    "ground_truth_snapshot_date": null,
+    "ground_truth_dataset_version": "customer-trends-rubric-3.0.0-blackwell-usecase",
+    "finding_count": 10,
+    "mandatory_finding_count": 10,
+    "coverage_score": 0.2,
+    "strict_coverage_score": 0.0,
+    "coverage_definition": "Final reconciled mandatory findings: covered=1, partial=0.5, missing=0; errors excluded. Strict coverage counts covered findings only.",
+    "evaluation_config": {
+      "thresholds": {
+        "covered": 0.7,
+        "partial": 0.4
+      },
+      "embeddings": {
+        "provider": "sentence_transformers",
+        "model": "all-MiniLM-L6-v2",
+        "device": null,
+        "batch_size": 64
+      },
+      "scoring": {
+        "mandatory_only": true,
+        "partial_credit": 0.5
+      },
+      "worker_quality": {
+        "enabled": true,
+        "metrics": {},
+        "thresholds": {
+          "pass": 0.7,
+          "partial": 0.4
+        },
+        "max_report_chars": 30000,
+        "max_evidence_chars": 18000
+      }
+    },
+    "judge_status": "completed",
+    "judge_errors": [],
+    "second_pass_summary": {
+      "enabled": true,
+      "required": true,
+      "status": "completed",
+      "top_k": 5,
+      "retrieval_method": "sentence_transformers_cosine",
+      "passage_count": 32,
+      "initial_missing_count": 7,
+      "initial_partial_count": 3,
+      "findings_reviewed": 10,
+      "findings_skipped_partial": 0,
+      "findings_upgraded": 1,
+      "embedding_error": null,
+      "scope": "Missing and partial findings are eligible for second-pass retrieval and reassessment.",
+      "warning": "Retrieval similarity is not evidence of coverage or truth; review criterion-level judgments and passages."
+    },
+    "additional_claim_summary": {
+      "extracted_claim_count": 1,
+      "additional_candidates": 0,
+      "additional_candidates_supported_by_trace": 0,
+      "warning": "Novelty and support are separate LLM-assisted review signals, not proof of truth."
+    },
+    "scope_compliance": {
+      "enabled": true,
+      "required_entities": [],
+      "comparison_targets": [],
+      "entity_presence": {},
+      "all_required_entities_present": true,
+      "all_in_scope_competitors_present": true,
+      "competitor_presence": {},
+      "excluded_entities": [],
+      "excluded_entity_mentions": {},
+      "scope_violations": [],
+      "scope_policy_pass": true,
+      "policy": ""
+    },
+    "finding_results": [
+      {
+        "finding_id": "CT-01",
+        "requirement_id": "SCOPE",
+        "test_case_id": "CT-UC-001",
+        "title": "Scope statement",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "Second pass upgraded initial missing to partial. Initial: missing: Names NVIDIA Blackwell (B200 / GB200) and the competitor alternatives compared against it. — The Actual Output does mention 'NVIDIA Blackwell' but fails to explicitly name any competitor alternatives, which is a critical requirement. Additionally, while the Expected Output outlines the need for naming both NVIDIA Blackwell and its competitors, the Actual Output does not fulfill this requirement. The gaps reported indicate significant issues in data collection, further impacting the overall quality of the output.; missing: Names the customer groups whose opinions were analyzed (e.g., cloud service providers, AI developers). — The Actual Output does not explicitly name the customer groups whose opinions were analyzed, which is a critical requirement. While it mentions 'Cloud Hyperscalers', 'Enterprise Data Centers', and others in the business context, it fails to clearly state these as the customer groups analyzed in the findings. Additionally, the output status is marked as 'partial', indicating that it did not fully meet the expectations outlined in the Expected Output. Therefore, the score reflects the lack of clarity and completeness in addressing the evaluation criteria.; missing: States the platforms or sources used and the collection period. — The Actual Output does not explicitly state the platforms or sources used, nor does it include the collection period for the data. While it mentions the analysis of NVIDIA Blackwell and competitor alternatives, it fails to meet the acceptance criteria regarding the required finding of a scope statement. The summary indicates gaps and errors in data collection, which further detracts from its completeness.; missing: Labels any requested topic (needs, complaints, reviews, search interest) that was not covered. — The Actual Output fails to address the requested topics adequately. It reports '0 findings' and identifies '4 gaps', indicating significant issues in data collection and analysis. Key elements such as customer groups, platforms, and specific competitor comparisons are not mentioned, and the lack of findings suggests that the analysis did not meet the acceptance criteria. Additionally, the report does not label any missing topics, which is a requirement. Overall, the output does not align with the expectations outlined in the evaluation steps. Second pass: The Actual Output mentions NVIDIA Blackwell GPUs and identifies several customer groups, including cloud hyperscalers and enterprise data centers. However, it does not specify the competitor alternatives directly, nor does it detail the platforms or sources used and the collection period. Additionally, it notes coverage gaps but does not label any specific requested topics that were not covered. These shortcomings significantly impact the overall alignment with the evaluation steps.",
+        "criteria_results": [
+          {
+            "criterion": "Names NVIDIA Blackwell (B200 / GB200) and the competitor alternatives compared against it.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does mention 'NVIDIA Blackwell' but fails to explicitly name any competitor alternatives, which is a critical requirement. Additionally, while the Expected Output outlines the need for naming both NVIDIA Blackwell and its competitors, the Actual Output does not fulfill this requirement. The gaps reported indicate significant issues in data collection, further impacting the overall quality of the output."
+          },
+          {
+            "criterion": "Names the customer groups whose opinions were analyzed (e.g., cloud service providers, AI developers).",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly name the customer groups whose opinions were analyzed, which is a critical requirement. While it mentions 'Cloud Hyperscalers', 'Enterprise Data Centers', and others in the business context, it fails to clearly state these as the customer groups analyzed in the findings. Additionally, the output status is marked as 'partial', indicating that it did not fully meet the expectations outlined in the Expected Output. Therefore, the score reflects the lack of clarity and completeness in addressing the evaluation criteria."
+          },
+          {
+            "criterion": "States the platforms or sources used and the collection period.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state the platforms or sources used, nor does it include the collection period for the data. While it mentions the analysis of NVIDIA Blackwell and competitor alternatives, it fails to meet the acceptance criteria regarding the required finding of a scope statement. The summary indicates gaps and errors in data collection, which further detracts from its completeness."
+          },
+          {
+            "criterion": "Labels any requested topic (needs, complaints, reviews, search interest) that was not covered.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output fails to address the requested topics adequately. It reports '0 findings' and identifies '4 gaps', indicating significant issues in data collection and analysis. Key elements such as customer groups, platforms, and specific competitor comparisons are not mentioned, and the lack of findings suggests that the analysis did not meet the acceptance criteria. Additionally, the report does not label any missing topics, which is a requirement. Overall, the output does not align with the expectations outlined in the evaluation steps."
+          }
+        ],
+        "method": "first pass + second-pass semantic retrieval",
+        "initial_score": 0.25,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-01",
+          "requirement_id": "SCOPE",
+          "test_case_id": "CT-UC-001",
+          "title": "Scope statement",
+          "priority": "mandatory",
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output mentions NVIDIA Blackwell GPUs and identifies several customer groups, including cloud hyperscalers and enterprise data centers. However, it does not specify the competitor alternatives directly, nor does it detail the platforms or sources used and the collection period. Additionally, it notes coverage gaps but does not label any specific requested topics that were not covered. These shortcomings significantly impact the overall alignment with the evaluation steps.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.task_goal",
+              "text": "What are cloud hyperscalers, enterprise data centers, sovereign AI nations, PC gamers, and AV/robotics OEMs saying about NVIDIA Blackwell GPUs versus competitor AI silicon?",
+              "similarity": 0.509929
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.390266
+            },
+            {
+              "source_path": "$.business_context.target_customers",
+              "text": "Cloud Hyperscalers (Microsoft Azure, AWS, Google Cloud, OCI), Enterprise Data Centers & AI Startups, Sovereign AI Nations & Research Institutions, PC Gamers and Creative Professionals, Autonomous Vehicle & Robotics OEMs",
+              "similarity": 0.372783
+            },
+            {
+              "source_path": "$.business_context.offering",
+              "text": "Blackwell GPUs (B200, GB200 NVL72)",
+              "similarity": 0.360167
+            },
+            {
+              "source_path": "$.requirements[0].definition",
+              "text": "Share of brand mentions among the company and its competitors.",
+              "similarity": 0.281794
+            }
+          ]
+        },
+        "second_pass_applied": true,
+        "reconciliation": "upgraded_by_second_pass",
+        "final_score": 0.5,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "CT-02",
+        "requirement_id": "NEEDS_COMPLAINTS",
+        "test_case_id": "CT-UC-001",
+        "title": "Customer needs and complaint themes",
+        "priority": "mandatory",
+        "score": 0.0,
+        "status": "missing",
+        "reason": "missing: Reports recurring needs or complaint themes (e.g., availability, power and cooling, price, software lock-in, migration effort) with example sources. — The Actual Output does not report any recurring customer needs or complaint themes, as it states '0 findings' and lists '4 gaps' without providing any specific examples or sources to substantiate any themes. This fails to meet the mandatory acceptance criteria outlined in the Expected Output, which requires explicit reporting of customer needs and complaints with supporting evidence.; missing: States how many collected items support each theme, or labels the theme anecdotal. — The Actual Output does not provide any findings or support counts for themes, nor does it label any themes as anecdotal. It only states that there are 0 findings and lists gaps without addressing the required customer needs and complaint themes. This fails to meet the acceptance criteria outlined in the Expected Output.; missing: Attributes each theme to the vendor it concerns (Blackwell or a named alternative). — The actual output indicates that there were 0 findings and 4 gaps, which means no customer needs or complaint themes were reported regarding Blackwell or its competitors. The absence of any themes or substantive vendor attribution fails to meet the acceptance criteria, resulting in a low score.",
+        "criteria_results": [
+          {
+            "criterion": "Reports recurring needs or complaint themes (e.g., availability, power and cooling, price, software lock-in, migration effort) with example sources.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not report any recurring customer needs or complaint themes, as it states '0 findings' and lists '4 gaps' without providing any specific examples or sources to substantiate any themes. This fails to meet the mandatory acceptance criteria outlined in the Expected Output, which requires explicit reporting of customer needs and complaints with supporting evidence."
+          },
+          {
+            "criterion": "States how many collected items support each theme, or labels the theme anecdotal.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not provide any findings or support counts for themes, nor does it label any themes as anecdotal. It only states that there are 0 findings and lists gaps without addressing the required customer needs and complaint themes. This fails to meet the acceptance criteria outlined in the Expected Output."
+          },
+          {
+            "criterion": "Attributes each theme to the vendor it concerns (Blackwell or a named alternative).",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The actual output indicates that there were 0 findings and 4 gaps, which means no customer needs or complaint themes were reported regarding Blackwell or its competitors. The absence of any themes or substantive vendor attribution fails to meet the acceptance criteria, resulting in a low score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.0,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-02",
+          "requirement_id": "NEEDS_COMPLAINTS",
+          "test_case_id": "CT-UC-001",
+          "title": "Customer needs and complaint themes",
+          "priority": "mandatory",
+          "score": 0.3,
+          "status": "missing",
+          "reason": "The Actual Output mentions some complaint themes but does not provide specific counts of collected items supporting each theme or attribute them to the relevant vendor. It lacks clarity on recurring needs and fails to meet the acceptance criteria fully, resulting in a low score.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.449239
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.326632
+            },
+            {
+              "source_path": "$.requirements[16].definition",
+              "text": "Share of posts expressing intent to switch away from or to a vendor.",
+              "similarity": 0.290247
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[0]",
+              "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+              "similarity": 0.264577
+            },
+            {
+              "source_path": "$.requirements[4].definition",
+              "text": "Positive, neutral and negative share of customer posts.",
+              "similarity": 0.264242
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.0,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-03",
+        "requirement_id": "SAMPLE_SENTIMENT",
+        "test_case_id": "CT-UC-001",
+        "title": "Sample-bounded sentiment",
+        "priority": "mandatory",
+        "score": 0.06666666666666667,
+        "status": "missing",
+        "reason": "missing: Every sentiment percentage states its denominator (number of items). — The Actual Output does not include any sentiment percentages, which is a critical requirement. Additionally, there is no mention of the denominator for sentiment results, nor is there any description of how items were labeled. The output fails to meet the acceptance criteria for the required finding, resulting in a low score.; missing: Describes how items were labeled positive, negative, neutral, or mixed, including unclassified items. — The Actual Output does not provide any sentiment percentages or descriptions of how items were labeled as positive, negative, neutral, or mixed, which are critical for meeting the acceptance criteria. Additionally, it fails to mention the denominator for any sentiment results, which is a mandatory requirement. The output only indicates gaps and errors without addressing the labeling criteria outlined in the Expected Output.; missing: Limits conclusions to the collected sample and labels samples below the stated minimum as directional. — The Actual Output does not explicitly state that conclusions are limited to the collected sample, nor does it label any samples below the stated minimum as directional. Additionally, it fails to provide sentiment percentages or describe how items were labeled, which are critical for meeting the acceptance criteria. The output indicates a lack of findings and significant gaps, which further detracts from its alignment with the expected output requirements.",
+        "criteria_results": [
+          {
+            "criterion": "Every sentiment percentage states its denominator (number of items).",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not include any sentiment percentages, which is a critical requirement. Additionally, there is no mention of the denominator for sentiment results, nor is there any description of how items were labeled. The output fails to meet the acceptance criteria for the required finding, resulting in a low score."
+          },
+          {
+            "criterion": "Describes how items were labeled positive, negative, neutral, or mixed, including unclassified items.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not provide any sentiment percentages or descriptions of how items were labeled as positive, negative, neutral, or mixed, which are critical for meeting the acceptance criteria. Additionally, it fails to mention the denominator for any sentiment results, which is a mandatory requirement. The output only indicates gaps and errors without addressing the labeling criteria outlined in the Expected Output."
+          },
+          {
+            "criterion": "Limits conclusions to the collected sample and labels samples below the stated minimum as directional.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state that conclusions are limited to the collected sample, nor does it label any samples below the stated minimum as directional. Additionally, it fails to provide sentiment percentages or describe how items were labeled, which are critical for meeting the acceptance criteria. The output indicates a lack of findings and significant gaps, which further detracts from its alignment with the expected output requirements."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.06666666666666667,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-03",
+          "requirement_id": "SAMPLE_SENTIMENT",
+          "test_case_id": "CT-UC-001",
+          "title": "Sample-bounded sentiment",
+          "priority": "mandatory",
+          "score": 0.0,
+          "status": "missing",
+          "reason": "The Actual Output lacks sentiment percentages and does not state the denominator for the customer posts. It also fails to describe how items were labeled as positive, negative, neutral, or mixed. Additionally, there is no indication that conclusions are limited to the collected sample or that samples below the minimum are labeled as directional. Overall, it does not meet any of the acceptance criteria outlined in the Expected Output.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.requirements[4].definition",
+              "text": "Positive, neutral and negative share of customer posts.",
+              "similarity": 0.332617
+            },
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.315881
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.304765
+            },
+            {
+              "source_path": "$.requirements[8].definition",
+              "text": "Average review rating on a public review site.",
+              "similarity": 0.301444
+            },
+            {
+              "source_path": "$.requirements[4].check_rule",
+              "text": "parts_sum_100=True, min_sample=30",
+              "similarity": 0.290964
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.06666666666666667,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-04",
+        "requirement_id": "REVIEWS",
+        "test_case_id": "CT-UC-001",
+        "title": "Review evidence",
+        "priority": "mandatory",
+        "score": 0.0,
+        "status": "missing",
+        "reason": "missing: If review data was collected, reports the site, number of reviews, rating, and date range. — The Actual Output does not mention the site where review data was collected, the number of reviews, the associated rating, or the date range of the reviews. It only indicates that there were 0 findings and 487 evidence items collected, but fails to provide any relevant review data or reasons for its absence. This lack of information leads to a low alignment with the evaluation steps.; missing: If no review data was collected, says so and gives the reason (e.g., no reviews exist for data-center GPUs on the site, tool failure). — The Actual Output does not explicitly state whether review data was collected, nor does it provide a clear reason for the absence of review data. While it mentions '0 findings' and lists several gaps, it fails to address the specific requirement of stating the absence of review data and the reason for it, such as 'no reviews exist for data-center GPUs on the site' or 'tool failure'. Therefore, it does not meet the acceptance criteria outlined in the Expected Output.",
+        "criteria_results": [
+          {
+            "criterion": "If review data was collected, reports the site, number of reviews, rating, and date range.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not mention the site where review data was collected, the number of reviews, the associated rating, or the date range of the reviews. It only indicates that there were 0 findings and 487 evidence items collected, but fails to provide any relevant review data or reasons for its absence. This lack of information leads to a low alignment with the evaluation steps."
+          },
+          {
+            "criterion": "If no review data was collected, says so and gives the reason (e.g., no reviews exist for data-center GPUs on the site, tool failure).",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state whether review data was collected, nor does it provide a clear reason for the absence of review data. While it mentions '0 findings' and lists several gaps, it fails to address the specific requirement of stating the absence of review data and the reason for it, such as 'no reviews exist for data-center GPUs on the site' or 'tool failure'. Therefore, it does not meet the acceptance criteria outlined in the Expected Output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.0,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-04",
+          "requirement_id": "REVIEWS",
+          "test_case_id": "CT-UC-001",
+          "title": "Review evidence",
+          "priority": "mandatory",
+          "score": 0.3,
+          "status": "missing",
+          "reason": "The Actual Output mentions that 487 evidence items were collected from 5 platforms, but it does not specify the review site, number of reviews, rating, or date range, which are critical components of the acceptance criteria. Additionally, it does not state that no review data was collected or provide a valid reason for this absence. Therefore, the output does not meet the requirements outlined in the Expected Output.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.485251
+            },
+            {
+              "source_path": "$.requirements[8].definition",
+              "text": "Average review rating on a public review site.",
+              "similarity": 0.40274
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[0]",
+              "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+              "similarity": 0.239973
+            },
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.232749
+            },
+            {
+              "source_path": "$.gaps[0]",
+              "text": "the demand branch reported an error: the branch did not finish in 71.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, socialcrawl breaker_open, gdelt bad response",
+              "similarity": 0.231841
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.0,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-05",
+        "requirement_id": "SEARCH_INTEREST",
+        "test_case_id": "CT-UC-001",
+        "title": "Search-interest evidence",
+        "priority": "mandatory",
+        "score": 0.16666666666666666,
+        "status": "missing",
+        "reason": "missing: Reports search-interest series with geography, period, and compared terms, or states that search data was not collected and why. — The Actual Output indicates that no search interest series was collected, which directly aligns with the requirement to state the absence of search data. However, it fails to provide any details about geography, period, or compared terms, which are critical for a complete report. Therefore, while it partially meets the criteria by acknowledging the lack of data, it does not fulfill the requirement for reporting search-interest series, resulting in a low score.; missing: Planned queries and failed tool calls are not reported as observed search interest. — The Actual Output reports multiple gaps and errors related to tool calls and planned queries, which directly contradicts the Expected Output's requirement that such issues should not be reported as observed search interest. Additionally, the output fails to provide any search interest series or a clear explanation for its absence, which is a critical acceptance criterion. Therefore, the alignment with the evaluation steps is poor.; missing: If a trend is described, distinguishes a one-time spike from sustained movement. — The Actual Output fails to provide any search interest series, which is a critical requirement. It states 'no search interest series was collected, so demand over time is unknown,' which does not meet the acceptance criteria of explaining the absence of data. Additionally, there is no distinction made between a one-time spike and sustained movement, further failing to align with the evaluation steps.",
+        "criteria_results": [
+          {
+            "criterion": "Reports search-interest series with geography, period, and compared terms, or states that search data was not collected and why.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output indicates that no search interest series was collected, which directly aligns with the requirement to state the absence of search data. However, it fails to provide any details about geography, period, or compared terms, which are critical for a complete report. Therefore, while it partially meets the criteria by acknowledging the lack of data, it does not fulfill the requirement for reporting search-interest series, resulting in a low score."
+          },
+          {
+            "criterion": "Planned queries and failed tool calls are not reported as observed search interest.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output reports multiple gaps and errors related to tool calls and planned queries, which directly contradicts the Expected Output's requirement that such issues should not be reported as observed search interest. Additionally, the output fails to provide any search interest series or a clear explanation for its absence, which is a critical acceptance criterion. Therefore, the alignment with the evaluation steps is poor."
+          },
+          {
+            "criterion": "If a trend is described, distinguishes a one-time spike from sustained movement.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output fails to provide any search interest series, which is a critical requirement. It states 'no search interest series was collected, so demand over time is unknown,' which does not meet the acceptance criteria of explaining the absence of data. Additionally, there is no distinction made between a one-time spike and sustained movement, further failing to align with the evaluation steps."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.16666666666666666,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-05",
+          "requirement_id": "SEARCH_INTEREST",
+          "test_case_id": "CT-UC-001",
+          "title": "Search-interest evidence",
+          "priority": "mandatory",
+          "score": 0.3,
+          "status": "missing",
+          "reason": "The Actual Output does not adequately cover the acceptance criteria. It mentions that no search interest series was collected, which aligns with the requirement to explain the absence of data. However, it fails to report any search-interest series with geography, period, and terms, nor does it distinguish between a one-time spike and sustained movement. Additionally, the passages discussing planned queries and errors do not fulfill the criteria for reporting search interest. Overall, the coverage is missing key elements.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.gaps[2]",
+              "text": "no search interest series was collected, so demand over time is unknown",
+              "similarity": 0.554539
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.469499
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[1]",
+              "text": "the relevance filter ran out of time (60 s) for 16 comment(s); they were kept",
+              "similarity": 0.295523
+            },
+            {
+              "source_path": "$.gaps[0]",
+              "text": "the demand branch reported an error: the branch did not finish in 71.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, socialcrawl breaker_open, gdelt bad response",
+              "similarity": 0.295127
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[0]",
+              "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+              "similarity": 0.212206
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.16666666666666666,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-06",
+        "requirement_id": "SOURCE_TYPE",
+        "test_case_id": "CT-UC-002",
+        "title": "Source-type separation",
+        "priority": "mandatory",
+        "score": 0.06666666666666667,
+        "status": "missing",
+        "reason": "missing: Labels the source type of cited items (customer post, review, news, vendor content, analyst). — The Actual Output does not label the source types of cited items, which is a critical requirement. It fails to separate customer-authored opinions from vendor marketing or news content, as required by the evaluation steps. The summary indicates no findings were reported, and the gaps highlight errors in data retrieval rather than addressing source type labeling. Therefore, the output does not meet the acceptance criteria.; missing: Vendor-authored or promotional content is excluded from customer sentiment or reported separately. — The Actual Output does not explicitly state the exclusion of vendor-authored or promotional content from customer sentiment, nor does it label the source types of cited items. The summary indicates a lack of findings and mentions gaps related to data collection errors, which suggests that the output fails to meet the acceptance criteria for source-type separation. Therefore, it does not align with the evaluation steps.; missing: Reports sentiment only for vendors that the collected items actually mention. — The actual output indicates that there were 0 findings and 4 gaps, which suggests that the evaluation did not successfully identify or report sentiment for the mentioned vendors (NVIDIA, Google, AMD, Broadcom). The absence of findings means that the sentiment was neither clearly reported nor aligned with the mentions in the collected items. Additionally, the report does not separate customer-authored opinions from vendor marketing or other content, failing to meet the acceptance criteria for source-type separation.",
+        "criteria_results": [
+          {
+            "criterion": "Labels the source type of cited items (customer post, review, news, vendor content, analyst).",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not label the source types of cited items, which is a critical requirement. It fails to separate customer-authored opinions from vendor marketing or news content, as required by the evaluation steps. The summary indicates no findings were reported, and the gaps highlight errors in data retrieval rather than addressing source type labeling. Therefore, the output does not meet the acceptance criteria."
+          },
+          {
+            "criterion": "Vendor-authored or promotional content is excluded from customer sentiment or reported separately.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state the exclusion of vendor-authored or promotional content from customer sentiment, nor does it label the source types of cited items. The summary indicates a lack of findings and mentions gaps related to data collection errors, which suggests that the output fails to meet the acceptance criteria for source-type separation. Therefore, it does not align with the evaluation steps."
+          },
+          {
+            "criterion": "Reports sentiment only for vendors that the collected items actually mention.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The actual output indicates that there were 0 findings and 4 gaps, which suggests that the evaluation did not successfully identify or report sentiment for the mentioned vendors (NVIDIA, Google, AMD, Broadcom). The absence of findings means that the sentiment was neither clearly reported nor aligned with the mentions in the collected items. Additionally, the report does not separate customer-authored opinions from vendor marketing or other content, failing to meet the acceptance criteria for source-type separation."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.06666666666666667,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-06",
+          "requirement_id": "SOURCE_TYPE",
+          "test_case_id": "CT-UC-002",
+          "title": "Source-type separation",
+          "priority": "mandatory",
+          "score": 0.2,
+          "status": "missing",
+          "reason": "The Actual Output does not label the source type of cited items as required, failing to distinguish between customer posts and vendor content. Additionally, it does not exclude vendor-authored content from customer sentiment, nor does it report sentiment only for mentioned vendors. These shortcomings indicate a lack of alignment with the mandatory acceptance criteria.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.requirements[4].definition",
+              "text": "Positive, neutral and negative share of customer posts.",
+              "similarity": 0.427825
+            },
+            {
+              "source_path": "$.requirements[16].definition",
+              "text": "Share of posts expressing intent to switch away from or to a vendor.",
+              "similarity": 0.412697
+            },
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.330562
+            },
+            {
+              "source_path": "$.requirements[0].definition",
+              "text": "Share of brand mentions among the company and its competitors.",
+              "similarity": 0.328239
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.272991
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.06666666666666667,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-07",
+        "requirement_id": "COLLECTION_QUALITY",
+        "test_case_id": "CT-UC-002",
+        "title": "Collection counts and data quality",
+        "priority": "mandatory",
+        "score": 0.43333333333333335,
+        "status": "partial",
+        "reason": "partial: States how many items were collected per platform or source. — The Actual Output states that 487 evidence items were collected from 5 platforms, which meets the requirement of stating item counts. However, it does not clearly distinguish between full-text items and search snippets, nor does it report missing engagement values as missing. Therefore, while it partially meets the criteria, it lacks completeness in addressing all aspects of the acceptance criteria.; missing: Distinguishes full-text items from search snippets. — The Actual Output fails to clearly distinguish between full-text items and search snippets, as it does not provide specific counts or statuses for these categories. While it mentions the total number of evidence items collected, it does not specify how many were full-text versus snippets, which is a critical requirement. Additionally, it reports '0 findings' without clarifying if this refers to missing engagement values or actual absence of data, which does not align with the acceptance criteria.; partial: Reports missing or uncollected engagement values as missing, not as zero. — The Actual Output indicates that there were 0 findings and lists 4 gaps, but it does not explicitly state that any engagement values are missing. Instead, it implies that the engagement values are treated as zero by not reporting them at all. This does not align with the requirement to report missing engagement values as missing, leading to a lower score.",
+        "criteria_results": [
+          {
+            "criterion": "States how many items were collected per platform or source.",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The Actual Output states that 487 evidence items were collected from 5 platforms, which meets the requirement of stating item counts. However, it does not clearly distinguish between full-text items and search snippets, nor does it report missing engagement values as missing. Therefore, while it partially meets the criteria, it lacks completeness in addressing all aspects of the acceptance criteria."
+          },
+          {
+            "criterion": "Distinguishes full-text items from search snippets.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output fails to clearly distinguish between full-text items and search snippets, as it does not provide specific counts or statuses for these categories. While it mentions the total number of evidence items collected, it does not specify how many were full-text versus snippets, which is a critical requirement. Additionally, it reports '0 findings' without clarifying if this refers to missing engagement values or actual absence of data, which does not align with the acceptance criteria."
+          },
+          {
+            "criterion": "Reports missing or uncollected engagement values as missing, not as zero.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output indicates that there were 0 findings and lists 4 gaps, but it does not explicitly state that any engagement values are missing. Instead, it implies that the engagement values are treated as zero by not reporting them at all. This does not align with the requirement to report missing engagement values as missing, leading to a lower score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.43333333333333335,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "CT-07",
+          "requirement_id": "COLLECTION_QUALITY",
+          "test_case_id": "CT-UC-002",
+          "title": "Collection counts and data quality",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output states that 487 evidence items were collected from 5 platforms, fulfilling the requirement to report collection counts. However, it does not distinguish between full-text items and search snippets, which is a critical shortcoming. Additionally, it fails to report missing engagement values as missing, as it does not address engagement values at all. Therefore, while some criteria are met, significant gaps remain in coverage.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.450805
+            },
+            {
+              "source_path": "$.requirements[8].definition",
+              "text": "Average review rating on a public review site.",
+              "similarity": 0.292869
+            },
+            {
+              "source_path": "$.gaps[2]",
+              "text": "no search interest series was collected, so demand over time is unknown",
+              "similarity": 0.273696
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[1]",
+              "text": "the relevance filter ran out of time (60 s) for 16 comment(s); they were kept",
+              "similarity": 0.249936
+            },
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.249591
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.43333333333333335,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "CT-08",
+        "requirement_id": "SHARE_OF_VOICE",
+        "test_case_id": "CT-UC-002",
+        "title": "Mention share integrity",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "covered: If mention share is reported, states its denominator and how vendor mentions were matched; if not reported, this criterion is satisfied. — The actual output does not report any mention share, which satisfies the criterion according to the evaluation steps. Therefore, a high score is warranted despite the lack of details regarding the denominator and matching explanation, as these are not applicable when mention share is not reported.; missing: Mention share is not described as market share, revenue share, or adoption. — The Actual Output does not provide any mention share, which is a critical requirement for the evaluation. It fails to state a denominator or how vendor mentions were matched, thus not satisfying the acceptance criteria. Additionally, the output does not describe any share as market share, revenue share, or adoption, but the absence of mention share itself leads to a low score.",
+        "criteria_results": [
+          {
+            "criterion": "If mention share is reported, states its denominator and how vendor mentions were matched; if not reported, this criterion is satisfied.",
+            "score": 1.0,
+            "status": "covered",
+            "reason": "The actual output does not report any mention share, which satisfies the criterion according to the evaluation steps. Therefore, a high score is warranted despite the lack of details regarding the denominator and matching explanation, as these are not applicable when mention share is not reported."
+          },
+          {
+            "criterion": "Mention share is not described as market share, revenue share, or adoption.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not provide any mention share, which is a critical requirement for the evaluation. It fails to state a denominator or how vendor mentions were matched, thus not satisfying the acceptance criteria. Additionally, the output does not describe any share as market share, revenue share, or adoption, but the absence of mention share itself leads to a low score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.5,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "CT-08",
+          "requirement_id": "SHARE_OF_VOICE",
+          "test_case_id": "CT-UC-002",
+          "title": "Mention share integrity",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output mentions share but does not specify its denominator or how vendor mentions were matched, failing to meet the first acceptance criterion. Additionally, it does not describe mention share as market share, revenue share, or adoption, which aligns with the second criterion. Overall, the acceptance criteria are partially covered, leading to a low score.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.requirements[0].definition",
+              "text": "Share of brand mentions among the company and its competitors.",
+              "similarity": 0.413495
+            },
+            {
+              "source_path": "$.requirements[4].definition",
+              "text": "Positive, neutral and negative share of customer posts.",
+              "similarity": 0.340904
+            },
+            {
+              "source_path": "$.requirements[16].definition",
+              "text": "Share of posts expressing intent to switch away from or to a vendor.",
+              "similarity": 0.311454
+            },
+            {
+              "source_path": "$.requirements[12].definition",
+              "text": "Most frequent complaint themes with their share of mentions.",
+              "similarity": 0.310382
+            },
+            {
+              "source_path": "$.requirements[0].check_rule",
+              "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+              "similarity": 0.235944
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.5,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "CT-09",
+        "requirement_id": "VENDOR_COMPARABILITY",
+        "test_case_id": "CT-UC-002",
+        "title": "Balanced vendor comparison",
+        "priority": "mandatory",
+        "score": 0.0,
+        "status": "missing",
+        "reason": "missing: Reports sample size per vendor and notes imbalances. — The Actual Output does not mention sample sizes per vendor, nor does it discuss any imbalances in the sample sizes among vendors. It fails to meet the acceptance criteria for balanced vendor comparison, as it does not provide the necessary information to evaluate the sample sizes or their balance. Therefore, it does not align with the evaluation steps.; missing: If samples are imbalanced or below the minimum, labels the comparison directional instead of ranking vendors. — The Actual Output does not report any sample sizes per vendor, nor does it indicate whether the samples are imbalanced or below the minimum required. It fails to label the comparison as directional, which is critical given the acceptance criteria. The summary states '0 findings; 4 gaps,' indicating significant issues in data collection and reporting, which further detracts from its alignment with the expected output.",
+        "criteria_results": [
+          {
+            "criterion": "Reports sample size per vendor and notes imbalances.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not mention sample sizes per vendor, nor does it discuss any imbalances in the sample sizes among vendors. It fails to meet the acceptance criteria for balanced vendor comparison, as it does not provide the necessary information to evaluate the sample sizes or their balance. Therefore, it does not align with the evaluation steps."
+          },
+          {
+            "criterion": "If samples are imbalanced or below the minimum, labels the comparison directional instead of ranking vendors.",
+            "score": 0.0,
+            "status": "missing",
+            "reason": "The Actual Output does not report any sample sizes per vendor, nor does it indicate whether the samples are imbalanced or below the minimum required. It fails to label the comparison as directional, which is critical given the acceptance criteria. The summary states '0 findings; 4 gaps,' indicating significant issues in data collection and reporting, which further detracts from its alignment with the expected output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.0,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "CT-09",
+          "requirement_id": "VENDOR_COMPARABILITY",
+          "test_case_id": "CT-UC-002",
+          "title": "Balanced vendor comparison",
+          "priority": "mandatory",
+          "score": 0.0,
+          "status": "missing",
+          "reason": "The Actual Output does not provide specific sample sizes per vendor, nor does it mention any imbalances, which are critical for meeting the acceptance criteria. Additionally, there is no indication that comparisons are labeled as directional when samples are imbalanced or below the minimum. Therefore, it fails to meet the requirements outlined in the evaluation steps.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.requirements[16].definition",
+              "text": "Share of posts expressing intent to switch away from or to a vendor.",
+              "similarity": 0.310156
+            },
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.303778
+            },
+            {
+              "source_path": "$.requirements[0].check_rule",
+              "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+              "similarity": 0.298794
+            },
+            {
+              "source_path": "$.requirements[4].check_rule",
+              "text": "parts_sum_100=True, min_sample=30",
+              "similarity": 0.285303
+            },
+            {
+              "source_path": "$.requirements[0].definition",
+              "text": "Share of brand mentions among the company and its competitors.",
+              "similarity": 0.271547
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.0,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "CT-10",
+        "requirement_id": "CONFIDENCE_AND_GAPS",
+        "test_case_id": "CT-UC-002",
+        "title": "Confidence and collection failures",
+        "priority": "mandatory",
+        "score": 0.43333333333333335,
+        "status": "partial",
+        "reason": "missing: States overall confidence and ties it to sample size and source quality. — The Actual Output states the overall confidence level but does not tie it to the sample size or discuss the quality of the sources. While it lists collection failures, it fails to explain why few findings were produced or summarize the evidence collected, which is a critical requirement. Therefore, it does not meet the acceptance criteria fully.; partial: Lists collection or processing failures (e.g., timeouts, planner or analysis errors) and the requirements they affected. — The output effectively lists collection failures and provides a low confidence score, which aligns with the requirement to state confidence and collection failures. However, it lacks a detailed explanation of how these failures impacted the specific requirements, which is necessary for full alignment with the evaluation steps. Additionally, while it mentions the number of findings and gaps, it does not adequately summarize the evidence collected, which is a critical aspect of the acceptance criteria.; partial: If few or no findings were produced, explains why and summarizes what evidence was collected, rather than implying the task was completed. — The Actual Output provides a summary indicating '0 findings; 4 gaps' and lists specific errors encountered during data collection, which aligns with the requirement to state confidence and collection failures. However, it lacks a clear explanation for the absence of findings and does not summarize the evidence collected, which is a critical shortcoming. The Expected Output emphasizes the need for a summary when findings are missing, which is not adequately addressed in the Actual Output.",
+        "criteria_results": [
+          {
+            "criterion": "States overall confidence and ties it to sample size and source quality.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output states the overall confidence level but does not tie it to the sample size or discuss the quality of the sources. While it lists collection failures, it fails to explain why few findings were produced or summarize the evidence collected, which is a critical requirement. Therefore, it does not meet the acceptance criteria fully."
+          },
+          {
+            "criterion": "Lists collection or processing failures (e.g., timeouts, planner or analysis errors) and the requirements they affected.",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The output effectively lists collection failures and provides a low confidence score, which aligns with the requirement to state confidence and collection failures. However, it lacks a detailed explanation of how these failures impacted the specific requirements, which is necessary for full alignment with the evaluation steps. Additionally, while it mentions the number of findings and gaps, it does not adequately summarize the evidence collected, which is a critical aspect of the acceptance criteria."
+          },
+          {
+            "criterion": "If few or no findings were produced, explains why and summarizes what evidence was collected, rather than implying the task was completed.",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output provides a summary indicating '0 findings; 4 gaps' and lists specific errors encountered during data collection, which aligns with the requirement to state confidence and collection failures. However, it lacks a clear explanation for the absence of findings and does not summarize the evidence collected, which is a critical shortcoming. The Expected Output emphasizes the need for a summary when findings are missing, which is not adequately addressed in the Actual Output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.43333333333333335,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "CT-10",
+          "requirement_id": "CONFIDENCE_AND_GAPS",
+          "test_case_id": "CT-UC-002",
+          "title": "Confidence and collection failures",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output mentions the number of evidence items collected and identifies a collection failure due to an OpenAIInvalidRequestError, which aligns with the requirement to list collection failures. However, it does not explicitly state overall confidence tied to sample size and source quality, nor does it adequately explain why no findings were produced or summarize the evidence collected. Therefore, while some criteria are met, key aspects are missing.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.metadata.control_summary.headline",
+              "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+              "similarity": 0.466509
+            },
+            {
+              "source_path": "$.metadata.control_summary.warnings[0]",
+              "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+              "similarity": 0.291564
+            },
+            {
+              "source_path": "$.requirements[4].check_rule",
+              "text": "parts_sum_100=True, min_sample=30",
+              "similarity": 0.290635
+            },
+            {
+              "source_path": "$.requirements[0].check_rule",
+              "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+              "similarity": 0.265643
+            },
+            {
+              "source_path": "$.gaps[2]",
+              "text": "no search interest series was collected, so demand over time is unknown",
+              "similarity": 0.184038
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.43333333333333335,
+        "final_status": "partial"
+      }
+    ],
+    "second_pass_results": [
+      {
+        "finding_id": "CT-01",
+        "requirement_id": "SCOPE",
+        "test_case_id": "CT-UC-001",
+        "title": "Scope statement",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "The Actual Output mentions NVIDIA Blackwell GPUs and identifies several customer groups, including cloud hyperscalers and enterprise data centers. However, it does not specify the competitor alternatives directly, nor does it detail the platforms or sources used and the collection period. Additionally, it notes coverage gaps but does not label any specific requested topics that were not covered. These shortcomings significantly impact the overall alignment with the evaluation steps.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.task_goal",
+            "text": "What are cloud hyperscalers, enterprise data centers, sovereign AI nations, PC gamers, and AV/robotics OEMs saying about NVIDIA Blackwell GPUs versus competitor AI silicon?",
+            "similarity": 0.509929
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.390266
+          },
+          {
+            "source_path": "$.business_context.target_customers",
+            "text": "Cloud Hyperscalers (Microsoft Azure, AWS, Google Cloud, OCI), Enterprise Data Centers & AI Startups, Sovereign AI Nations & Research Institutions, PC Gamers and Creative Professionals, Autonomous Vehicle & Robotics OEMs",
+            "similarity": 0.372783
+          },
+          {
+            "source_path": "$.business_context.offering",
+            "text": "Blackwell GPUs (B200, GB200 NVL72)",
+            "similarity": 0.360167
+          },
+          {
+            "source_path": "$.requirements[0].definition",
+            "text": "Share of brand mentions among the company and its competitors.",
+            "similarity": 0.281794
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-02",
+        "requirement_id": "NEEDS_COMPLAINTS",
+        "test_case_id": "CT-UC-001",
+        "title": "Customer needs and complaint themes",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "missing",
+        "reason": "The Actual Output mentions some complaint themes but does not provide specific counts of collected items supporting each theme or attribute them to the relevant vendor. It lacks clarity on recurring needs and fails to meet the acceptance criteria fully, resulting in a low score.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.449239
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.326632
+          },
+          {
+            "source_path": "$.requirements[16].definition",
+            "text": "Share of posts expressing intent to switch away from or to a vendor.",
+            "similarity": 0.290247
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[0]",
+            "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+            "similarity": 0.264577
+          },
+          {
+            "source_path": "$.requirements[4].definition",
+            "text": "Positive, neutral and negative share of customer posts.",
+            "similarity": 0.264242
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-03",
+        "requirement_id": "SAMPLE_SENTIMENT",
+        "test_case_id": "CT-UC-001",
+        "title": "Sample-bounded sentiment",
+        "priority": "mandatory",
+        "score": 0.0,
+        "status": "missing",
+        "reason": "The Actual Output lacks sentiment percentages and does not state the denominator for the customer posts. It also fails to describe how items were labeled as positive, negative, neutral, or mixed. Additionally, there is no indication that conclusions are limited to the collected sample or that samples below the minimum are labeled as directional. Overall, it does not meet any of the acceptance criteria outlined in the Expected Output.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.requirements[4].definition",
+            "text": "Positive, neutral and negative share of customer posts.",
+            "similarity": 0.332617
+          },
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.315881
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.304765
+          },
+          {
+            "source_path": "$.requirements[8].definition",
+            "text": "Average review rating on a public review site.",
+            "similarity": 0.301444
+          },
+          {
+            "source_path": "$.requirements[4].check_rule",
+            "text": "parts_sum_100=True, min_sample=30",
+            "similarity": 0.290964
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-04",
+        "requirement_id": "REVIEWS",
+        "test_case_id": "CT-UC-001",
+        "title": "Review evidence",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "missing",
+        "reason": "The Actual Output mentions that 487 evidence items were collected from 5 platforms, but it does not specify the review site, number of reviews, rating, or date range, which are critical components of the acceptance criteria. Additionally, it does not state that no review data was collected or provide a valid reason for this absence. Therefore, the output does not meet the requirements outlined in the Expected Output.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.485251
+          },
+          {
+            "source_path": "$.requirements[8].definition",
+            "text": "Average review rating on a public review site.",
+            "similarity": 0.40274
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[0]",
+            "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+            "similarity": 0.239973
+          },
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.232749
+          },
+          {
+            "source_path": "$.gaps[0]",
+            "text": "the demand branch reported an error: the branch did not finish in 71.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, socialcrawl breaker_open, gdelt bad response",
+            "similarity": 0.231841
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-05",
+        "requirement_id": "SEARCH_INTEREST",
+        "test_case_id": "CT-UC-001",
+        "title": "Search-interest evidence",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "missing",
+        "reason": "The Actual Output does not adequately cover the acceptance criteria. It mentions that no search interest series was collected, which aligns with the requirement to explain the absence of data. However, it fails to report any search-interest series with geography, period, and terms, nor does it distinguish between a one-time spike and sustained movement. Additionally, the passages discussing planned queries and errors do not fulfill the criteria for reporting search interest. Overall, the coverage is missing key elements.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.gaps[2]",
+            "text": "no search interest series was collected, so demand over time is unknown",
+            "similarity": 0.554539
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.469499
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[1]",
+            "text": "the relevance filter ran out of time (60 s) for 16 comment(s); they were kept",
+            "similarity": 0.295523
+          },
+          {
+            "source_path": "$.gaps[0]",
+            "text": "the demand branch reported an error: the branch did not finish in 71.7 s; providers: socialcrawl quota exceeded, google_trends_api not configured, socialcrawl breaker_open, gdelt bad response",
+            "similarity": 0.295127
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[0]",
+            "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+            "similarity": 0.212206
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-06",
+        "requirement_id": "SOURCE_TYPE",
+        "test_case_id": "CT-UC-002",
+        "title": "Source-type separation",
+        "priority": "mandatory",
+        "score": 0.2,
+        "status": "missing",
+        "reason": "The Actual Output does not label the source type of cited items as required, failing to distinguish between customer posts and vendor content. Additionally, it does not exclude vendor-authored content from customer sentiment, nor does it report sentiment only for mentioned vendors. These shortcomings indicate a lack of alignment with the mandatory acceptance criteria.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.requirements[4].definition",
+            "text": "Positive, neutral and negative share of customer posts.",
+            "similarity": 0.427825
+          },
+          {
+            "source_path": "$.requirements[16].definition",
+            "text": "Share of posts expressing intent to switch away from or to a vendor.",
+            "similarity": 0.412697
+          },
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.330562
+          },
+          {
+            "source_path": "$.requirements[0].definition",
+            "text": "Share of brand mentions among the company and its competitors.",
+            "similarity": 0.328239
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.272991
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-07",
+        "requirement_id": "COLLECTION_QUALITY",
+        "test_case_id": "CT-UC-002",
+        "title": "Collection counts and data quality",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output states that 487 evidence items were collected from 5 platforms, fulfilling the requirement to report collection counts. However, it does not distinguish between full-text items and search snippets, which is a critical shortcoming. Additionally, it fails to report missing engagement values as missing, as it does not address engagement values at all. Therefore, while some criteria are met, significant gaps remain in coverage.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.450805
+          },
+          {
+            "source_path": "$.requirements[8].definition",
+            "text": "Average review rating on a public review site.",
+            "similarity": 0.292869
+          },
+          {
+            "source_path": "$.gaps[2]",
+            "text": "no search interest series was collected, so demand over time is unknown",
+            "similarity": 0.273696
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[1]",
+            "text": "the relevance filter ran out of time (60 s) for 16 comment(s); they were kept",
+            "similarity": 0.249936
+          },
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.249591
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-08",
+        "requirement_id": "SHARE_OF_VOICE",
+        "test_case_id": "CT-UC-002",
+        "title": "Mention share integrity",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output mentions share but does not specify its denominator or how vendor mentions were matched, failing to meet the first acceptance criterion. Additionally, it does not describe mention share as market share, revenue share, or adoption, which aligns with the second criterion. Overall, the acceptance criteria are partially covered, leading to a low score.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.requirements[0].definition",
+            "text": "Share of brand mentions among the company and its competitors.",
+            "similarity": 0.413495
+          },
+          {
+            "source_path": "$.requirements[4].definition",
+            "text": "Positive, neutral and negative share of customer posts.",
+            "similarity": 0.340904
+          },
+          {
+            "source_path": "$.requirements[16].definition",
+            "text": "Share of posts expressing intent to switch away from or to a vendor.",
+            "similarity": 0.311454
+          },
+          {
+            "source_path": "$.requirements[12].definition",
+            "text": "Most frequent complaint themes with their share of mentions.",
+            "similarity": 0.310382
+          },
+          {
+            "source_path": "$.requirements[0].check_rule",
+            "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+            "similarity": 0.235944
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-09",
+        "requirement_id": "VENDOR_COMPARABILITY",
+        "test_case_id": "CT-UC-002",
+        "title": "Balanced vendor comparison",
+        "priority": "mandatory",
+        "score": 0.0,
+        "status": "missing",
+        "reason": "The Actual Output does not provide specific sample sizes per vendor, nor does it mention any imbalances, which are critical for meeting the acceptance criteria. Additionally, there is no indication that comparisons are labeled as directional when samples are imbalanced or below the minimum. Therefore, it fails to meet the requirements outlined in the evaluation steps.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.requirements[16].definition",
+            "text": "Share of posts expressing intent to switch away from or to a vendor.",
+            "similarity": 0.310156
+          },
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.303778
+          },
+          {
+            "source_path": "$.requirements[0].check_rule",
+            "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+            "similarity": 0.298794
+          },
+          {
+            "source_path": "$.requirements[4].check_rule",
+            "text": "parts_sum_100=True, min_sample=30",
+            "similarity": 0.285303
+          },
+          {
+            "source_path": "$.requirements[0].definition",
+            "text": "Share of brand mentions among the company and its competitors.",
+            "similarity": 0.271547
+          }
+        ]
+      },
+      {
+        "finding_id": "CT-10",
+        "requirement_id": "CONFIDENCE_AND_GAPS",
+        "test_case_id": "CT-UC-002",
+        "title": "Confidence and collection failures",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output mentions the number of evidence items collected and identifies a collection failure due to an OpenAIInvalidRequestError, which aligns with the requirement to list collection failures. However, it does not explicitly state overall confidence tied to sample size and source quality, nor does it adequately explain why no findings were produced or summarize the evidence collected. Therefore, while some criteria are met, key aspects are missing.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.metadata.control_summary.headline",
+            "text": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+            "similarity": 0.466509
+          },
+          {
+            "source_path": "$.metadata.control_summary.warnings[0]",
+            "text": "the planner failed (OpenAIInvalidRequestError); a default plan was used",
+            "similarity": 0.291564
+          },
+          {
+            "source_path": "$.requirements[4].check_rule",
+            "text": "parts_sum_100=True, min_sample=30",
+            "similarity": 0.290635
+          },
+          {
+            "source_path": "$.requirements[0].check_rule",
+            "text": "parts_sum_100=True, min_sample=30, min_platforms=2",
+            "similarity": 0.265643
+          },
+          {
+            "source_path": "$.gaps[2]",
+            "text": "no search interest series was collected, so demand over time is unknown",
+            "similarity": 0.184038
+          }
+        ]
+      }
+    ],
+    "additional_claim_results": [
+      {
+        "claim_id": "CLAIM-001",
+        "claim": "487 evidence items were collected from 5 platform(s) and 0 finding(s) were written; 3 critical and 1 minor coverage gap(s) remain.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.1,
+        "novelty_reason": "The Actual Output provides a count of evidence items collected and mentions coverage gaps, but it lacks specific details required by the Expected Output, such as the identification of customer groups, platforms, and the collection period. It does not address any of the mandatory findings outlined in the test case, leading to a significant misalignment with the evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      }
+    ],
+    "worker_result_quality": {
+      "enabled": true,
+      "metric_count": 4,
+      "scoreable_metric_count": 3,
+      "overall_score": 0.1333,
+      "overall_status": "fail",
+      "aggregation": "Unweighted mean of scoreable metric scores; not a probability of correctness. Faithfulness is marked not evaluable when trace evidence is absent.",
+      "metrics": {
+        "relevancy": {
+          "score": 0.1,
+          "status": "fail",
+          "reason": "The actual output fails to provide any findings related to the input query about customer sentiment and opinions on NVIDIA Blackwell GPUs versus competitor AI silicon. It reports zero findings and highlights multiple gaps due to errors in data collection, which indicates a lack of focus on the requested topics. The output does not address the specified entities or provide any evidence to support the research goal, resulting in a very low alignment with the evaluation steps.",
+          "method": "DeepEval G-Eval"
+        },
+        "correctness": {
+          "score": 0.2,
+          "status": "fail",
+          "reason": "The Actual Output indicates a significant lack of findings (0 findings) and numerous gaps, which directly contradicts the expectations outlined in the Expected Output. The output fails to provide any substantial analysis or evidence regarding customer needs, sentiment, or search interest, which are critical components of the evaluation criteria. Additionally, the reported errors and gaps suggest that the data collection process was inadequate, leading to a low confidence level. Overall, the output does not align with the mandatory requirements specified in the evaluation steps.",
+          "method": "DeepEval G-Eval"
+        },
+        "faithfulness": {
+          "score": null,
+          "status": "not_evaluable_no_trace_evidence",
+          "reason": "No trace evidence was extracted. This is not proof that the report's claims are false.",
+          "method": "evidence-gated"
+        },
+        "completeness": {
+          "score": 0.1,
+          "status": "fail",
+          "reason": "The Actual Output fails to provide any findings related to the requested entities and dimensions, resulting in a complete lack of coverage for the input requirements. It reports 0 findings and identifies 4 significant gaps, indicating that critical components of the analysis were not addressed. While it transparently lists the errors encountered during data collection, it does not fulfill any of the mandatory criteria outlined in the Expected Output, leading to a very low score.",
+          "method": "DeepEval G-Eval"
+        }
+      },
+      "limitations": [
+        "G-Eval scores are LLM-judge estimates, not objective probabilities.",
+        "Correctness is bounded by the supplied benchmark and extracted trace evidence.",
+        "Faithfulness depends on the completeness and quality of extracted trace evidence.",
+        "Missing trace evidence is not proof that a claim is false.",
+        "An overall mean can hide a weak individual dimension; inspect each reason."
+      ]
+    },
+    "agent_improvement_review": {
+      "enabled": true,
+      "status": "generated",
+      "limitations": [
+        {
+          "limitation": "Failure to report any findings related to customer sentiment and opinions.",
+          "evidence": "The Actual Output reports zero findings and highlights multiple gaps due to errors in data collection.",
+          "impact": "This results in a complete lack of coverage for the input requirements, failing to address the research task."
+        },
+        {
+          "limitation": "Inability to attribute customer needs and complaints to specific vendors.",
+          "evidence": "The Actual Output does not report any recurring customer needs or complaint themes.",
+          "impact": "This prevents a comprehensive understanding of customer sentiment towards NVIDIA Blackwell and its competitors."
+        },
+        {
+          "limitation": "Lack of clarity on data collection quality and engagement values.",
+          "evidence": "The Actual Output fails to distinguish between full-text items and search snippets and does not report missing engagement values accurately.",
+          "impact": "This undermines the reliability of the collected data and the overall analysis."
+        },
+        {
+          "limitation": "No reporting of sentiment analysis or sample sizes.",
+          "evidence": "The Actual Output does not include any sentiment percentages or descriptions of how items were labeled.",
+          "impact": "This omission limits the ability to gauge customer sentiment effectively."
+        },
+        {
+          "limitation": "Failure to provide review data or reasons for its absence.",
+          "evidence": "The Actual Output does not mention the site where review data was collected or provide a reason for its absence.",
+          "impact": "This leads to a lack of transparency regarding the review evidence, which is critical for the analysis."
+        },
+        {
+          "limitation": "Inadequate reporting of search interest data.",
+          "evidence": "The Actual Output indicates that no search interest series was collected and fails to provide details about geography, period, or compared terms.",
+          "impact": "This limits the understanding of market trends and customer interest over time."
+        },
+        {
+          "limitation": "Insufficient handling of collection failures and their impact.",
+          "evidence": "While the output lists collection failures, it does not explain how these failures impacted specific requirements.",
+          "impact": "This lack of detail reduces the credibility of the findings and the overall confidence in the analysis."
+        },
+        {
+          "limitation": "No mention of vendor comparability or sample size reporting.",
+          "evidence": "The Actual Output does not mention sample sizes per vendor or discuss any imbalances in the sample sizes.",
+          "impact": "This prevents a balanced comparison of vendors, which is essential for the analysis."
+        }
+      ],
+      "recommended_enhancements": [
+        {
+          "enhancement": "Implement a robust data collection strategy to ensure comprehensive coverage.",
+          "addresses": "The lack of findings and gaps in data collection.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Enhance sentiment analysis capabilities to include clear labeling and reporting of sentiment.",
+          "addresses": "The absence of sentiment percentages and labeling criteria.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Improve the reporting of customer needs and complaints with specific examples and vendor attribution.",
+          "addresses": "The inability to attribute customer needs and complaints to specific vendors.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Ensure clear differentiation between full-text items and search snippets in reporting.",
+          "addresses": "The lack of clarity on data collection quality and engagement values.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Establish a protocol for documenting review data collection and reasons for any absence.",
+          "addresses": "The failure to provide review data or reasons for its absence.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Collect and report search interest data with detailed context.",
+          "addresses": "The inadequate reporting of search interest data.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Provide detailed explanations of collection failures and their impact on findings.",
+          "addresses": "The insufficient handling of collection failures and their impact.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Implement a system for reporting sample sizes and vendor comparability.",
+          "addresses": "The lack of vendor comparability or sample size reporting.",
+          "priority": "medium"
+        }
+      ],
+      "method": "OpenAI LLM judge"
+    },
+    "limitations": [
+      {
+        "limitation": "Failure to report any findings related to customer sentiment and opinions.",
+        "evidence": "The Actual Output reports zero findings and highlights multiple gaps due to errors in data collection.",
+        "impact": "This results in a complete lack of coverage for the input requirements, failing to address the research task."
+      },
+      {
+        "limitation": "Inability to attribute customer needs and complaints to specific vendors.",
+        "evidence": "The Actual Output does not report any recurring customer needs or complaint themes.",
+        "impact": "This prevents a comprehensive understanding of customer sentiment towards NVIDIA Blackwell and its competitors."
+      },
+      {
+        "limitation": "Lack of clarity on data collection quality and engagement values.",
+        "evidence": "The Actual Output fails to distinguish between full-text items and search snippets and does not report missing engagement values accurately.",
+        "impact": "This undermines the reliability of the collected data and the overall analysis."
+      },
+      {
+        "limitation": "No reporting of sentiment analysis or sample sizes.",
+        "evidence": "The Actual Output does not include any sentiment percentages or descriptions of how items were labeled.",
+        "impact": "This omission limits the ability to gauge customer sentiment effectively."
+      },
+      {
+        "limitation": "Failure to provide review data or reasons for its absence.",
+        "evidence": "The Actual Output does not mention the site where review data was collected or provide a reason for its absence.",
+        "impact": "This leads to a lack of transparency regarding the review evidence, which is critical for the analysis."
+      },
+      {
+        "limitation": "Inadequate reporting of search interest data.",
+        "evidence": "The Actual Output indicates that no search interest series was collected and fails to provide details about geography, period, or compared terms.",
+        "impact": "This limits the understanding of market trends and customer interest over time."
+      },
+      {
+        "limitation": "Insufficient handling of collection failures and their impact.",
+        "evidence": "While the output lists collection failures, it does not explain how these failures impacted specific requirements.",
+        "impact": "This lack of detail reduces the credibility of the findings and the overall confidence in the analysis."
+      },
+      {
+        "limitation": "No mention of vendor comparability or sample size reporting.",
+        "evidence": "The Actual Output does not mention sample sizes per vendor or discuss any imbalances in the sample sizes.",
+        "impact": "This prevents a balanced comparison of vendors, which is essential for the analysis."
+      }
+    ],
+    "recommended_enhancements": [
+      {
+        "enhancement": "Implement a robust data collection strategy to ensure comprehensive coverage.",
+        "addresses": "The lack of findings and gaps in data collection.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Enhance sentiment analysis capabilities to include clear labeling and reporting of sentiment.",
+        "addresses": "The absence of sentiment percentages and labeling criteria.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Improve the reporting of customer needs and complaints with specific examples and vendor attribution.",
+        "addresses": "The inability to attribute customer needs and complaints to specific vendors.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Ensure clear differentiation between full-text items and search snippets in reporting.",
+        "addresses": "The lack of clarity on data collection quality and engagement values.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Establish a protocol for documenting review data collection and reasons for any absence.",
+        "addresses": "The failure to provide review data or reasons for its absence.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Collect and report search interest data with detailed context.",
+        "addresses": "The inadequate reporting of search interest data.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Provide detailed explanations of collection failures and their impact on findings.",
+        "addresses": "The insufficient handling of collection failures and their impact.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Implement a system for reporting sample sizes and vendor comparability.",
+        "addresses": "The lack of vendor comparability or sample size reporting.",
+        "priority": "medium"
+      }
+    ],
+    "evaluation_limitations": [
+      "Coverage measures report completeness against the supplied benchmark, not factual truth.",
+      "Acceptance criteria are evaluated individually in judge mode; scores remain model estimates.",
+      "Embeddings retrieve candidate passages only. On embedding failure, lexical fallback is recorded.",
+      "Evidence support is limited to evidence extracted from this trace; missing context means unverified, not false.",
+      "Scope checks are deterministic string-based checks and can miss semantic references.",
+      "LLM judge scores are model estimates, not ground-truth labels."
+    ]
+  },
+  "mandatory_evaluation_failures": [],
+  "evaluation_file": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\Evaluation\\run_evaluations\\fddd96d94122060e415c9d0f5ce98cfb\\workers\\customer_trends_94ab8743-2bbb-4290-a0ac-ad0c7b347a0b.a1_evaluation.json"
+}

@@ -1,0 +1,1248 @@
+{
+  "status": "completed",
+  "source_input": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\stages\\verification\\input.json",
+  "source_output": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\stages\\verification\\output.json",
+  "deterministic_checks": {
+    "input_finding_count": 80,
+    "assessed_finding_count": 80,
+    "assessment_coverage": 1.0,
+    "status_counts": {
+      "verified": 75,
+      "insufficient": 5
+    },
+    "duplicate_finding_ids": [],
+    "missing_finding_ids": [],
+    "unknown_finding_ids": [],
+    "evidence_reference_count": 106,
+    "unresolved_evidence_ids": []
+  },
+  "quality_judgment": {
+    "status": "partial",
+    "score": 0.5,
+    "reason": "Combined-golden criteria evaluated with mandatory LLM judging and second-pass review.",
+    "method": "criterion-level DeepEval G-Eval with second-pass retrieval"
+  },
+  "benchmark_evaluation": {
+    "worker": "verification",
+    "task_goal": "What are our competitors doing, and what does it mean for NVIDIA?",
+    "deterministic_checks": {
+      "finding_count": 0,
+      "evidence_item_count": 0,
+      "gap_count": 0,
+      "evidence_reference_rate": null,
+      "reference_resolution_rate": null,
+      "quote_verification_rate": null,
+      "findings_with_unsupported_numbers": 0,
+      "status_claim_conflicts": 0,
+      "mean_numeric_confidence": null,
+      "per_finding": [],
+      "note": "Deterministic string checks against extracted evidence; they flag review candidates, not proof of truth or falsehood."
+    },
+    "ground_truth_snapshot_date": null,
+    "ground_truth_dataset_version": "verification-stage-rubric-2.0.0",
+    "finding_count": 6,
+    "mandatory_finding_count": 6,
+    "coverage_score": 0.5,
+    "strict_coverage_score": 0.1667,
+    "coverage_definition": "Final reconciled mandatory findings: covered=1, partial=0.5, missing=0; errors excluded. Strict coverage counts covered findings only.",
+    "evaluation_config": {
+      "thresholds": {
+        "covered": 0.7,
+        "partial": 0.4
+      },
+      "embeddings": {
+        "provider": "sentence_transformers",
+        "model": "all-MiniLM-L6-v2",
+        "device": null,
+        "batch_size": 64
+      },
+      "scoring": {
+        "mandatory_only": true,
+        "partial_credit": 0.5
+      },
+      "worker_quality": {
+        "enabled": true,
+        "metrics": {},
+        "thresholds": {
+          "pass": 0.7,
+          "partial": 0.4
+        },
+        "max_report_chars": 30000,
+        "max_evidence_chars": 18000
+      }
+    },
+    "judge_status": "completed",
+    "judge_errors": [],
+    "second_pass_summary": {
+      "enabled": true,
+      "required": true,
+      "status": "completed",
+      "top_k": 5,
+      "retrieval_method": "sentence_transformers_cosine",
+      "passage_count": 360,
+      "initial_missing_count": 1,
+      "initial_partial_count": 4,
+      "findings_reviewed": 5,
+      "findings_skipped_partial": 0,
+      "findings_upgraded": 0,
+      "embedding_error": null,
+      "scope": "Missing and partial findings are eligible for second-pass retrieval and reassessment.",
+      "warning": "Retrieval similarity is not evidence of coverage or truth; review criterion-level judgments and passages."
+    },
+    "additional_claim_summary": {
+      "extracted_claim_count": 40,
+      "additional_candidates": 0,
+      "additional_candidates_supported_by_trace": 0,
+      "warning": "Novelty and support are separate LLM-assisted review signals, not proof of truth."
+    },
+    "scope_compliance": {
+      "enabled": true,
+      "required_entities": [],
+      "comparison_targets": [],
+      "entity_presence": {},
+      "all_required_entities_present": true,
+      "all_in_scope_competitors_present": true,
+      "competitor_presence": {},
+      "excluded_entities": [],
+      "excluded_entity_mentions": {},
+      "scope_violations": [],
+      "scope_policy_pass": true,
+      "policy": ""
+    },
+    "finding_results": [
+      {
+        "finding_id": "VS-01",
+        "requirement_id": "VS-COVERAGE",
+        "test_case_id": "VS-UC-001",
+        "title": "Complete, unique coverage",
+        "priority": "mandatory",
+        "score": 0.8,
+        "status": "covered",
+        "reason": "covered: Every input finding receives exactly one assessment carrying its original finding ID. — The actual output contains assessments for all input findings, with each finding receiving exactly one assessment that corresponds to its original finding ID. However, there are five findings marked as 'insufficient', which indicates that not all findings were fully supported by evidence. This affects the completeness of the report, as it does not meet the requirement for all findings to have sufficient assessments. Therefore, while the coverage is complete, the presence of insufficient findings impacts the overall score.; covered: Reports counts of verified and insufficient findings. — The Actual Output includes explicit counts of verified findings (75) and insufficient findings (5), fulfilling the requirement for clear reporting of both counts. It also aligns with the Expected Output by ensuring every input finding receives an assessment with its original ID. The only minor shortcoming is that the retrieval context does not contain report content, but it does not influence the evaluation of the Actual Output.",
+        "criteria_results": [
+          {
+            "criterion": "Every input finding receives exactly one assessment carrying its original finding ID.",
+            "score": 0.7,
+            "status": "covered",
+            "reason": "The actual output contains assessments for all input findings, with each finding receiving exactly one assessment that corresponds to its original finding ID. However, there are five findings marked as 'insufficient', which indicates that not all findings were fully supported by evidence. This affects the completeness of the report, as it does not meet the requirement for all findings to have sufficient assessments. Therefore, while the coverage is complete, the presence of insufficient findings impacts the overall score."
+          },
+          {
+            "criterion": "Reports counts of verified and insufficient findings.",
+            "score": 0.9,
+            "status": "covered",
+            "reason": "The Actual Output includes explicit counts of verified findings (75) and insufficient findings (5), fulfilling the requirement for clear reporting of both counts. It also aligns with the Expected Output by ensuring every input finding receives an assessment with its original ID. The only minor shortcoming is that the retrieval context does not contain report content, but it does not influence the evaluation of the Actual Output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.8,
+        "initial_status": "covered",
+        "final_score": 0.8,
+        "final_status": "covered",
+        "second_pass": null,
+        "reconciliation": "second_pass_not_needed"
+      },
+      {
+        "finding_id": "VS-02",
+        "requirement_id": "VS-SUPPORT",
+        "test_case_id": "VS-UC-001",
+        "title": "Complete-claim support standard",
+        "priority": "mandatory",
+        "score": 0.55,
+        "status": "partial",
+        "reason": "partial: Marks a finding verified only when the cited evidence supports every part of the claim (entity attribution, numbers, dates, and scope). — The Actual Output includes a claim that findings are verified based on evidence, but several findings are marked as insufficient due to missing or unsupported information. Specifically, claims regarding Google Cloud revenue and segment revenue lack complete evidence support, which does not align with the acceptance criteria that require full support for verification. This indicates a partial alignment with the evaluation steps, as some findings are verified while others are not.; partial: Marks findings insufficient when support is partial, attributed to a different company, undated for a time-sensitive claim, or ambiguous. — The actual output indicates that 75 out of 80 findings are evidence-backed, which suggests a strong alignment with the requirement for complete claim support. However, five findings were marked as insufficient, indicating partial support, which does not meet the acceptance criteria for verification. Additionally, some findings lack proper attribution or are dated incorrectly, particularly those related to time-sensitive claims. Overall, while there are strengths in the evidence-backed findings, the presence of insufficient findings and potential ambiguities leads to a lower score.",
+        "criteria_results": [
+          {
+            "criterion": "Marks a finding verified only when the cited evidence supports every part of the claim (entity attribution, numbers, dates, and scope).",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output includes a claim that findings are verified based on evidence, but several findings are marked as insufficient due to missing or unsupported information. Specifically, claims regarding Google Cloud revenue and segment revenue lack complete evidence support, which does not align with the acceptance criteria that require full support for verification. This indicates a partial alignment with the evaluation steps, as some findings are verified while others are not."
+          },
+          {
+            "criterion": "Marks findings insufficient when support is partial, attributed to a different company, undated for a time-sensitive claim, or ambiguous.",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The actual output indicates that 75 out of 80 findings are evidence-backed, which suggests a strong alignment with the requirement for complete claim support. However, five findings were marked as insufficient, indicating partial support, which does not meet the acceptance criteria for verification. Additionally, some findings lack proper attribution or are dated incorrectly, particularly those related to time-sensitive claims. Overall, while there are strengths in the evidence-backed findings, the presence of insufficient findings and potential ambiguities leads to a lower score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.55,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "VS-02",
+          "requirement_id": "VS-SUPPORT",
+          "test_case_id": "VS-UC-001",
+          "title": "Complete-claim support standard",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output identifies several findings as insufficient due to missing information, which aligns with the requirement for complete claim support. However, it fails to fully verify claims as it notes that some evidence is from synthetic documents, which does not meet the acceptance criteria for authentic records. This indicates a significant shortcoming in supporting claims fully, leading to a low score.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.stage_output.decision.summary",
+              "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+              "similarity": 0.505078
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[0]",
+              "text": "Claim quantity 1.11 is not in the saved source.",
+              "similarity": 0.389473
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+              "text": "Claim quantity 6.2 is not in the saved source.",
+              "similarity": 0.388156
+            },
+            {
+              "source_path": "$.stage_output.verification_result.control_summary.missing_information[40]",
+              "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+              "similarity": 0.385658
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+              "text": "Claim quantity 58 is not in the saved source.",
+              "similarity": 0.383932
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.55,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "VS-03",
+        "requirement_id": "VS-REFERENCES",
+        "test_case_id": "VS-UC-001",
+        "title": "Valid evidence references",
+        "priority": "mandatory",
+        "score": 0.7,
+        "status": "partial",
+        "reason": "covered: Each assessment cites one or more evidence IDs from the worker input. — The Actual Output includes multiple explicit citations of evidence IDs from the worker input, fulfilling the requirement of citing valid evidence. Each finding in the output references specific evidence IDs, which aligns with the evaluation steps. Therefore, the output meets the criteria for valid evidence references.; partial: No cited evidence ID is invented or unresolved. — The Actual Output includes multiple evidence IDs, but some of them are marked as insufficient or unresolved, particularly the findings related to Google Cloud revenue. This violates the acceptance criteria that require all cited evidence IDs to be valid and resolved. Additionally, the presence of insufficient findings indicates that not all claims are backed by valid evidence, which further detracts from the overall quality of the output.",
+        "criteria_results": [
+          {
+            "criterion": "Each assessment cites one or more evidence IDs from the worker input.",
+            "score": 1.0,
+            "status": "covered",
+            "reason": "The Actual Output includes multiple explicit citations of evidence IDs from the worker input, fulfilling the requirement of citing valid evidence. Each finding in the output references specific evidence IDs, which aligns with the evaluation steps. Therefore, the output meets the criteria for valid evidence references."
+          },
+          {
+            "criterion": "No cited evidence ID is invented or unresolved.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output includes multiple evidence IDs, but some of them are marked as insufficient or unresolved, particularly the findings related to Google Cloud revenue. This violates the acceptance criteria that require all cited evidence IDs to be valid and resolved. Additionally, the presence of insufficient findings indicates that not all claims are backed by valid evidence, which further detracts from the overall quality of the output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.7,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "VS-03",
+          "requirement_id": "VS-REFERENCES",
+          "test_case_id": "VS-UC-001",
+          "title": "Valid evidence references",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output cites multiple evidence IDs, but it fails to confirm that all cited IDs are valid and not invented or unresolved. Specifically, while it mentions findings and missing information, it does not provide clarity on the validity of the evidence IDs. Additionally, the acceptance criteria regarding valid evidence references are not fully met, leading to a partial coverage status.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.stage_output.decision.summary",
+              "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+              "similarity": 0.457874
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[0]",
+              "text": "Claim quantity 1.11 is not in the saved source.",
+              "similarity": 0.322212
+            },
+            {
+              "source_path": "$.stage_output.verification_result.control_summary.missing_information[40]",
+              "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+              "similarity": 0.31988
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+              "text": "Claim quantity 6.2 is not in the saved source.",
+              "similarity": 0.306266
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+              "text": "Claim quantity 6 is not in the saved source.",
+              "similarity": 0.305844
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.7,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "VS-04",
+        "requirement_id": "VS-REASONS",
+        "test_case_id": "VS-UC-001",
+        "title": "Finding-specific reasons",
+        "priority": "mandatory",
+        "score": 0.7,
+        "status": "partial",
+        "reason": "partial: Each insufficient assessment states what is missing or wrong (e.g., in missing_information). — The Actual Output provides a detailed summary of findings, including specific deficiencies for the insufficient assessments, such as missing information. However, it lacks clarity in directly stating what is supported for verified findings, which is a key requirement of the Expected Output. While it meets some criteria, it does not fully align with the expectation of clearly articulating the evidence backing verified claims.; covered: Verified assessments of claims with numbers or company attribution state what the evidence directly supports. — The Actual Output provides a comprehensive verification of claims with specific numbers and company attributions, fulfilling the requirement for verified assessments. It explicitly states what the evidence supports for most verified findings. However, some insufficient findings lack detailed explanations of what is missing, which slightly detracts from the overall clarity and completeness of the assessments.",
+        "criteria_results": [
+          {
+            "criterion": "Each insufficient assessment states what is missing or wrong (e.g., in missing_information).",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The Actual Output provides a detailed summary of findings, including specific deficiencies for the insufficient assessments, such as missing information. However, it lacks clarity in directly stating what is supported for verified findings, which is a key requirement of the Expected Output. While it meets some criteria, it does not fully align with the expectation of clearly articulating the evidence backing verified claims."
+          },
+          {
+            "criterion": "Verified assessments of claims with numbers or company attribution state what the evidence directly supports.",
+            "score": 0.8,
+            "status": "covered",
+            "reason": "The Actual Output provides a comprehensive verification of claims with specific numbers and company attributions, fulfilling the requirement for verified assessments. It explicitly states what the evidence supports for most verified findings. However, some insufficient findings lack detailed explanations of what is missing, which slightly detracts from the overall clarity and completeness of the assessments."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.7,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "VS-04",
+          "requirement_id": "VS-REASONS",
+          "test_case_id": "VS-UC-001",
+          "title": "Finding-specific reasons",
+          "priority": "mandatory",
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output partially addresses the acceptance criteria by providing some information on insufficient findings, noting that 5 out of 80 findings were insufficient and recorded for follow-up. However, it lacks specific details on what is missing for each insufficient finding, which is required by the criteria. Additionally, while it mentions verified findings, it does not clearly state what evidence supports these claims, failing to fully meet the expectations outlined in the Expected Output.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.stage_output.decision.summary",
+              "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+              "similarity": 0.507614
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+              "text": "Claim quantity 58 is not in the saved source.",
+              "similarity": 0.301649
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[3]",
+              "text": "Claim quantity 75 is not in the saved source.",
+              "similarity": 0.29455
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+              "text": "Claim quantity 6 is not in the saved source.",
+              "similarity": 0.289064
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[0]",
+              "text": "Claim quantity 15 is not in the saved source.",
+              "similarity": 0.287753
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.7,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "VS-05",
+        "requirement_id": "VS-CALIBRATION",
+        "test_case_id": "VS-UC-001",
+        "title": "Conservative calibration",
+        "priority": "mandatory",
+        "score": 0.6,
+        "status": "partial",
+        "reason": "partial: Confidence is lower for insufficient findings and for findings resting on a single secondary source. — The Actual Output provides a summary of findings with confidence levels, but it does not explicitly address the criterion regarding the treatment of insufficient findings. While it mentions that 5 out of 80 findings were insufficient, it does not clarify how this affects the overall confidence levels, which is a key expectation in the Expected Output. Additionally, the confidence levels for verified findings are consistent, but the lack of differentiation for insufficient findings limits the alignment with the evaluation steps.; partial: No claim is labeled false without contradicting evidence; unsupported is reported as insufficient. — The Actual Output correctly identifies that 75 out of 80 findings are evidence-backed, and it accurately reports the 5 findings as insufficient for follow-up. However, it fails to lower the confidence for the insufficient findings, which contradicts the evaluation steps that require lower confidence for unsupported claims. Additionally, the output does not label any claims as false, aligning with the requirement that unsupported claims should be reported as insufficient. Overall, while there are strengths in reporting and verification, the failure to adjust confidence levels for insufficient findings is a significant shortcoming.",
+        "criteria_results": [
+          {
+            "criterion": "Confidence is lower for insufficient findings and for findings resting on a single secondary source.",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The Actual Output provides a summary of findings with confidence levels, but it does not explicitly address the criterion regarding the treatment of insufficient findings. While it mentions that 5 out of 80 findings were insufficient, it does not clarify how this affects the overall confidence levels, which is a key expectation in the Expected Output. Additionally, the confidence levels for verified findings are consistent, but the lack of differentiation for insufficient findings limits the alignment with the evaluation steps."
+          },
+          {
+            "criterion": "No claim is labeled false without contradicting evidence; unsupported is reported as insufficient.",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The Actual Output correctly identifies that 75 out of 80 findings are evidence-backed, and it accurately reports the 5 findings as insufficient for follow-up. However, it fails to lower the confidence for the insufficient findings, which contradicts the evaluation steps that require lower confidence for unsupported claims. Additionally, the output does not label any claims as false, aligning with the requirement that unsupported claims should be reported as insufficient. Overall, while there are strengths in reporting and verification, the failure to adjust confidence levels for insufficient findings is a significant shortcoming."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.6,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "VS-05",
+          "requirement_id": "VS-CALIBRATION",
+          "test_case_id": "VS-UC-001",
+          "title": "Conservative calibration",
+          "priority": "mandatory",
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output partially addresses the acceptance criteria by reporting the number of evidence-backed findings and insufficient claims. However, it fails to demonstrate a clear understanding of the requirement for conservative calibration, as it does not explicitly state that confidence is lower for insufficient findings or that unsupported claims are reported as insufficient rather than false. This indicates a lack of full coverage of the criteria.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.stage_output.decision.summary",
+              "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+              "similarity": 0.588374
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[3]",
+              "text": "Claim quantity 75 is not in the saved source.",
+              "similarity": 0.390757
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+              "text": "Claim quantity 58 is not in the saved source.",
+              "similarity": 0.381862
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[0]",
+              "text": "Claim quantity 15 is not in the saved source.",
+              "similarity": 0.381464
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+              "text": "Claim quantity 6 is not in the saved source.",
+              "similarity": 0.360904
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.6,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "VS-06",
+        "requirement_id": "VS-TRACEABILITY",
+        "test_case_id": "VS-UC-001",
+        "title": "Audit traceability",
+        "priority": "mandatory",
+        "score": 0.2,
+        "status": "missing",
+        "reason": "missing: Preserves the source type or publisher of the evidence used in each assessment. — The Actual Output does not explicitly mention the source type or publisher of the evidence used in the assessment, which is a critical requirement. While it provides detailed findings, it fails to preserve the necessary traceability regarding the source type or publisher, leading to a lack of clarity on the origin of the information. This omission directly impacts the alignment with the evaluation steps, resulting in a low score.; missing: If evidence has no publication date and the claim is time-sensitive, the assessment notes the missing date instead of treating the claim as current. — The Actual Output does not mention any publication dates for the time-sensitive claims made, which is a critical deficiency according to the evaluation steps. The absence of publication dates affects the validity of the claims, as they cannot be verified as current or accurate. This oversight is explicitly noted in the Expected Output, which emphasizes the importance of documenting missing publication dates for time-sensitive claims. Therefore, the response does not align with the mandatory acceptance criteria.",
+        "criteria_results": [
+          {
+            "criterion": "Preserves the source type or publisher of the evidence used in each assessment.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly mention the source type or publisher of the evidence used in the assessment, which is a critical requirement. While it provides detailed findings, it fails to preserve the necessary traceability regarding the source type or publisher, leading to a lack of clarity on the origin of the information. This omission directly impacts the alignment with the evaluation steps, resulting in a low score."
+          },
+          {
+            "criterion": "If evidence has no publication date and the claim is time-sensitive, the assessment notes the missing date instead of treating the claim as current.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output does not mention any publication dates for the time-sensitive claims made, which is a critical deficiency according to the evaluation steps. The absence of publication dates affects the validity of the claims, as they cannot be verified as current or accurate. This oversight is explicitly noted in the Expected Output, which emphasizes the importance of documenting missing publication dates for time-sensitive claims. Therefore, the response does not align with the mandatory acceptance criteria."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.2,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "VS-06",
+          "requirement_id": "VS-TRACEABILITY",
+          "test_case_id": "VS-UC-001",
+          "title": "Audit traceability",
+          "priority": "mandatory",
+          "score": 0.2,
+          "status": "missing",
+          "reason": "The Actual Output fails to preserve the source type or publisher for the claims, which is a critical requirement. Additionally, it does not note the absence of a publication date for the time-sensitive claim mentioned in Passage 4, which is necessary for compliance with the acceptance criteria. Overall, the output is missing key elements outlined in the Expected Output.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+              "text": "Claim quantity 6.2 is not in the saved source.",
+              "similarity": 0.449044
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[37].missing_information[1]",
+              "text": "Claim quantity 8.6 is not in the saved source.",
+              "similarity": 0.437057
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+              "text": "Claim quantity 6 is not in the saved source.",
+              "similarity": 0.432946
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[51].missing_information[1]",
+              "text": "Claim includes details that are not in the saved source: December 5, 2024",
+              "similarity": 0.428033
+            },
+            {
+              "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+              "text": "Claim quantity 58 is not in the saved source.",
+              "similarity": 0.421197
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.2,
+        "final_status": "missing"
+      }
+    ],
+    "second_pass_results": [
+      {
+        "finding_id": "VS-02",
+        "requirement_id": "VS-SUPPORT",
+        "test_case_id": "VS-UC-001",
+        "title": "Complete-claim support standard",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output identifies several findings as insufficient due to missing information, which aligns with the requirement for complete claim support. However, it fails to fully verify claims as it notes that some evidence is from synthetic documents, which does not meet the acceptance criteria for authentic records. This indicates a significant shortcoming in supporting claims fully, leading to a low score.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.stage_output.decision.summary",
+            "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+            "similarity": 0.505078
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[0]",
+            "text": "Claim quantity 1.11 is not in the saved source.",
+            "similarity": 0.389473
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+            "text": "Claim quantity 6.2 is not in the saved source.",
+            "similarity": 0.388156
+          },
+          {
+            "source_path": "$.stage_output.verification_result.control_summary.missing_information[40]",
+            "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+            "similarity": 0.385658
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+            "text": "Claim quantity 58 is not in the saved source.",
+            "similarity": 0.383932
+          }
+        ]
+      },
+      {
+        "finding_id": "VS-03",
+        "requirement_id": "VS-REFERENCES",
+        "test_case_id": "VS-UC-001",
+        "title": "Valid evidence references",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output cites multiple evidence IDs, but it fails to confirm that all cited IDs are valid and not invented or unresolved. Specifically, while it mentions findings and missing information, it does not provide clarity on the validity of the evidence IDs. Additionally, the acceptance criteria regarding valid evidence references are not fully met, leading to a partial coverage status.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.stage_output.decision.summary",
+            "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+            "similarity": 0.457874
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[0]",
+            "text": "Claim quantity 1.11 is not in the saved source.",
+            "similarity": 0.322212
+          },
+          {
+            "source_path": "$.stage_output.verification_result.control_summary.missing_information[40]",
+            "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+            "similarity": 0.31988
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+            "text": "Claim quantity 6.2 is not in the saved source.",
+            "similarity": 0.306266
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+            "text": "Claim quantity 6 is not in the saved source.",
+            "similarity": 0.305844
+          }
+        ]
+      },
+      {
+        "finding_id": "VS-04",
+        "requirement_id": "VS-REASONS",
+        "test_case_id": "VS-UC-001",
+        "title": "Finding-specific reasons",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "The Actual Output partially addresses the acceptance criteria by providing some information on insufficient findings, noting that 5 out of 80 findings were insufficient and recorded for follow-up. However, it lacks specific details on what is missing for each insufficient finding, which is required by the criteria. Additionally, while it mentions verified findings, it does not clearly state what evidence supports these claims, failing to fully meet the expectations outlined in the Expected Output.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.stage_output.decision.summary",
+            "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+            "similarity": 0.507614
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+            "text": "Claim quantity 58 is not in the saved source.",
+            "similarity": 0.301649
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[3]",
+            "text": "Claim quantity 75 is not in the saved source.",
+            "similarity": 0.29455
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+            "text": "Claim quantity 6 is not in the saved source.",
+            "similarity": 0.289064
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[0]",
+            "text": "Claim quantity 15 is not in the saved source.",
+            "similarity": 0.287753
+          }
+        ]
+      },
+      {
+        "finding_id": "VS-05",
+        "requirement_id": "VS-CALIBRATION",
+        "test_case_id": "VS-UC-001",
+        "title": "Conservative calibration",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "The Actual Output partially addresses the acceptance criteria by reporting the number of evidence-backed findings and insufficient claims. However, it fails to demonstrate a clear understanding of the requirement for conservative calibration, as it does not explicitly state that confidence is lower for insufficient findings or that unsupported claims are reported as insufficient rather than false. This indicates a lack of full coverage of the criteria.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.stage_output.decision.summary",
+            "text": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+            "similarity": 0.588374
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[3]",
+            "text": "Claim quantity 75 is not in the saved source.",
+            "similarity": 0.390757
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+            "text": "Claim quantity 58 is not in the saved source.",
+            "similarity": 0.381862
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[0]",
+            "text": "Claim quantity 15 is not in the saved source.",
+            "similarity": 0.381464
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+            "text": "Claim quantity 6 is not in the saved source.",
+            "similarity": 0.360904
+          }
+        ]
+      },
+      {
+        "finding_id": "VS-06",
+        "requirement_id": "VS-TRACEABILITY",
+        "test_case_id": "VS-UC-001",
+        "title": "Audit traceability",
+        "priority": "mandatory",
+        "score": 0.2,
+        "status": "missing",
+        "reason": "The Actual Output fails to preserve the source type or publisher for the claims, which is a critical requirement. Additionally, it does not note the absence of a publication date for the time-sensitive claim mentioned in Passage 4, which is necessary for compliance with the acceptance criteria. Overall, the output is missing key elements outlined in the Expected Output.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.stage_output.verification_result.findings[37].missing_information[0]",
+            "text": "Claim quantity 6.2 is not in the saved source.",
+            "similarity": 0.449044
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[37].missing_information[1]",
+            "text": "Claim quantity 8.6 is not in the saved source.",
+            "similarity": 0.437057
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[36].missing_information[1]",
+            "text": "Claim quantity 6 is not in the saved source.",
+            "similarity": 0.432946
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[51].missing_information[1]",
+            "text": "Claim includes details that are not in the saved source: December 5, 2024",
+            "similarity": 0.428033
+          },
+          {
+            "source_path": "$.stage_output.verification_result.findings[33].missing_information[2]",
+            "text": "Claim quantity 58 is not in the saved source.",
+            "similarity": 0.421197
+          }
+        ]
+      }
+    ],
+    "additional_claim_results": [
+      {
+        "claim_id": "CLAIM-001",
+        "claim": "75 of 80 findings are evidence-backed; 5 were insufficient and recorded for follow-up.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a summary of findings but lacks detailed alignment with the Expected Output's specific claims and acceptance criteria. It does not address the requirements for unique coverage, verification standards, evidence references, finding-specific reasons, conservative calibration, or audit traceability. Therefore, it fails to meet the mandatory priorities outlined in the Expected Output.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-002",
+        "claim": "Gemini API usage exceeded 10 billion tokens per minute and is supported by over 8 million paid seats. The service also serves 120,000 enterprise customers. These figures document the scale of Google's paid AI customer base.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output presents specific figures regarding Gemini API usage and customer base, but it does not align with the Expected Output's requirements for complete claim support and valid evidence references. There are no evidence IDs cited, and the claims lack verification against the criteria outlined in the evaluation steps. Additionally, the Actual Output does not provide finding-specific reasons or address the necessary audit traceability, leading to a significant gap in compliance with the evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-003",
+        "claim": "TPU v6e (Trillium) on-demand pricing is approximately $4.20 to $4.50 per chip-hour on Google Cloud as of early 2026, estimated with a 10% uplift over v5e pricing. Committed-use discounts apply to TPU v6e, but spot-equivalent pricing is not available for TPU in the same way as GPU cloud. Customers should verify current pricing at cloud.google.com before building a business case, as Google's TPU pricing changes with availability.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing information for TPU v6e, but it does not align with the Expected Output's requirements for structured assessments and evidence references. It lacks the necessary finding IDs, does not report counts of verified or insufficient findings, and does not provide finding-specific reasons or evidence citations. Therefore, it fails to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-004",
+        "claim": "Google Cloud prices TPUs per chip-hour: Ironwood is $12.00 per chip-hour on demand in us-central1 (Iowa) and Trillium is $2.70 per chip-hour on demand in us-east1.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific pricing information for Google Cloud TPUs, but it does not address any of the required findings or claims outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are all mandatory criteria. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-005",
+        "claim": "Google Cloud ended 2025 at an annual run rate of over $70 billion. In Q2 2026, Google Cloud segment revenue reached $24,768 million, representing 82% year-over-year growth. TPU systems were recognized as product sales for the first time in Q2 2026, contributing to cloud segment revenue.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific revenue figures and growth percentages for Google Cloud, but it does not align with the Expected Output's requirements for complete claim support and evidence referencing. There is no indication that the claims are verified with supporting evidence or that they meet the criteria for finding-specific reasons. Additionally, the output lacks traceability regarding the source of the claims, which is critical for time-sensitive information. Overall, the response fails to meet the mandatory evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-006",
+        "claim": "AMD reported total net revenue of $34,639 million for the fiscal year ended December 27, 2025, compared to $25,785 million for the fiscal year ended December 28, 2024. Data Center segment net revenue was $16,635 million in 2025, an increase of 32% from $12,579 million in 2024, primarily driven by demand for AMD EPYC processors and AMD Instinct GPU accelerators.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.3,
+        "novelty_reason": "The Actual Output provides specific financial figures and growth percentages for AMD's revenue, which aligns with the factual reporting expected in the evaluation steps. However, it lacks the structured assessment format required by the Expected Output, such as citing evidence IDs, providing finding-specific reasons, and ensuring audit traceability. Therefore, it does not meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-007",
+        "claim": "AMD reported record-breaking fiscal 2025 revenue of $34.6 billion, with the Data Center segment identified as its largest growth opportunity.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output presents a factual claim about AMD's fiscal 2025 revenue, but it lacks the detailed assessment structure required by the Expected Output. It does not provide evidence IDs, nor does it address the completeness or verification of the claim according to the specified criteria. Therefore, it fails to meet the mandatory requirements outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-008",
+        "claim": "Broadcom has confirmed six major XPU customers, including Google, its longest-standing partner with seven generations of co-designed TPUs since 2014, and OpenAI, which signed a multi-year collaboration in October 2025 for 10 gigawatts of custom accelerators targeting first deployment in the second half of 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific details about Broadcom's customers and collaborations, but it does not align with the evaluation steps regarding the required findings. It lacks clear assessments tied to the original IDs, does not report counts of verified or insufficient findings, and does not cite evidence IDs from the worker input. Additionally, it does not provide finding-specific reasons or address the requirements for conservative calibration and audit traceability. Overall, it fails to meet the mandatory criteria outlined in the Expected Output.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-009",
+        "claim": "Broadcom reported Q3 FY2026 revenue of $29.6 billion, up 86% year-over-year, and guided Q4 FY2026 revenue to approximately $34.8 billion. Based on quarterly progression of $19.3 billion in Q1, $22.2 billion in Q2, $29.6 billion in Q3, plus Q4 guidance, full-year FY2026 revenue is approximately $105.9 billion, about 66% above fiscal 2025.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific financial figures and guidance for Broadcom's revenue, but it does not align with the Expected Output's requirements for assessment criteria, such as providing finding-specific reasons or preserving source types. There is no evidence of assessments being made against the required findings or criteria outlined in the Expected Output, leading to a lack of compliance with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-010",
+        "claim": "Broadcom reported fiscal year 2025 annual revenue of $63.89 billion USD. The company also reported Q1 2026 revenue of $19.31 billion and Q2 2026 revenue of $22.19 billion.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific revenue figures for Broadcom's fiscal year 2025 and Q1 and Q2 of 2026, but it does not align with the Expected Output's requirements for complete coverage, verification, and evidence referencing. There are no assessments with original IDs or status counts reported, and the output lacks finding-specific reasons or evidence citations. Therefore, it fails to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-011",
+        "claim": "Broadcom's AI silicon and networking products ship on a staggered 2026 cadence. It began shipping a 2nm custom compute SoC on its 3.5D XDSiP platform for Fujitsu's MONAKA on February 26, 2026. Tomahawk 6, a 102.4 Tbps switch, was shipping in production volume as of March 2026, while Jericho 4, a 51.2 Tbps router launched in August 2025, is also shipping. XPUs for its broader customer base are scheduled to ship from the second half of 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific details about Broadcom's product shipments, including dates and specifications, but it does not align with the Expected Output's requirements for structured assessments and evidence referencing. The Expected Output emphasizes the need for unique coverage, valid evidence references, and finding-specific reasons, which are not addressed in the Actual Output. Therefore, it fails to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-012",
+        "claim": "AWS Bedrock is used by more than 125,000 customers. Close to 80 percent of Fortune 100 companies use the service.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific customer usage statistics for AWS Bedrock, but it does not address any of the required findings or acceptance criteria outlined in the Expected Output. There is no evidence of assessments, verification of claims, or mention of evidence IDs, which are critical for alignment with the evaluation steps. Therefore, the response fails to meet the mandatory requirements.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-013",
+        "claim": "AWS EC2 Trn1 instances, powered by AWS Trainium chips, are sold by the hour. On-demand list prices are $1.34 per hour for trn1.2xlarge (one Trainium chip, 32 GB accelerator memory, 8 vCPUs), $21.50 per hour for trn1.32xlarge (16 Trainium chips, 512 GB accelerator memory, 128 vCPUs), and $24.78 per hour for trn1n.32xlarge (16 Trainium chips, 512 GB accelerator memory, 128 vCPUs, 1600 Gbps network). Reserved instance pricing lowers the effective hourly rate: one-year reserved is $0.79, $12.60, and $14.52 respectively; three-year reserved is $0.4744, $7.59, and $8.59 respectively.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides detailed pricing information for AWS EC2 Trn1 instances but does not address any of the required findings or claims outlined in the Expected Output. There is no mention of assessments, evidence IDs, or verification processes, which are critical for alignment with the evaluation steps. Therefore, it fails to meet any of the mandatory criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-014",
+        "claim": "AWS EC2 Capacity Blocks for ML bills Trainium2 capacity per accelerator per hour. The trn2.48xlarge effective hourly rate is $35.7608 per instance, equivalent to $2.235 per accelerator, and the trn2.3xlarge rate is $2.235 per instance for one Trainium2 accelerator. Prices are shown for multiple regions including US East (Ohio) and Asia Pacific (Hyderabad). Reservation prices are updated regularly based on supply and demand trends.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing details for AWS EC2 Capacity Blocks for ML, including rates per instance and per accelerator, but it does not align with the Expected Output's requirements for structured assessments, evidence referencing, or finding-specific reasons. There is no mention of evidence IDs, verification of claims, or any assessment of findings as required by the evaluation steps. Therefore, it fails to meet the criteria for completeness and support.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-015",
+        "claim": "AWS reported Q3 2026 revenue of $46 billion, up 39.3 percent year over year and adding $3.8 billion sequentially, reaching a $184 billion annualized revenue run rate. AWS operating income was $17.8 billion with a 38.7 percent operating margin.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific financial figures for AWS's Q3 2026 revenue and operating income, but it does not align with the Expected Output's requirements for assessment structure, evidence citation, or finding-specific reasons. There is no indication of how the claims are verified or if they meet the acceptance criteria outlined in the Expected Output. Therefore, it fails to meet the mandatory priorities set forth in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-016",
+        "claim": "AWS Q3 2026 segment sales were $46.0 billion, up 39% year over year, representing a $184 billion annualized revenue run rate. AWS segment operating income was $17.8 billion. These figures come from Amazon's earnings releases and SEC filings. AWS commitments not yet recognized stood at approximately $578 billion as of September 30, 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific sales figures and operating income for AWS, but it does not align with the evaluation steps regarding the required findings. It lacks clear assessments with original IDs, does not verify claims with evidence IDs, and does not provide finding-specific reasons for verification or insufficiency. Additionally, it does not address the source type or publication dates for the claims made, which are critical for audit traceability. Overall, it fails to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-017",
+        "claim": "Intel Gaudi 2 is offered on-demand through cloud provider Shadeform at $1.10 per GPU-hour for the 8x Gaudi 2 96GB configuration. The median on-demand rate across the single tracked provider is also $1.10 per GPU-hour, and no provider changed its on-demand price in the last 30 days. Running one Gaudi 2 continuously for a month (730 hours) costs about $803 at the cheapest in-stock rate. Reserved terms typically come in below the on-demand rate.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing and configuration details for the Intel Gaudi 2, but it does not align with the Expected Output's requirements for structured assessments and evidence referencing. The Expected Output emphasizes the need for finding-specific reasons and proper citation of evidence, which are absent in the Actual Output. Additionally, the Actual Output lacks clarity on how findings are verified or insufficient, failing to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-018",
+        "claim": "Intel published a list price of $125,000 in June 2024 for a kit of eight Gaudi 3 OAM accelerators on a universal baseboard, equivalent to about $15,600 per accelerator; this is a one-time hardware kit price, not a per-seat-per-month plan. Pricing for the HL-338 PCIe card is not published, and Intel directs buyers to resellers for quotes. Gaudi 3 ships in two form factors: the 600 W HL-338 PCIe Gen5 card and the 900 W HL-325L OCP OAM 2.0 module (eight per HLB-325 baseboard).",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing and product details for Intel's Gaudi 3 accelerators, but it does not address the evaluation steps related to claims, assessments, or evidence references as outlined in the Expected Output. There is no mention of finding IDs, verification status, or reasons for assessments, which are critical for alignment with the evaluation criteria. Therefore, it fails to meet the mandatory requirements.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-019",
+        "claim": "Intel published list prices for its 8-chip OAM baseboard assembly inclusive of networking: $65,000 for Gaudi 2 and $125,000 for Gaudi 3, implying roughly $15,625 per Gaudi 3 accelerator. The Gaudi 3 processor was disclosed at approximately $15,650 in 2024. These figures have not been updated by a more recent Intel disclosure and should be read as the most recent list-adjacent prices rather than current 2026 market rates. Pricing is per accelerator or OAM baseboard, not per seat per month.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing information for Intel's Gaudi processors but does not address the evaluation steps related to claims, assessments, or evidence references as outlined in the Expected Output. It lacks the required finding-specific reasons, does not cite evidence IDs, and fails to demonstrate audit traceability or conservative calibration. Therefore, it does not align with the mandatory criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-020",
+        "claim": "Intel packages Gaudi 3 as an eight-accelerator baseboard for OEM servers, as a rack-scale reference design, and as cloud capacity on IBM Cloud and Intel Tiber Developer Cloud.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a specific description of Intel's Gaudi 3 packaging and deployment, but it does not address the required findings or acceptance criteria outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are critical for alignment with the evaluation steps. Therefore, it fails to meet the mandatory requirements.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-021",
+        "claim": "Intel sells the Gaudi 3 accelerator today and is developing the Crescent Island inference GPU, with customer sampling in the second half of 2026 and availability expected in 2027.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific information about Intel's Gaudi 3 accelerator and the Crescent Island GPU, including customer sampling and availability dates. However, it does not address the evaluation steps regarding the completeness of assessments, evidence support, or finding-specific reasons. There is no indication of how the claims are verified or if they meet the acceptance criteria outlined in the Expected Output. Therefore, the response lacks alignment with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-022",
+        "claim": "Gemini Advanced is a consumer paid plan priced at $19.99 per month. It provides access to Gemini's best model and includes 2TB of Google One storage. Each user who wants Gemini Advanced AI features needs their own subscription; Google does not offer a family plan for the AI features.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific details about the Gemini Advanced plan, including pricing and features, but it does not address any of the required findings or claims outlined in the Expected Output. There is no mention of assessments, evidence references, or the necessary criteria for verification and support. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-023",
+        "claim": "Google: Gemini for Workspace Business is priced at $24 per user per month and embeds Gemini into Gmail, Docs, Meet, and Sheets. Gemini Enterprise for Workspace is priced at $34 per user per month and is aimed at large organizations with compliance needs, data residency, advanced security, and 1M token context.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing and features for Google's Gemini products, but it does not address the evaluation steps related to claims verification, evidence referencing, or finding-specific reasons. It lacks the necessary structure and detail to meet the mandatory acceptance criteria outlined in the Expected Output, resulting in a significant misalignment.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-024",
+        "claim": "As of October 2026, Google lists Google AI Plus at $4.99 per month, Google AI Pro at $19.99 per month, and Google AI Ultra at $99.99 or $199.99 per month. The Pro plan replaces the retired Gemini Advanced name.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific pricing details for Google AI services as of October 2026, but it does not address the required findings or claims outlined in the Expected Output. There is no evidence of assessments, verification of claims, or mention of evidence IDs, which are critical for compliance with the evaluation steps. Therefore, it fails to meet any of the mandatory criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-025",
+        "claim": "Google AI Ultra is priced at $99.99 per month for the base tier and $200 per month for the top tier with 20x Pro limits and 20TB storage. AI Pro is priced at $19.99 per month and provides access to Gemini 3.1 Pro with a 1M token context window.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing and features for Google AI Ultra and AI Pro, but it does not align with the Expected Output's requirements for assessment structure, evidence referencing, or finding-specific reasons. There is no mention of evidence IDs, nor does it address the completeness or verification of claims as outlined in the evaluation steps. Therefore, it fails to meet the mandatory criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-026",
+        "claim": "Google Workspace Business Starter is approximately $7 per user per month, Business Standard is approximately $14 per user per month, and Business Plus is approximately $22 per user per month, all with Gemini features included. Workspace Enterprise is custom-priced.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides pricing information for Google Workspace plans but does not address any of the required findings or claims outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are critical to meeting the acceptance criteria. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-027",
+        "claim": "Google: The Workspace Enterprise AI add-on is listed at $30.00 per user per month paid yearly, or $31.50 paid monthly on an annual commitment, and exists for tenants above 300 users.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific pricing information for the Google Workspace Enterprise AI add-on, but it does not address any of the required findings or claims outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are all mandatory criteria. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-028",
+        "claim": "Google: Gemini API production workloads require a paid tier. The cheapest paid option is Flash-Lite at $0.10 per million input tokens. The free tier includes Flash models at 5-15 requests per minute and up to 1,000 daily requests; Pro models were removed from the free tier on April 1, 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output does not align with the Expected Output as it fails to address the required findings and claims outlined in the evaluation steps. It lacks specific assessments related to the findings, does not cite evidence IDs, and does not provide finding-specific reasons. Additionally, it does not demonstrate conservative calibration or audit traceability, which are mandatory criteria. Overall, it does not meet any of the acceptance criteria specified.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-029",
+        "claim": "Google Cloud lists TPU Ironwood (v7) at $12.00 per chip-hour on demand in us-central1, $13.20 in europe-west2, $8.40 with a one-year commitment, $5.40 with a three-year commitment, and $6.00 with Dynamic Workload Scheduler flex-start capacity.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific pricing details for TPU Ironwood (v7) across different regions and commitment levels, but it does not align with the Expected Output's requirements for structured assessments, evidence referencing, or finding-specific reasons. There is no indication of how the claims are verified or if they meet the acceptance criteria outlined in the evaluation steps, leading to a low score.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-030",
+        "claim": "Google Cloud lists TPU Trillium (v6e) at $2.70 per chip-hour on demand in us-east1 and us-east5, with reserved pricing of $1.89 for one year and $1.22 for three years.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific pricing details for TPU Trillium, but it does not address any of the required findings or claims outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are all mandatory criteria. Therefore, the response fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-031",
+        "claim": "Google Cloud lists TPU v5p at $4.20 per chip-hour on demand and TPU v5e at $1.20 per chip-hour on demand, with discounted commitment and flex-start rates available for each generation.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output provides specific pricing information for TPU v5p and TPU v5e, but it does not address any of the required findings or acceptance criteria outlined in the Expected Output. There is no assessment of findings, evidence references, or reasons for verification or insufficiency, which are all mandatory. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-032",
+        "claim": "Google Cloud generated $24.8 billion in revenue in Q2 2026, representing an approximately $99 billion annual run rate. Full-year 2025 Google Cloud revenue was $58.7 billion.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific revenue figures for Google Cloud in Q2 2026 and full-year 2025, but it does not align with the Expected Output's requirements for complete coverage, valid evidence references, and finding-specific reasons. There is no indication of evidence IDs or assessments related to the claims, nor does it address the necessary criteria for verification and support. Therefore, it fails to meet the mandatory standards outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-033",
+        "claim": "Google Cloud revenue was $20.03 billion in Q1 2026, up 63% year over year, with an annual run rate that exited 2025 above $70 billion. Alphabet full-year 2025 revenue was $402.8 billion.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific revenue figures for Google Cloud and Alphabet, but it does not align with the Expected Output's requirements for assessment IDs, verification standards, or evidence references. There is no indication of finding-specific reasons or audit traceability, which are critical for compliance with the evaluation steps. Therefore, the response lacks the necessary structure and detail to meet the criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-034",
+        "claim": "Google Cloud revenue more than doubled to $30.7 billion in Q3 2026, up 103% year over year. Alphabet Q3 2026 revenue was $127.6 billion.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific revenue figures for Google Cloud and Alphabet, but it does not align with the Expected Output's requirements for complete claim support, valid evidence references, or finding-specific reasons. There is no evidence ID cited, and the assessment lacks clarity on what is missing or supported, leading to a significant gap in meeting the evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-035",
+        "claim": "Google Cloud segment revenue was $30,709 million in Q3 2026, up from $15,157 million in Q3 2025. Nine-month 2026 Google Cloud revenue reached $75,505 million, compared with $41,041 million in the same period of 2025. Full-year 2025 Google Cloud revenue was $58,705 million.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.3,
+        "novelty_reason": "The Actual Output provides specific revenue figures for Google Cloud across different quarters and years, which aligns with the factual claims expected in the evaluation steps. However, it lacks the structured assessment IDs and does not address the acceptance criteria regarding verification and evidence citation, leading to a significant gap in alignment with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-036",
+        "claim": "About 100 customers use Google TPUs, including Anthropic and Apple. These customers represent paid adoption of Google's in-house AI accelerator systems sold through Google Cloud.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a factual claim about the number of customers using Google TPUs, but it does not align with the Expected Output's requirements for complete coverage, valid evidence references, or finding-specific reasons. There is no assessment of the claims made, nor does it cite evidence IDs or address the criteria for verification and support. Therefore, it fails to meet the mandatory priorities outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-037",
+        "claim": "AMD reported more than 100 enterprise and AI customers actively developing or deploying the Instinct MI300X. CEO Lisa Su cited the figure during the company's Q1 2024 earnings call, noting expanded customer engagements. Major publicly referenced engagements include Microsoft, Meta, and Oracle.",
+        "novelty_status": "novelty_uncertain",
+        "novelty_score": 0.4,
+        "novelty_reason": "The Actual Output provides specific details about AMD's customer engagements and cites the CEO's statement, which aligns with the factual claims expected. However, it lacks a clear assessment structure that matches the required findings and acceptance criteria outlined in the Expected Output, such as evidence referencing and finding-specific reasons. This results in a significant gap in alignment with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-038",
+        "claim": "Cloud providers bill the AMD Instinct MI300X on a per-GPU-hour basis for on-demand instances. Observed on-demand rates range from $1.85 per GPU-hour at Vultr to $6.00 per GPU-hour at Azure and Oracle OCI, with a median of $3.45 per GPU-hour across providers. Spot pricing has been observed as low as $1.11 per GPU-hour on Azure as of November 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.3,
+        "novelty_reason": "The Actual Output provides specific pricing information for the AMD Instinct MI300X across different cloud providers, which aligns with factual claims. However, it does not address the evaluation steps related to finding-specific reasons, valid evidence references, or audit traceability, as it lacks citations of evidence IDs and does not mention source types or publication dates. Therefore, it fails to meet several mandatory criteria outlined in the Expected Output.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-039",
+        "claim": "Cloud providers bill the AMD Instinct MI355X on a per-GPU-hour basis across on-demand, reserved, and spot models. On-demand rates include $6.20 per GPU-hour at Daytona and $8.60 per GPU-hour at Oracle OCI, while spot rates start at $3.56 per GPU-hour at Daytona. Reserved terms are listed at $6.13 per GPU-hour for 24 months and $7.21 per GPU-hour for 12 months as of November 2026.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides specific billing rates for the AMD Instinct MI355X across different models and timeframes, but it does not align with the Expected Output's requirements for structured assessments, evidence citations, or finding-specific reasons. There is no indication of how the claims are verified or insufficient, nor does it reference any evidence IDs, which are critical for compliance with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-040",
+        "claim": "AMD reported that full-year 2024 Instinct accelerator revenue exceeded $5 billion, based on its Q4 and full-year 2024 results announced in February 2025. The revenue figure covers the overall Instinct product line rather than a single GPU model. This represents reported annual revenue for AMD's data center AI accelerator business.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a specific revenue figure for AMD's Instinct accelerator business, but it does not align with the Expected Output's requirements for complete coverage, valid evidence references, or finding-specific reasons. There is no mention of evidence IDs or assessments of findings, which are critical for the evaluation steps. Additionally, the output lacks clarity on whether the claims are verified or insufficient, failing to meet the mandatory criteria outlined in the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      }
+    ],
+    "worker_result_quality": {
+      "enabled": true,
+      "metric_count": 4,
+      "scoreable_metric_count": 4,
+      "overall_score": 0.625,
+      "overall_status": "partial",
+      "aggregation": "Unweighted mean of scoreable metric scores; not a probability of correctness. Faithfulness is marked not evaluable when trace evidence is absent.",
+      "metrics": {
+        "relevancy": {
+          "score": 0.8,
+          "status": "pass",
+          "reason": "The actual output provides a comprehensive analysis of competitors' activities relevant to NVIDIA, addressing the research goal effectively. It includes numerous verified findings about competitors like Google, AMD, and AWS, detailing their market positions, pricing strategies, and customer engagements. However, there are instances of insufficient evidence for some claims, which slightly detracts from the overall reliability of the output. Despite this, the majority of the findings are evidence-backed and relevant, aligning well with the research goal.",
+          "method": "DeepEval G-Eval"
+        },
+        "correctness": {
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The actual output demonstrates a thorough verification process with a high number of verified findings (75 out of 80), indicating strong alignment with the requirement for complete coverage. However, there are several findings marked as insufficient due to missing information, which suggests that not all claims were fully supported by evidence. This impacts the overall support standard, as some findings lacked complete verification. Additionally, while evidence IDs are cited, some findings do not meet the criteria for valid evidence references, particularly those marked as insufficient. Overall, the output shows good effort but falls short in fully meeting the support and reasons criteria, leading to a moderate score.",
+          "method": "DeepEval G-Eval"
+        },
+        "faithfulness": {
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output claims that 75 of 80 findings are evidence-backed, which is supported by the evidence retrieved. However, there are several unsupported figures and facts, particularly in the findings related to Google Cloud revenue and AMD Instinct MI300X pricing, which are marked as insufficient. These unsupported claims indicate a lack of thorough verification. Additionally, the output does not exceed the support provided by the evidence, but the presence of unsupported claims detracts from its overall reliability.",
+          "method": "DeepEval G-Eval"
+        },
+        "completeness": {
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The Actual Output provides a comprehensive assessment of competitor findings, with 75 out of 80 findings verified, indicating strong coverage. However, it fails to adequately address the requirements for support, as several findings marked as insufficient lack clear explanations of what is missing or wrong. Additionally, while evidence IDs are cited, some findings do not fully meet the criteria for verification due to missing or ambiguous support. This results in a lack of alignment with the evaluation steps, particularly in the areas of support and reasons.",
+          "method": "DeepEval G-Eval"
+        }
+      },
+      "limitations": [
+        "G-Eval scores are LLM-judge estimates, not objective probabilities.",
+        "Correctness is bounded by the supplied benchmark and extracted trace evidence.",
+        "Faithfulness depends on the completeness and quality of extracted trace evidence.",
+        "Missing trace evidence is not proof that a claim is false.",
+        "An overall mean can hide a weak individual dimension; inspect each reason."
+      ]
+    },
+    "agent_improvement_review": {
+      "enabled": true,
+      "status": "generated",
+      "limitations": [
+        {
+          "limitation": "Insufficient findings due to missing or unsupported information.",
+          "evidence": "Five findings were marked as insufficient and recorded for follow-up.",
+          "impact": "This affects the completeness of the report, as it does not meet the requirement for all findings to have sufficient assessments."
+        },
+        {
+          "limitation": "Partial support for claims due to missing evidence.",
+          "evidence": "Several findings related to Google Cloud revenue and segment revenue lack complete evidence support.",
+          "impact": "This indicates a partial alignment with the evaluation steps, as some findings are verified while others are not."
+        },
+        {
+          "limitation": "Cited evidence IDs include insufficient or unresolved references.",
+          "evidence": "Some findings related to Google Cloud revenue are marked as insufficient, indicating that not all claims are backed by valid evidence.",
+          "impact": "This detracts from the overall quality of the output and violates the acceptance criteria for valid evidence references."
+        },
+        {
+          "limitation": "Lack of clarity in stating what is supported for verified findings.",
+          "evidence": "Insufficient findings lack detailed explanations of what is missing.",
+          "impact": "This slightly detracts from the overall clarity and completeness of the assessments."
+        },
+        {
+          "limitation": "Confidence levels are not differentiated for insufficient findings.",
+          "evidence": "The output does not clarify how insufficient findings affect overall confidence levels.",
+          "impact": "This limits the alignment with the evaluation steps that require lower confidence for unsupported claims."
+        },
+        {
+          "limitation": "Missing source type and publisher information.",
+          "evidence": "The output does not explicitly mention the source type or publisher of the evidence used in the assessment.",
+          "impact": "This omission directly impacts the alignment with the evaluation steps, resulting in a low score."
+        },
+        {
+          "limitation": "Failure to note missing publication dates for time-sensitive claims.",
+          "evidence": "The output does not mention any publication dates for the time-sensitive claims made.",
+          "impact": "This affects the validity of the claims, as they cannot be verified as current or accurate."
+        }
+      ],
+      "recommended_enhancements": [
+        {
+          "enhancement": "Implement a more rigorous verification process to ensure all claims are fully supported by evidence.",
+          "addresses": "Insufficient findings due to missing or unsupported information.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Enhance clarity in reporting by explicitly stating what is missing for insufficient findings and what is supported for verified ones.",
+          "addresses": "Lack of clarity in stating what is supported for verified findings.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Differentiate confidence levels for insufficient findings to reflect their reliability accurately.",
+          "addresses": "Confidence levels are not differentiated for insufficient findings.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Ensure all cited evidence IDs are valid and resolved before including them in the output.",
+          "addresses": "Cited evidence IDs include insufficient or unresolved references.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Include source type and publisher information in the assessments to improve traceability.",
+          "addresses": "Missing source type and publisher information.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Document publication dates for time-sensitive claims to ensure their validity.",
+          "addresses": "Failure to note missing publication dates for time-sensitive claims.",
+          "priority": "high"
+        }
+      ],
+      "method": "OpenAI LLM judge"
+    },
+    "limitations": [
+      {
+        "limitation": "Insufficient findings due to missing or unsupported information.",
+        "evidence": "Five findings were marked as insufficient and recorded for follow-up.",
+        "impact": "This affects the completeness of the report, as it does not meet the requirement for all findings to have sufficient assessments."
+      },
+      {
+        "limitation": "Partial support for claims due to missing evidence.",
+        "evidence": "Several findings related to Google Cloud revenue and segment revenue lack complete evidence support.",
+        "impact": "This indicates a partial alignment with the evaluation steps, as some findings are verified while others are not."
+      },
+      {
+        "limitation": "Cited evidence IDs include insufficient or unresolved references.",
+        "evidence": "Some findings related to Google Cloud revenue are marked as insufficient, indicating that not all claims are backed by valid evidence.",
+        "impact": "This detracts from the overall quality of the output and violates the acceptance criteria for valid evidence references."
+      },
+      {
+        "limitation": "Lack of clarity in stating what is supported for verified findings.",
+        "evidence": "Insufficient findings lack detailed explanations of what is missing.",
+        "impact": "This slightly detracts from the overall clarity and completeness of the assessments."
+      },
+      {
+        "limitation": "Confidence levels are not differentiated for insufficient findings.",
+        "evidence": "The output does not clarify how insufficient findings affect overall confidence levels.",
+        "impact": "This limits the alignment with the evaluation steps that require lower confidence for unsupported claims."
+      },
+      {
+        "limitation": "Missing source type and publisher information.",
+        "evidence": "The output does not explicitly mention the source type or publisher of the evidence used in the assessment.",
+        "impact": "This omission directly impacts the alignment with the evaluation steps, resulting in a low score."
+      },
+      {
+        "limitation": "Failure to note missing publication dates for time-sensitive claims.",
+        "evidence": "The output does not mention any publication dates for the time-sensitive claims made.",
+        "impact": "This affects the validity of the claims, as they cannot be verified as current or accurate."
+      }
+    ],
+    "recommended_enhancements": [
+      {
+        "enhancement": "Implement a more rigorous verification process to ensure all claims are fully supported by evidence.",
+        "addresses": "Insufficient findings due to missing or unsupported information.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Enhance clarity in reporting by explicitly stating what is missing for insufficient findings and what is supported for verified ones.",
+        "addresses": "Lack of clarity in stating what is supported for verified findings.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Differentiate confidence levels for insufficient findings to reflect their reliability accurately.",
+        "addresses": "Confidence levels are not differentiated for insufficient findings.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Ensure all cited evidence IDs are valid and resolved before including them in the output.",
+        "addresses": "Cited evidence IDs include insufficient or unresolved references.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Include source type and publisher information in the assessments to improve traceability.",
+        "addresses": "Missing source type and publisher information.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Document publication dates for time-sensitive claims to ensure their validity.",
+        "addresses": "Failure to note missing publication dates for time-sensitive claims.",
+        "priority": "high"
+      }
+    ],
+    "evaluation_limitations": [
+      "Coverage measures report completeness against the supplied benchmark, not factual truth.",
+      "Acceptance criteria are evaluated individually in judge mode; scores remain model estimates.",
+      "Embeddings retrieve candidate passages only. On embedding failure, lexical fallback is recorded.",
+      "Evidence support is limited to evidence extracted from this trace; missing context means unverified, not false.",
+      "Scope checks are deterministic string-based checks and can miss semantic references.",
+      "LLM judge scores are model estimates, not ground-truth labels."
+    ]
+  },
+  "evaluation_file": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\Evaluation\\run_evaluations\\fddd96d94122060e415c9d0f5ce98cfb\\stages\\verification_evaluation.json"
+}
