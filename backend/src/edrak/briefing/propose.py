@@ -79,19 +79,26 @@ def ungrounded(headline: str, unmet: list[str]) -> list[str]:
     return [d for d in unmet if any(_mentions(headline, w) for w in DIMENSION_WORDS.get(d, ()))]
 
 
+_AR = "Arabic translation of the matching English field. Keep company names, product codes, and {m:uid} tokens unchanged. Do not add numbers."
+
+
 class CardCopy(BaseModel):
     card_key: str
     headline: str = Field(description="One short line saying what this card shows. Numbers only as {m:uid} tokens.")
+    headline_ar: str = Field(default="", description=_AR)
     why_visual: str = Field(description="One short line: why this visual fits this data. No numbers.")
+    why_visual_ar: str = Field(default="", description=_AR)
 
 
 class SignalCopy(BaseModel):
     signal_id: str
     why_it_matters: str = Field(description="One sentence naming who is affected and what to watch. Numbers only as tokens.")
+    why_it_matters_ar: str = Field(default="", description=_AR)
 
 
 class ProposedCopy(BaseModel):
     headline: str = Field(description="The one-sentence insight for the whole brief. Numbers only as {m:uid} tokens.")
+    headline_ar: str = Field(default="", description=_AR)
     cards: list[CardCopy] = Field(default_factory=list)
     signals: list[SignalCopy] = Field(default_factory=list)
 
@@ -144,7 +151,10 @@ def _prompt(cards: list[dict[str, Any]], signals: list[dict[str, Any]], framing:
         "the work and not advice.\n"
         f"NOT FOUND (say nothing about these in the headline or anywhere): {', '.join(unmet) or 'none'}\n"
         "why_it_matters names who is affected and the concrete consequence to watch. It must not restate the signal or "
-        "repeat another signal's text.\n" + (f"{feedback}\n" if feedback else "") + "\n"
+        "repeat another signal's text.\n"
+        "When you fill headline, why_visual, or why_it_matters, also fill its _ar field with the Arabic translation. "
+        "Keep company names, product codes, and {m:uid} tokens unchanged. Do not add numbers.\n"
+        + (f"{feedback}\n" if feedback else "") + "\n"
         f"KEY FIGURES (use their tokens in the headline):\n{top or '- none verified yet'}\n\n"
         f"SIGNALS (write why_it_matters for each, id as given):\n{sigs or '- none'}\n\n"
         f"CARDS (write headline and why_visual for each):\n" + "\n".join(lines)
@@ -163,6 +173,15 @@ def propose_copy(cards: list[dict[str, Any]], signals: list[dict[str, Any]], str
         return None
 
 
+def _remember(english: str | None, arabic: str | None) -> None:
+    """Keep a rendered English sentence with the Arabic the model wrote beside it."""
+    if not english or not arabic:
+        return
+    from edrak.i18n.localize import remember_translation
+
+    remember_translation(english, arabic)
+
+
 def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signals: list[dict[str, Any]], metrics: dict[str, dict[str, Any]],
                names: list[str], unmet: list[str] = ()) -> tuple[Optional[str], list[str]]:
     """Validate the model's words and attach what passes. Returns (headline or None, rejected card keys)."""
@@ -174,7 +193,9 @@ def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signal
     for card in cards:
         got = by_card.get(card["card_key"])
         headline = render_text(got.headline, metrics, names) if got else None
+        headline_ar = render_text(got.headline_ar, metrics, names) if got else None
         why = render_text(got.why_visual, metrics, names) if got else None
+        why_ar = render_text(got.why_visual_ar, metrics, names) if got else None
         if got and headline is None:
             rejected.append(card["card_key"])
         defn = reg.get(card.get("metric_id"))
@@ -185,10 +206,13 @@ def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signal
         else:
             card["headline_key"] = card["title_key"]
             card["headline_params"] = card.get("title_params") or {}
+        if headline:
+            _remember(headline, headline_ar)
         if why:
             card["why_visual"] = why
             card.pop("why_visual_key", None)
             card.pop("why_visual_params", None)
+            _remember(why, why_ar)
         elif defn:
             card["why_visual"] = f"{defn.visual} is the fixed visual for {defn.label()}."
             card["why_visual_key"] = "brief.fixedVisual"
@@ -200,6 +224,7 @@ def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signal
     for sig in signals:
         got = by_sig.get(sig["signal_id"])
         text = render_text(got.why_it_matters, metrics, names, need_entity=True) if got else None
+        text_ar = render_text(got.why_it_matters_ar, metrics, names, need_entity=True) if got else None
         own = [sig.get("signal") or "", sig.get("title") or "", *(sig.get("implications") or [])]
         if text and (any(overlap(text, o) >= SIMILAR for o in own) or any(overlap(text, w) >= SIMILAR for w in written)):
             text = None  # generic: it repeats the signal or another card
@@ -208,10 +233,15 @@ def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signal
             interp = sig.get("interpretation") or ""
             if interp and not DIGIT.search(interp) and all(overlap(interp, w) < SIMILAR for w in written):
                 text = interp
+            text_ar = None
         if text:
             written.append(text)
+            _remember(text, text_ar)
         sig["why_it_matters"] = text
     headline = render_text(copy.headline, metrics, names, need_entity=True) if copy else None
+    headline_ar = render_text(copy.headline_ar, metrics, names, need_entity=True) if copy else None
     if headline and ungrounded(headline, list(unmet)):
         headline = None  # claims something about a dimension with no figure and no signal behind it
+    if headline:
+        _remember(headline, headline_ar)
     return headline, rejected

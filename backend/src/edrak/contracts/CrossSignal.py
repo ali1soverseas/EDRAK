@@ -231,9 +231,24 @@ class CrossSignal(ContractModel):
 
     title: NonBlankStr
 
+    title_ar: str = Field(
+        default="",
+        description="Arabic translation of title. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
+
     signal: NonBlankStr
 
+    signal_ar: str = Field(
+        default="",
+        description="Arabic translation of signal. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
+
     interpretation: NonBlankStr
+
+    interpretation_ar: str = Field(
+        default="",
+        description="Arabic translation of interpretation. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
 
     supporting_findings: list[SignalEvidence] = Field(
         min_length=2
@@ -282,6 +297,11 @@ class CrossSignal(ContractModel):
         default=None
     )
 
+    decision_question_ar: str = Field(
+        default="",
+        description="Arabic translation of decision_question. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
+
     urgency: Urgency = Field(
         default=Urgency.UNKNOWN
     )
@@ -292,6 +312,11 @@ class CrossSignal(ContractModel):
 
     evidence_gaps: list[NonBlankStr] = Field(
         default_factory=list
+    )
+
+    evidence_gaps_ar: list[str] = Field(
+        default_factory=list,
+        description="Arabic translation of each evidence_gaps item, in the same order. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
     )
 
 

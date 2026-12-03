@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 _CLIENT: Optional[Any] = None
 _CLIENT_INITIALIZED: bool = False
+_LANGFUSE_DOWN: bool = False
 _CURRENT_PROMPT_OBJ: contextvars.ContextVar[Optional[Any]] = contextvars.ContextVar(
     "_CURRENT_PROMPT_OBJ", default=None
 )
@@ -177,6 +178,21 @@ def _safe_format(template: str, **kwargs: Any) -> str:
     return result
 
 
+def _langfuse_unreachable(exc: BaseException) -> bool:
+    """A timeout or a refused connection means Langfuse is not answering."""
+    text = str(exc).lower()
+    return any(part in text for part in ("timed out", "timeout", "connection", "connect", "unreachable"))
+
+
+def _ignore_langfuse() -> None:
+    """Use the prompts in code for the rest of this process, and say so once."""
+    global _LANGFUSE_DOWN
+    if _LANGFUSE_DOWN:
+        return
+    _LANGFUSE_DOWN = True
+    logger.warning("Langfuse isn't running")
+
+
 def get_versioned_prompt(
     prompt_name: str,
     fallback_template: str,
@@ -188,6 +204,7 @@ def get_versioned_prompt(
 
     Also caches the fetched Langfuse prompt object in contextvars so subsequent
     LLM generations automatically link to this prompt in the Langfuse Prompts catalog.
+    A prompt server that does not answer is skipped after one warning.
 
     Args:
         prompt_name: Unique prompt identifier in Langfuse prompt catalog.
@@ -198,14 +215,16 @@ def get_versioned_prompt(
     Returns:
         The formatted prompt text.
     """
+    if _LANGFUSE_DOWN:
+        return _safe_format(fallback_template, **kwargs)
     client = get_langfuse_client()
     if client is not None:
         try:
             prompt_obj = client.get_prompt(
                 name=prompt_name,
                 label=label,
-                fallback=fallback_template,
                 fetch_timeout_seconds=2,
+                max_retries=0,
             )
             # Register active prompt object for linkage in Langfuse dashboard
             _CURRENT_PROMPT_OBJ.set(prompt_obj)
@@ -214,7 +233,10 @@ def get_versioned_prompt(
                 compiled = prompt_obj.compile(**kwargs)
                 return _safe_format(compiled, **kwargs)
         except Exception as exc:
-            logger.debug("Langfuse prompt fetch for '%s' failed, using fallback: %s", prompt_name, exc)
+            if _langfuse_unreachable(exc):
+                _ignore_langfuse()
+            else:
+                logger.debug("Langfuse prompt fetch for '%s' failed, using fallback: %s", prompt_name, exc)
 
     return _safe_format(fallback_template, **kwargs)
 

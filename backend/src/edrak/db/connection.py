@@ -8,6 +8,7 @@ in the v0.2 layout with its data carried over (see migrate_v1.py).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import sqlite3
@@ -123,7 +124,7 @@ def _apply_additions(path: Path) -> None:
             );
             """
         )
-        # Drop Latin-only or echoed rows left by earlier Argos failures so Arabic reloads retry them.
+        # Drop rows the reader ignores: old translator keys, and Arabic that failed the checks.
         try:
             rows = conn.execute(
                 "SELECT source_hash, target_lang, source_text, translated_text FROM text_translations"
@@ -131,8 +132,19 @@ def _apply_additions(path: Path) -> None:
             for source_hash, target_lang, source_text, translated_text in rows:
                 arabic = str(translated_text or "").strip()
                 source = str(source_text or "")
+                live = {
+                    hashlib.sha256((source + "\nv3").encode("utf-8")).hexdigest(),
+                    hashlib.sha256((source + "\noption\nv3").encode("utf-8")).hexdigest(),
+                }
                 dropped_acronym = any(token not in arabic for token in re.findall(r"\b[A-Z]{2,}\b", source))
-                if not arabic or arabic == source.strip() or not re.search(r"[\u0600-\u06FF]", arabic) or dropped_acronym:
+                stale = source_hash not in live
+                unusable = (
+                    not arabic
+                    or arabic == source.strip()
+                    or not re.search(r"[\u0600-\u06FF]", arabic)
+                    or dropped_acronym
+                )
+                if stale or unusable:
                     conn.execute(
                         "DELETE FROM text_translations WHERE source_hash = ? AND target_lang = ?",
                         (source_hash, target_lang),

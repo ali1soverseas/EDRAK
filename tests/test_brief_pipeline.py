@@ -143,6 +143,93 @@ def test_model_text_with_a_bare_number_is_rejected_and_tokens_render_from_the_ta
     assert render_text("Prices are higher", metrics, ["Fawry"], need_entity=True) is None
 
 
+def test_arabic_copy_is_rendered_and_a_missing_twin_still_validates():
+    from edrak.i18n.localize import drain_translations
+
+    drain_translations()
+    bare = ProposedCopy(headline="Fawry leads on price")
+    assert bare.headline_ar == "" and bare.cards == [] and bare.signals == []
+
+    uid = "c" * 32
+    metrics = {uid: {"value": 19, "unit": "USD"}}
+    copy = ProposedCopy(
+        headline=f"Fawry charges {{m:{uid}}} per seat",
+        headline_ar=f"Fawry تتقاضى {{m:{uid}}} لكل مقعد",
+        cards=[CardCopy(
+            card_key="price",
+            headline=f"Fawry at {{m:{uid}}}",
+            headline_ar=f"Fawry عند {{m:{uid}}}",
+            why_visual="A bar shows the gap.",
+            why_visual_ar="عمود يوضح الفارق.",
+        )],
+        signals=[SignalCopy(
+            signal_id="s1",
+            why_it_matters=f"Fawry buyers pay {{m:{uid}}}",
+            why_it_matters_ar=f"مشترو Fawry يدفعون {{m:{uid}}}",
+        )],
+    )
+    cards = [{"card_key": "price", "title": "Price", "metric_id": "price_per_tier"}]
+    sig = [{"signal_id": "s1", "title": "other", "signal": "other text", "interpretation": "", "implications": []}]
+    headline, rejected = apply_copy(copy, cards, sig, metrics, ["Fawry"])
+    pairs = dict(drain_translations())
+
+    assert rejected == []
+    assert headline == "Fawry charges $19 per seat"
+    assert pairs[headline] == "Fawry تتقاضى $19 لكل مقعد"
+    assert cards[0]["headline"] == "Fawry at $19"
+    assert pairs["Fawry at $19"] == "Fawry عند $19"
+    assert pairs["A bar shows the gap."] == "عمود يوضح الفارق."
+    assert sig[0]["why_it_matters"] == "Fawry buyers pay $19"
+    assert pairs["Fawry buyers pay $19"] == "مشترو Fawry يدفعون $19"
+
+    invented = ProposedCopy(headline="Fawry leads on price", headline_ar="Fawry يتقدم 99")
+    assert apply_copy(invented, [], [], {}, ["Fawry"])[0] == "Fawry leads on price"
+    assert drain_translations() == []
+
+
+def test_cross_signal_without_arabic_still_validates_and_a_twin_is_remembered():
+    from edrak.briefing.build import _signals
+    from edrak.contracts.CrossSignal import CrossSignal
+    from edrak.contracts.task import WorkerType
+    from edrak.i18n.localize import drain_translations
+
+    bare = CrossSignal(
+        signal_type="dependency",
+        title="NVIDIA leads ethernet",
+        signal="NVIDIA holds the switch share.",
+        interpretation="Open standards come later.",
+        supporting_findings=[
+            {"finding_id": "f1", "relevance": "supports the relationship"},
+            {"finding_id": "f2", "relevance": "supports the relationship"},
+        ],
+        domains_involved=[WorkerType.COMPETITOR_INTELLIGENCE],
+        confidence=0.8,
+        evidence_quality="medium",
+        strategic_relevance="Networking share is at stake.",
+        decision_relevance="risk_relevant",
+    )
+    assert bare.title_ar == "" and bare.evidence_gaps_ar == []
+
+    drain_translations()
+    view = _signals({"signals": [bare.model_dump(mode="json") | {
+        "title_ar": "NVIDIA تتصدر الإيثرنت",
+        "signal_ar": "NVIDIA تحتفظ بحصة المحولات.",
+        "interpretation_ar": "المعايير المفتوحة تأتي لاحقاً.",
+        "decision_question": "How does NVIDIA defend share?",
+        "decision_question_ar": "كيف تدافع NVIDIA عن حصتها؟",
+        "evidence_gaps": ["No NVIDIA pricing response."],
+        "evidence_gaps_ar": ["لا رد تسعير من NVIDIA."],
+    }]})
+    pairs = dict(drain_translations())
+    assert view[0]["title"] == "NVIDIA leads ethernet"
+    assert "title_ar" not in view[0]
+    assert pairs["NVIDIA leads ethernet"] == "NVIDIA تتصدر الإيثرنت"
+    assert pairs["NVIDIA holds the switch share."] == "NVIDIA تحتفظ بحصة المحولات."
+    assert pairs["Open standards come later."] == "المعايير المفتوحة تأتي لاحقاً."
+    assert pairs["How does NVIDIA defend share?"] == "كيف تدافع NVIDIA عن حصتها؟"
+    assert pairs["No NVIDIA pricing response."] == "لا رد تسعير من NVIDIA."
+
+
 def test_generic_why_it_matters_is_dropped():
     sig = [{"signal_id": "s1", "implications": []}]
     cards = []

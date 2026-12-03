@@ -23,9 +23,31 @@ def _names(request: BusinessRequest) -> list[str]:
     return [n for n in [request.company_profile.name, *[c.name for c in ctx.competitors], *ctx.markets] if n]
 
 
+def _remember_signal_arabic(source: dict[str, Any]) -> None:
+    """The Arabic the model returned beside each sentence that is copied onto the brief."""
+    from edrak.i18n.localize import remember_translation
+
+    for english, arabic in (
+        ("title", "title_ar"),
+        ("signal", "signal_ar"),
+        ("interpretation", "interpretation_ar"),
+        ("decision_question", "decision_question_ar"),
+    ):
+        remember_translation(str(source.get(english) or ""), str(source.get(arabic) or ""))
+    gaps = source.get("evidence_gaps") or []
+    gaps_ar = source.get("evidence_gaps_ar") or []
+    if isinstance(gaps, list) and isinstance(gaps_ar, list):
+        for english, arabic in zip(gaps, gaps_ar):
+            if isinstance(english, str) and isinstance(arabic, str):
+                remember_translation(english, arabic)
+
+
 def _signals(cross_signal: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for s in (cross_signal or {}).get("signals") or []:
+        if not isinstance(s, dict):
+            continue
+        _remember_signal_arabic(s)
         out.append({"signal_id": s.get("signal_id"), "type": s.get("signal_type"), "urgency": s.get("urgency"),
                     "decision_relevance": s.get("decision_relevance"), "evidence_gaps": s.get("evidence_gaps") or [],
                     "title": s.get("title"), "signal": s.get("signal"),
