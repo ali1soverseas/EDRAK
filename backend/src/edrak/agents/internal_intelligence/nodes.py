@@ -4,15 +4,17 @@ from datetime import datetime, timezone
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 import uuid
 
 from edrak.agents.internal_intelligence.prompts import (
     INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
     INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
+    get_internal_query_planning_prompt,
+    get_internal_synthesis_prompt,
 )
 from edrak.agents.internal_intelligence.state import InternalAgentState
-from edrak.contracts.evidence import Evidence, EvidenceRef, EvidenceRelation, SourceType
+from edrak.contracts.evidence import Evidence, EvidenceRef, EvidenceRelation
 from edrak.contracts.result import Conflict, Finding, FindingCategory, WorkerResult, WorkerStatus
 from edrak.contracts.task import ResearchTask, WorkerType
 from edrak.contracts.vocabulary import competitor_names, describe_context
@@ -20,12 +22,92 @@ from edrak.connectors import run_dynamic_sql_pipeline, run_dynamic_api_pipeline
 from edrak.core.action_log import log_action
 from edrak.core.config import settings
 from edrak.core.llm import get_json_object
+from edrak.rag.reconcile import restore_missing_workspace_chunks
 from edrak.rag.retriever import InternalRetriever
 from edrak.rag.text_utils import clean_markdown
+from edrak.agents.internal_intelligence.tracing import trace_internal_node
 
 logger = logging.getLogger(__name__)
 
 
+def _parse_conflicts(
+    raw_conflicts: Any,
+    findings: List[Finding],
+    known_evidence_ids: Set[str],
+) -> tuple[List[Conflict], List[str]]:
+    """Link each model-reported conflict to the finding it actually challenges."""
+    conflicts: List[Conflict] = []
+    unlinked: List[str] = []
+    findings_by_statement: Dict[str, List[Finding]] = {}
+    for finding in findings:
+        key = re.sub(r"\s+", " ", finding.statement).strip().casefold()
+        findings_by_statement.setdefault(key, []).append(finding)
+
+    for raw in raw_conflicts if isinstance(raw_conflicts, list) else []:
+        if isinstance(raw, dict):
+            description = raw.get("description")
+            description = description.strip() if isinstance(description, str) else ""
+            raw_ids = raw.get("contradicting_evidence_ids")
+            if not isinstance(raw_ids, list):
+                raw_ids = raw.get("evidence_ids")
+            contradicting_ids = list(dict.fromkeys(
+                str(evidence_id) for evidence_id in raw_ids
+                if isinstance(evidence_id, str) and evidence_id in known_evidence_ids
+            )) if isinstance(raw_ids, list) else []
+            target_statement = raw.get("finding_statement")
+            if not isinstance(target_statement, str):
+                target_statement = ""
+        elif isinstance(raw, str):
+            description = raw.strip()
+            contradicting_ids = []
+            target_statement = ""
+        else:
+            continue
+
+        if not description:
+            continue
+
+        matching_findings = findings_by_statement.get(
+            re.sub(r"\s+", " ", target_statement).strip().casefold(), []
+        ) if target_statement else []
+        target = matching_findings[0] if len(matching_findings) == 1 else None
+        if target is None and not target_statement:
+            candidates = [
+                finding for finding in findings
+                if ({ref.evidence_id for ref in finding.evidence_refs
+                     if ref.relation is EvidenceRelation.SUPPORTS} & set(contradicting_ids))
+                and (set(contradicting_ids) - {
+                    ref.evidence_id for ref in finding.evidence_refs
+                    if ref.relation is EvidenceRelation.SUPPORTS
+                })
+            ]
+            if len(candidates) == 1:
+                target = candidates[0]
+
+        if target is None:
+            unlinked.append(description)
+            continue
+
+        supported_ids = {
+            ref.evidence_id for ref in target.evidence_refs
+            if ref.relation is EvidenceRelation.SUPPORTS
+        }
+        contradicting_ids = [evidence_id for evidence_id in contradicting_ids
+                             if evidence_id not in supported_ids]
+        if not contradicting_ids:
+            unlinked.append(description)
+            continue
+
+        conflicts.append(Conflict(
+            finding_id=target.finding_id,
+            contradicting_evidence_ids=contradicting_ids,
+            description=description,
+        ))
+
+    return conflicts, unlinked
+
+
+@trace_internal_node("internal_intelligence.plan_queries")
 def plan_queries_node(state: InternalAgentState) -> Dict[str, Any]:
     """Generates targeted natural-language search queries dynamically using LLM with deterministic fallback."""
     log_action("internal_intelligence", "planning search queries")
@@ -46,10 +128,11 @@ def plan_queries_node(state: InternalAgentState) -> Dict[str, Any]:
             f"{describe_context(task.company_profile, task.business_context)}\n"
             f"Research Goal: {task.goal}\n"
             f"Task Focus: {task.focus}\n\n"
-            "Formulate up to 6 precise natural-language queries covering the checklist topics as JSON."
+            "Formulate up to 10 precise natural-language queries covering the checklist topics as JSON."
         )
+        system_prompt = get_internal_query_planning_prompt()
         resp = get_json_object(
-            INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
+            system_prompt,
             user_prompt,
             agent="internal",
             temperature=0.1,
@@ -88,6 +171,7 @@ def plan_queries_node(state: InternalAgentState) -> Dict[str, Any]:
     return {"queries": deduped, "started_at": started_at, "llm_used": llm_planned}
 
 
+@trace_internal_node("internal_intelligence.retrieve_evidence")
 def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
     """Retrieves candidates across internal docs and handbook, then cross-scores and reranks."""
     log_action("internal_intelligence", "retrieving internal evidence")
@@ -104,6 +188,8 @@ def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
         # Never search the shared store without a workspace: that would read other companies' documents.
         logger.warning("Internal retrieval skipped: the task carries no workspace_id.")
         queries = []
+    else:
+        restore_missing_workspace_chunks(workspace_id, retriever.collection)
 
     for q in queries:
         try:
@@ -165,13 +251,13 @@ def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
         ev_text = f"{ev.source_title} {ev.extracted_fact} {ev.excerpt}".lower()
         ev_tokens = set(re.findall(r"\w+", ev_text))
         overlap = len(goal_tokens & ev_tokens) / max(1, len(goal_tokens))
-        
+
         # The company's own documents get a strategic priority boost
         own = ev.metadata.get("origin") != "public_handbook"
         boost = 0.15 if own else 0.0
         # Handbook pages with no goal token overlap get penalized
         penalty = -0.20 if (not own and overlap < 0.05) else 0.0
-        
+
         return round(base_score * 0.6 + overlap * 0.4 + boost + penalty, 3)
 
     scored_candidates = [(ev, _score_candidate(ev)) for ev in candidates]
@@ -203,6 +289,7 @@ def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
     return {"retrieved_evidence": final_evidence}
 
 
+@trace_internal_node("internal_intelligence.analyze_and_synthesize")
 def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
     """Deeply investigates evidence and synthesizes structured, grounded findings via LLM."""
     log_action("internal_intelligence", "summarizing findings from retrieved evidence")
@@ -267,8 +354,9 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
             f"{evidence_context_str}\n\n"
             "Analyze the evidence strictly according to the grounding rules, coverage checklist, and JSON schema."
         )
+        system_prompt = get_internal_synthesis_prompt()
         res_data = get_json_object(
-            INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
+            system_prompt,
             user_prompt,
             agent="internal",
             temperature=0.1,
@@ -342,28 +430,12 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
         discarded_evidence = list(res_data.get("discarded_evidence", []))
 
         # Parse conflicts
-        raw_conflicts = res_data.get("conflicts", [])
-        if isinstance(raw_conflicts, list) and findings:
-            for rc in raw_conflicts:
-                if isinstance(rc, dict):
-                    desc = rc.get("description", "").strip()
-                    c_eids = [eid for eid in rc.get("evidence_ids", []) if eid in evidence_by_id]
-                    if desc:
-                        conflicts.append(
-                            Conflict(
-                                finding_id=findings[0].finding_id,
-                                contradicting_evidence_ids=c_eids,
-                                description=desc,
-                            )
-                        )
-                elif isinstance(rc, str) and rc.strip():
-                    conflicts.append(
-                        Conflict(
-                            finding_id=findings[0].finding_id,
-                            contradicting_evidence_ids=[],
-                            description=rc.strip(),
-                        )
-                    )
+        conflicts, unlinked_conflicts = _parse_conflicts(
+            res_data.get("conflicts"), findings, set(evidence_by_id)
+        )
+        for description in unlinked_conflicts:
+            logger.warning("Ignoring internal conflict that could not be linked to a finding: %s", description)
+            gaps.append(f"Unlinked conflict requires review: {description}")
 
         llm_succeeded = True
         logger.info("LLM synthesis produced %d verified findings", len(findings))
@@ -427,6 +499,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
     }
 
 
+@trace_internal_node("internal_intelligence.format_worker_result")
 def format_worker_result_node(state: InternalAgentState) -> Dict[str, Any]:
     """Packages findings and evidence into the standard WorkerResult contract."""
     log_action("internal_intelligence", "writing worker result")
@@ -442,7 +515,13 @@ def format_worker_result_node(state: InternalAgentState) -> Dict[str, Any]:
     # Status determination
     if not evidence:
         status = WorkerStatus.NO_EVIDENCE
-    elif any("no internal evidence" in g.lower() or "uncovered" in g.lower() or "absent" in g.lower() for g in gaps):
+    elif any(
+        "no internal evidence" in g.lower()
+        or "uncovered" in g.lower()
+        or "absent" in g.lower()
+        or "unlinked conflict" in g.lower()
+        for g in gaps
+    ):
         status = WorkerStatus.PARTIAL
     else:
         status = WorkerStatus.COMPLETED

@@ -19,40 +19,44 @@ class Settings(BaseSettings):
     EDRAK_ENV: str = "development"
     EDRAK_DEBUG: bool = True
 
-    # LLM Settings (OpenRouter, OpenAI-compatible).
-    # LLM_* names stay accepted so an existing alias keeps working. NVIDIA_* and
-    # OLLAMA_* names are accepted only so an old environment does not crash on
-    # import; the client talks to OpenRouter.
+    # The chat client reads NVIDIA_*. OpenRouter and Ollama names stay so an old
+    # environment still loads. NVIDIA_MODEL is not an alias here, because it has
+    # its own field below.
     OPENROUTER_MODEL: str = Field(
         default="openai/gpt-oss-120b",
-        validation_alias=AliasChoices(
-            "OPENROUTER_MODEL", "LLM_MODEL", "NVIDIA_MODEL", "OLLAMA_MODEL"
-        ),
+        validation_alias=AliasChoices("OPENROUTER_MODEL", "LLM_MODEL", "OLLAMA_MODEL"),
     )
+    OLLAMA_MODEL: str = "gpt-oss:120b"
     OPENROUTER_BASE_URL: str = Field(
         default="https://openrouter.ai/api/v1",
         validation_alias=AliasChoices(
-            "OPENROUTER_BASE_URL", "LLM_BASE_URL", "NVIDIA_BASE_URL", "OLLAMA_BASE_URL"
+            "OPENROUTER_BASE_URL", "LLM_BASE_URL", "OLLAMA_BASE_URL"
         ),
     )
     OPENROUTER_API_KEY: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices(
-            "OPENROUTER_API_KEY", "LLM_API_KEY", "NVIDIA_API_KEY", "OLLAMA_API_KEY"
+            "OPENROUTER_API_KEY", "LLM_API_KEY", "OLLAMA_API_KEY"
         ),
     )
     OPENROUTER_TEMPERATURE: float = Field(
         default=0.2,
         validation_alias=AliasChoices(
-            "OPENROUTER_TEMPERATURE", "LLM_TEMPERATURE", "NVIDIA_TEMPERATURE", "OLLAMA_TEMPERATURE"
+            "OPENROUTER_TEMPERATURE", "LLM_TEMPERATURE", "OLLAMA_TEMPERATURE"
         ),
     )
     OPENROUTER_TIMEOUT_S: float = Field(
         default=180.0,
         validation_alias=AliasChoices(
-            "OPENROUTER_TIMEOUT_S", "NVIDIA_TIMEOUT_S", "OLLAMA_TIMEOUT_S"
+            "OPENROUTER_TIMEOUT_S", "OLLAMA_TIMEOUT_S"
         ),
     )
+    LLM_PROVIDER: str = "nvidia"
+    NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_API_KEY: Optional[str] = None
+    NVIDIA_TEMPERATURE: float = 0.2
+    NVIDIA_TIMEOUT_S: float = 180.0
 
     # Orchestration control-plane limits
     # 1 not 2: a replan now re-dispatches only the workers whose findings
@@ -66,12 +70,12 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"  # or 'BAAI/bge-small-en-v1.5'
     EMBEDDING_DIMENSION: int = 384
     EMBEDDING_ALLOW_FALLBACK: bool = False
-    RETRIEVAL_MIN_SCORE: float = 0.30
+    RETRIEVAL_MIN_SCORE: float = 0.25
 
     # Internal Intelligence Worker Reranking & Retrieval Settings
-    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.58
-    INTERNAL_RERANK_MAX_ITEMS: int = 12
-    INTERNAL_RERANK_MIN_ITEMS: int = 5
+    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.50
+    INTERNAL_RERANK_MAX_ITEMS: int = 20
+    INTERNAL_RERANK_MIN_ITEMS: int = 6
 
     # Storage & Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent.parent.parent

@@ -16,10 +16,7 @@ from pydantic import BaseModel, ValidationError
 from structlog.contextvars import bound_contextvars
 
 from edrak.agents.customer_trends.logging import get_logger
-from edrak.agents.customer_trends.providers.base import (
-    ProviderExhausted,
-    ProviderResult,
-)
+from edrak.agents.customer_trends.providers.base import ProviderExhausted, ProviderResult
 from edrak.agents.customer_trends.providers.breaker import CircuitBreaker
 from edrak.agents.customer_trends.providers.budget import BudgetExceeded, BudgetTracker
 from edrak.agents.customer_trends.providers.registry import ProviderRegistry
@@ -71,7 +68,7 @@ NO_RESULTS_HINT = (
     "nothing matched: try 2 to 4 plain words, or another platform; do not repeat this query"
 )
 _ARG_SUMMARY_CHARS = 80
-_ERROR_MESSAGE_CHARS = 200
+_ERROR_MESSAGE_CHARS = 500
 _ARG_SUMMARY_ITEMS = 5
 
 Emitter = Callable[[dict[str, Any]], None]
@@ -399,7 +396,14 @@ async def execute_collection(
         response = error_response("budget_exceeded", f"budget exceeded: {exc}")
         _record_tool_issue("budget_exceeded", f"budget exceeded: {exc}")
     except ProviderExhausted as exc:
-        response = error_response("provider_exhausted", _failure_summary(exc))
+        attempted_providers = [
+            failure for failure in exc.failures if not failure.skipped
+        ]
+        response = error_response(
+            "provider_exhausted",
+            _failure_summary(exc),
+            fallback_used=len(attempted_providers) > 1,
+        )
         _record_tool_issue("provider_exhausted", f"provider_exhausted: {_failure_summary(exc)}")
     except Exception as exc:
         log.error("tool_failed", tool=tool, error=type(exc).__name__)

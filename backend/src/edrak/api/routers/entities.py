@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException
@@ -36,6 +36,44 @@ class DiscoverIn(BaseModel):
     markets: Optional[list[str]] = None   # defaults to the company's markets
 
 
+class PricingEvidence(BaseModel):
+    url: str
+    title: str = ""
+    provider: list[str] = Field(default_factory=list)
+    published_date: Optional[str] = None
+    source_host: str = ""
+    official_domain_match: bool = False
+
+
+class DiscoveredPricing(BaseModel):
+    product_or_service: str
+    pricing_model: Literal[
+        "per_unit", "per_user", "per_core", "per_device",
+        "subscription", "usage_based", "tiered", "custom_quote", "one_time", "unknown",
+    ] = "unknown"
+    price: Optional[str] = None
+    currency: Optional[str] = None
+    billing_period: Optional[str] = None
+    unit: Optional[str] = None
+    pricing_status: Literal[
+        "official_public_price", "reseller_price", "reported_price",
+        "estimated_price", "quote_required", "undisclosed",
+    ]
+    conditions: Optional[str] = None
+    evidence_quote: str
+    source: PricingEvidence
+
+
+class PricingResearch(BaseModel):
+    research_complete: bool = False
+    research_status: Literal["complete", "incomplete_after_retry_limit", "failed"]
+    rounds_attempted: int = 0
+    max_rounds: int = 0
+    queries_attempted: list[dict[str, Any]] = Field(default_factory=list)
+    unresolved_items: list[str] = Field(default_factory=list)
+    note: Optional[str] = None
+
+
 class Candidate(BaseModel):
     name: str
     website: Optional[str] = None
@@ -43,6 +81,9 @@ class Candidate(BaseModel):
     confidence: float = 0.5
     links: list[dict[str, Any]] = Field(default_factory=list)
     evidence_urls: list[str] = Field(default_factory=list)
+    pricing_status: Literal["public_price_available", "quote_required", "not_found"] = "not_found"
+    pricing: list[DiscoveredPricing] = Field(default_factory=list)
+    pricing_research: Optional[PricingResearch] = None
     already_tracked: bool = False
 
 
@@ -121,23 +162,38 @@ async def discover(
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> list[Candidate]:
     """Find competitors from the company profile. Nothing is saved: the person picks which to keep."""
-    from edrak.agents.competitor_intelligence.discovery import discover_competitors
+    from edrak.agents.competitor_intelligence.discovery import (
+        CompetitorDiscoveryConfigurationError,
+        CompetitorDiscoveryServiceError,
+        discover_competitors,
+    )
 
     company = await company_repo.get_company(db, session.workspace.workspace_id)
     if not company["name"].strip():
         raise HTTPException(status_code=422, detail={"code": "profile_incomplete", "missing": ["name"]})
     tracked = {c["name"].lower() for c in company["competitors"]}
-    found = await asyncio.to_thread(
-        discover_competitors,
-        company=company["name"],
-        description=company["description"] or None,
-        offerings=company["offerings"],
-        industry=company_repo.industry_text(company) or None,
-        markets=body.markets or [m["name"] for m in company["markets"]],
-        target_customers=company["target_customers"] or None,
-        exclude=company["aliases"],
-        limit=max(1, min(body.limit, 8)),
-    )
+    try:
+        found = await asyncio.to_thread(
+            discover_competitors,
+            company=company["name"],
+            description=company["description"] or None,
+            offerings=company["offerings"],
+            industry=company_repo.industry_text(company) or None,
+            markets=body.markets or [m["name"] for m in company["markets"]],
+            target_customers=company["target_customers"] or None,
+            exclude=company["aliases"],
+            limit=max(1, min(body.limit, 8)),
+        )
+    except CompetitorDiscoveryConfigurationError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "competitor_discovery_not_configured", "message": str(exc)},
+        ) from exc
+    except CompetitorDiscoveryServiceError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "competitor_discovery_failed", "message": str(exc)},
+        ) from exc
     await audit_repo.record(
         db, workspace_id=session.workspace.workspace_id, action="competitors.discovered", target_type="workspace",
         target_id=session.workspace.workspace_id, actor_id=session.user.user_id,

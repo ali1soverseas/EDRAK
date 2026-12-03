@@ -8,6 +8,9 @@ providers:
     min_interval_s: 0.25
     max_per_request: 100
     cost_per_call_usd: 0.001
+  tavily:
+    min_interval_s: 0.25
+    max_per_request: 20
   gdelt:
     min_interval_s: 5.0
     max_per_request: 250
@@ -182,8 +185,8 @@ providers:
             maxItems: "{max_results}"
           requires: [keywords]
           cost_per_item_usd: 0.003
-          timeout_s: 150
-          note: A browser actor; one live run took 80 seconds and an earlier one timed out at 240. The worker now calls it once by itself before the demand branch starts, outside the branch's clock, so it gets 150 seconds before SocialCrawl takes over.
+          timeout_s: 45
+          note: Bound the browser actor so search interest cannot consume the collection window needed by other branches and finalization.
         # The posts of one official account. `target` is the X handle, or the full profile URL for
         # Instagram and Facebook. The same mappers as the search actors read the output.
         account_posts:x:
@@ -369,11 +372,11 @@ providers:
 # docs/ARCHITECTURE.md for the reasons behind each exception. A name with no registered
 # provider that supports the capability is skipped.
 routing:
-  social_search:x: [apify, socialcrawl, serper]
+  social_search:x: [apify, socialcrawl, serper, tavily]
   social_search:tiktok: [socialcrawl, apify, serper]
   social_search:instagram: [socialcrawl, apify, serper]
   social_search:facebook: [socialcrawl, apify, serper]
-  social_search:reddit: [socialcrawl, apify, serper]
+  social_search:reddit: [socialcrawl, apify, serper, tavily]
   social_search:youtube: [youtube_api, socialcrawl, apify]
   social_comments:x: [apify, socialcrawl]
   social_comments:tiktok: [socialcrawl, apify]
@@ -381,7 +384,7 @@ routing:
   social_comments:facebook: [socialcrawl, apify]
   social_comments:reddit: [socialcrawl, apify]
   social_comments:youtube: [youtube_api, socialcrawl, apify]
-  search_interest: [apify, socialcrawl, google_trends_api]
+  search_interest: [socialcrawl, google_trends_api]
   account_posts:x: [apify]
   account_posts:instagram: [apify]
   account_posts:facebook: [apify]
@@ -390,5 +393,5 @@ routing:
   reviews:amazon: [apify]
   news:gdelt: [gdelt]
   news:google_news: [serper]
-  web_search: [serper]
+  web_search: [serper, tavily]
   fetch_page: [direct_http]

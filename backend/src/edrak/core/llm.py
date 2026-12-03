@@ -110,6 +110,34 @@ def openrouter_key(agent: str | None = None) -> str:
     return key
 
 
+def nvidia_key(agent: str | None = None) -> str:
+    key, variable = provider_key("NVIDIA_API_KEY", agent)
+    if not key:
+        raise RuntimeError(
+            f"{variable} is not configured. Set NVIDIA_API_KEY (or a scoped "
+            "NVIDIA_API_KEY_<AGENT>) in the environment or repository .env file. "
+            "Create a key at https://build.nvidia.com/settings/api-keys"
+        )
+    logger.info("LLM credential resolved from %s", variable)
+    return key
+
+
+def openai_key(agent: str | None = None) -> str:
+    key, variable = provider_key("OPENAI_API_KEY", agent)
+    if not key:
+        raise RuntimeError(
+            f"{variable} is not configured. Set OPENAI_API_KEY (or a scoped "
+            "OPENAI_API_KEY_<AGENT>) in the environment or repository .env file."
+        )
+    logger.info("LLM credential resolved from %s", variable)
+    return key
+
+
+def _float_setting(name: str, fallback: float) -> float:
+    value = os.getenv(name)
+    return float(value) if value else fallback
+
+
 # A structured reply over a real evidence pool runs long: internal synthesis
 # reached 2048 on eight items and was cut off mid-string, which surfaces as a
 # JSON parse error rather than as a truncation. This leaves room for a reply
@@ -117,16 +145,12 @@ def openrouter_key(agent: str | None = None) -> str:
 # schema decide the actual length. gpt-oss-120b accepts far more than this;
 # 16384 stays inside a single completion without inviting a runaway reply.
 DEFAULT_MAX_TOKENS = 16384
+LONG_FORM_NUM_PREDICT = 32768
 
 # One try plus two retries. These happen here, not inside the HTTP client, so
 # each failed attempt can be written to the trace before the next try.
 _CALL_ATTEMPTS = 3
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
-
-_OPENROUTER_HEADERS = {
-    "HTTP-Referer": "http://127.0.0.1:5173",
-    "X-Title": "EDRAK",
-}
 
 # bind().invoke re-enters EdrakChat.invoke. The outer call owns the retry.
 _IN_CALL: contextvars.ContextVar[bool] = contextvars.ContextVar("edrak_llm_in_call", default=False)
@@ -285,24 +309,24 @@ def get_chat_model(
     temperature: Optional[float] = None,
     base_url: Optional[str] = None,
     max_tokens: Optional[int] = None,
+    num_predict: Optional[int] = None,
     timeout: Optional[float] = None,
     callbacks: Optional[list] = None,
 ) -> EdrakChat:
     """The chat model every component uses.
 
-    `agent` selects which credential is used. Passing it is what keeps one
-    agent's quota separate from another's.
+    Calls go to NVIDIA NIM. `agent` selects a scoped NVIDIA key when one is set.
+    `num_predict` is the name older callers use for the output ceiling.
     """
     return EdrakChat(
-        model=model or settings.OPENROUTER_MODEL,
-        base_url=base_url or settings.OPENROUTER_BASE_URL,
-        api_key=openrouter_key(agent),
-        temperature=settings.OPENROUTER_TEMPERATURE if temperature is None else temperature,
-        max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
-        timeout=timeout or settings.OPENROUTER_TIMEOUT_S,
+        model=model or settings.NVIDIA_MODEL,
+        base_url=base_url or settings.NVIDIA_BASE_URL,
+        api_key=nvidia_key(agent),
+        temperature=settings.NVIDIA_TEMPERATURE if temperature is None else temperature,
+        max_tokens=max_tokens or num_predict or DEFAULT_MAX_TOKENS,
+        timeout=timeout or settings.NVIDIA_TIMEOUT_S,
         max_retries=0,
         edrak_agent=agent or "",
-        default_headers=_OPENROUTER_HEADERS,
         callbacks=callbacks,
     )
 
@@ -332,6 +356,8 @@ def get_structured(
     agent: Optional[str] = None,
     temperature: Optional[float] = None,
     method: str = "json_schema",
+    timeout: Optional[float] = None,
+    provider: Optional[str] = None,
 ):
     """A model bound to `schema` for structured output.
 
@@ -346,7 +372,7 @@ def get_structured(
     through when the instruction is omitted.
     """
     runnable = get_chat_model(
-        model, agent=agent, temperature=temperature
+        model, agent=agent, temperature=temperature, timeout=timeout, provider=provider
     ).with_structured_output(schema, method=method)
     try:
         from edrak.core.observability import get_current_prompt_obj

@@ -6,24 +6,20 @@ from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Literal, TypeVar
 
 import httpx
-from edrak.agents.customer_trends.logging import get_logger
-from edrak.agents.customer_trends.settings import Settings, get_settings
-from edrak.core.llm import EdrakChat, schema_instruction
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, ValidationError
-from tenacity import (
-    AsyncRetrying,
-    retry_if_exception,
-    stop_after_attempt,
-    wait_random_exponential,
-)
+from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_random_exponential
+
+from edrak.agents.customer_trends.logging import get_logger
+from edrak.agents.customer_trends.settings import Settings, get_settings
+from edrak.core.llm import EdrakChat, get_chat_model as get_shared_chat_model, schema_instruction
 
 T = TypeVar("T")
 S = TypeVar("S", bound=BaseModel)
 
-Role = Literal["planner", "analyst", "writer", "branch"]
+Role = Literal["planner", "analyst", "writer", "branch", "relevance"]
 
 _RETRY_ATTEMPTS = 3
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
@@ -40,21 +36,14 @@ class StructuredOutputError(RuntimeError):
 
 
 def get_chat_model(role: Role, *, settings: Settings | None = None) -> EdrakChat:
-    """Build the OpenRouter chat model for a role."""
-    from edrak.core.llm import get_chat_model as build_model
-
+    """Build this worker's model on the shared NVIDIA client, including the relevance filter."""
     s = settings or get_settings()
-    model = (
-        s.openrouter_model_analysis
-        if role == "analyst" and s.openrouter_model_analysis
-        else s.openrouter_model
-    )
+    model = s.openrouter_model_analysis if role == "analyst" and s.openrouter_model_analysis else None
     try:
-        return build_model(
+        return get_shared_chat_model(
             model,
             agent="customer_trends",
             temperature=s.openrouter_temperature,
-            base_url=s.openrouter_base_url,
             timeout=s.openrouter_timeout_s,
         )
     except RuntimeError as exc:

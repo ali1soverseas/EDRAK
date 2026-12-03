@@ -26,7 +26,9 @@ from ..contracts.verification import VerificationDecision, VerificationStatus
 from ..contracts.worker import WorkerNotRegisteredError
 from ..core.action_log import log_action
 from ..DecisionAnalysis.service import run_decision_analysis
+from .artifacts import save_task_artifacts
 from .planner import LlmPlanner, PlanningError
+from .stage_artifacts import save_stage_artifacts
 from .state import RESET, OrchestrationState
 
 logger = logging.getLogger(__name__)
@@ -64,6 +66,13 @@ def make_decision_analysis_node():
     ) -> dict[str, Any]:
         raw_cross_signal = state.get("cross_signal")
         request = state.get("request")
+        run_id = getattr(request, "request_id", None)
+        if run_id is None:
+            run_id = (
+                raw_cross_signal.get("research_run_id")
+                if isinstance(raw_cross_signal, dict)
+                else getattr(raw_cross_signal, "research_run_id", None)
+            )
     
         if not raw_cross_signal:
             message = (
@@ -73,6 +82,13 @@ def make_decision_analysis_node():
 
             logger.warning(message)
             # Missing upstream output is a skip, not a provider exhaustion or a crash.
+            save_stage_artifacts(
+                run_id,
+                "decision",
+                {"business_request": request, "cross_signal": raw_cross_signal},
+                {"status": "skipped", "reason": message},
+            )
+
             return {
                 "decision_analysis": None,
                 "error": message,
@@ -85,12 +101,19 @@ def make_decision_analysis_node():
             )
 
             logger.error(message)
+            save_stage_artifacts(
+                run_id,
+                "decision",
+                {"business_request": request, "cross_signal": raw_cross_signal},
+                {"status": "skipped", "reason": message},
+            )
 
             return {
                 "decision_analysis": None,
                 "error": message,
             }
 
+        decision_input: DecisionAnalysisInput | None = None
         try:
             if isinstance(raw_cross_signal, CrossSignalOutput):
                 cross_signal = raw_cross_signal
@@ -125,8 +148,13 @@ def make_decision_analysis_node():
                 result = await run_decision_analysis(
                     decision_input=decision_input
                 )
-
                 dumped_result = result.model_dump(mode="json")
+                save_stage_artifacts(
+                    decision_input.research_run_id,
+                    "decision",
+                    decision_input,
+                    dumped_result,
+                )
 
                 logger.info(
                     "Decision Analysis finished for run %s with status %s",
@@ -153,6 +181,15 @@ def make_decision_analysis_node():
                 )
             except Exception:  # noqa: BLE001
                 pass
+            save_stage_artifacts(
+                run_id,
+                "decision",
+                decision_input or {
+                    "business_request": request,
+                    "cross_signal": raw_cross_signal,
+                },
+                {"status": "failed", "error": f"{type(exc).__name__}: {exc}"},
+            )
 
             return {
                 "decision_analysis": None,
@@ -185,16 +222,16 @@ def run_task(task: ResearchTask, registry: WorkerRegistry) -> WorkerResult:
     """
     try:
         worker = registry.get(task.worker)
-    except WorkerNotRegisteredError as exc:
-        return _failed(task, str(exc))
-
-    try:
         result = WorkerResult.model_validate(worker.run(task))
+    except WorkerNotRegisteredError as exc:
+        result = _failed(task, str(exc))
     except ValidationError as exc:
-        return _failed(task, f"worker returned an invalid WorkerResult: {exc}")
+        result = _failed(task, f"worker returned an invalid WorkerResult: {exc}")
     # A worker is third-party code. Any failure is contained, not propagated.
     except Exception as exc:  # noqa: BLE001
-        return _failed(task, f"worker raised {type(exc).__name__}: {exc}")
+        result = _failed(task, f"worker raised {type(exc).__name__}: {exc}")
+
+    save_task_artifacts(task, result)
     # Numbers are the metrics agent's job (metrics_node): it reads what every worker saved,
     # hunts for what is missing and checks the checklist. A worker is never re-run for a figure.
     return result
@@ -301,36 +338,55 @@ def verification_gate_node(state: OrchestrationState) -> OrchestrationState:
     from ..verification.graph import run as run_verification
 
     with agent_scope("verification"):
+        verification_input = VerificationInput(
+            request=state["request"],
+            agent_outputs=state.get("results") or [],
+        )
         buffer = io.StringIO()
+        result = None
         try:
             with contextlib.redirect_stdout(buffer):
-                result = run_verification(
-                    VerificationInput(
-                        request=state["request"],
-                        agent_outputs=state.get("results") or [],
-                    )
-                )
+                result = run_verification(verification_input)
         except Exception as exc:  # noqa: BLE001 - never crash the pipeline here
-            # CANNOT_COMPLETE, not REPLAN_REQUIRED: the latter must name targeted actions, and nothing
-            # here can. The person at the review checkpoint decides whether to re-plan.
             record_event(
                 "failure",
                 agent="verification",
                 level="ERROR",
                 message=f"{type(exc).__name__}: {exc}",
             )
-            return {
+            # CANNOT_COMPLETE, not REPLAN_REQUIRED: the latter must name targeted actions, and nothing
+            # here can. The person at the review checkpoint decides whether to re-plan.
+            decision = VerificationDecision(
+                status=VerificationStatus.CANNOT_COMPLETE,
+                summary=f"verification stage raised {type(exc).__name__}: {exc}",
+            )
+            update = {
                 **state,
-                "verification": VerificationDecision(
-                    status=VerificationStatus.CANNOT_COMPLETE,
-                    summary=f"verification stage raised {type(exc).__name__}: {exc}",
-                ),
+                "verification": decision,
             }
+            stage_output: Any = {"decision": decision, "error": f"{type(exc).__name__}: {exc}"}
+        else:
+            update = {
+                **state,
+                "verification": result.decision,
+                "verification_result": result,
+            }
+            stage_output = result
         finally:
             captured = buffer.getvalue()
 
         if captured.strip():
             log_action("verification", captured)
+
+        save_stage_artifacts(
+            verification_input.request.request_id,
+            "verification",
+            verification_input,
+            stage_output,
+        )
+
+        if result is None:
+            return update
 
         print(
             f"  [verification] {result.decision.status.value} "
@@ -338,11 +394,8 @@ def verification_gate_node(state: OrchestrationState) -> OrchestrationState:
             f"-> artifacts/logs/verification.log"
         )
 
-        return {
-            **state,
-            "verification": result.decision,
-            "verification_result": result,
-        }
+        return update
+
 
 
 async def cross_signal_node(state: OrchestrationState) -> OrchestrationState:
@@ -355,9 +408,19 @@ async def cross_signal_node(state: OrchestrationState) -> OrchestrationState:
     raw = state.get("verification_result")
     if raw is None:
         print("  [cross_signal] skipped: no verification result")
+        save_stage_artifacts(
+            getattr(state.get("request"), "request_id", None),
+            "cross_signal",
+            {"verification_result": raw, "business_request": state.get("request")},
+            {"status": "skipped", "reason": "No verification result."},
+        )
         return {**state, "cross_signal": None}
 
     with agent_scope("cross_signal"):
+        stage_input: Any = {
+            "verification_result": raw,
+            "business_request": state.get("request"),
+        }
         try:
             payload = (
                 raw
@@ -376,6 +439,7 @@ async def cross_signal_node(state: OrchestrationState) -> OrchestrationState:
                 }
             )
             cs_input = build_cross_signal_input(verified_only, state["request"])
+            stage_input = cs_input
             output = await run_cross_signal(cs_input)
         except Exception as exc:  # noqa: BLE001 - never crash the pipeline here
             print(f"  [cross_signal] failed: {type(exc).__name__}: {exc}")
@@ -385,9 +449,16 @@ async def cross_signal_node(state: OrchestrationState) -> OrchestrationState:
                 level="ERROR",
                 message=f"{type(exc).__name__}: {exc}",
             )
+            save_stage_artifacts(
+                getattr(state.get("request"), "request_id", None),
+                "cross_signal",
+                stage_input,
+                {"status": "failed", "error": f"{type(exc).__name__}: {exc}"},
+            )
             return {**state, "cross_signal": None}
 
         dumped = output.model_dump(mode="json")
+        save_stage_artifacts(cs_input.research_run_id, "cross_signal", stage_input, dumped)
         print("\n" + "=" * 72)
         print("[cross_signal] OUTPUT")
         print("=" * 72)
@@ -397,6 +468,7 @@ async def cross_signal_node(state: OrchestrationState) -> OrchestrationState:
             f"({len(dumped.get('signals') or [])} signals)"
         )
         return {**state, "cross_signal": dumped}
+
 
 
 def exhausted_node(state: OrchestrationState) -> OrchestrationState:

@@ -1,17 +1,17 @@
-"""The competitor worker: relevant sources only, a bounded loop, grounded findings, a comparison."""
+"""The competitor worker: relevant sources only, a bounded loop, grounded findings."""
 
 from __future__ import annotations
+
+import json
+from types import SimpleNamespace
 
 import pytest
 
 from edrak.agents.competitor_intelligence import nodes, sources
 from edrak.agents.competitor_intelligence.socials import normalise_profile, profiles_in_html
 from edrak.agents.competitor_intelligence.state import (
-    ComparisonReport,
-    CompetitorAssessment,
     CompetitorProfile,
     ConsolidatedRequirement,
-    DimensionComparison,
     FindingList,
     LLMFinding,
     MAX_QUERIES_TOTAL,
@@ -99,6 +99,53 @@ def test_grounding_refuses_invented_numbers_and_unsupported_claims():
     assert nodes.grounding_problem("Kanz Pay offers payroll for enterprises in Saudi Arabia.", PRICING_TEXT)
 
 
+def test_structured_output_recovers_from_none_with_valid_json(monkeypatch):
+    class Model:
+        def with_structured_output(self, _schema, method):
+            assert method == "json_schema"
+            return SimpleNamespace(invoke=lambda _messages: None)
+
+        def invoke(self, _messages):
+            return SimpleNamespace(content=json.dumps({
+                "requirements": [{
+                    "competitor": "Intel",
+                    "requirement": "Current AI accelerator products and release status.",
+                }]
+            }))
+
+    monkeypatch.setattr(nodes, "llm", lambda: Model())
+
+    result = nodes.call_structured("requirements prompt", ResearchRequirements, retries=0)
+
+    assert result == ResearchRequirements(requirements=[
+        ResearchRequirement(
+            competitor="Intel",
+            requirement="Current AI accelerator products and release status.",
+        )
+    ])
+
+
+def test_structured_output_reports_provider_error_when_failure_is_fatal(monkeypatch):
+    class Structured:
+        def invoke(self, _messages):
+            raise ConnectionError("provider unavailable")
+
+    class Model:
+        def with_structured_output(self, _schema, method):
+            assert method == "json_schema"
+            return Structured()
+
+    monkeypatch.setattr(nodes, "llm", lambda: Model())
+
+    with pytest.raises(RuntimeError, match="ConnectionError: provider unavailable"):
+        nodes.call_structured(
+            "requirements prompt",
+            ResearchRequirements,
+            retries=0,
+            raise_on_failure=True,
+        )
+
+
 def test_the_router_stops_on_stages_budget_and_lack_of_progress():
     open_req = [{"requirement_id": "R1", "competitor": "A", "requirement": "x"}]
     assert nodes.research_router({"missing_information": []}) == "finish"
@@ -126,7 +173,7 @@ class FakeTavily:
         }
 
 
-def fake_structured(prompt, model_class, strong=False, retries=1):
+def fake_structured(prompt, model_class, strong=False, retries=1, **kwargs):
     if model_class is ResearchRequirements:
         return ResearchRequirements(requirements=[
             ResearchRequirement(competitor="Kanz Pay", requirement=f"Pricing plan detail {i}") for i in range(9)
@@ -146,18 +193,6 @@ def fake_structured(prompt, model_class, strong=False, retries=1):
         return CompetitorProfile(overview="Kanz Pay sells invoicing plans.", requirements=[
             ConsolidatedRequirement(requirement_id="R1", summary="Growth is 299 EGP per month.", evidence_source_ids=["S1"]),
         ])
-    if model_class is ComparisonReport:
-        return ComparisonReport(
-            executive_summary="Comparable pricing structures.",
-            dimensions=[DimensionComparison(
-                dimension="Pricing and packaging",
-                target_position="Our entry plan is 89 EGP.",
-                assessments=[CompetitorAssessment(competitor="Kanz Pay", summary="Kanz Pay charges 99 EGP for Starter.",
-                                                  relative_to_target="comparable", confidence="medium",
-                                                  requirement_ids=["R1"])],
-                takeaway="Both sell monthly plans.",
-            )],
-        )
     raise AssertionError(model_class)
 
 
@@ -170,7 +205,22 @@ def offline(monkeypatch):
     return fake
 
 
-def test_a_run_is_bounded_grounded_and_returns_the_comparison(offline):
+def test_worker_result_omits_comparison_matrix_even_if_state_contains_one():
+    result = nodes.build_worker_result({
+        "task_id": "comparison-disabled",
+        "competitors": [],
+        "verified_findings": [],
+        "search_results": [],
+        "comparison": {
+            "executive_summary": "Comparison should not be published.",
+            "dimensions": [{"dimension": "Pricing"}],
+        },
+    })
+
+    assert "comparison_matrix" not in result.metadata
+
+
+def test_a_run_is_bounded_grounded_and_omits_the_comparison_report(offline):
     from edrak.agents.competitor_intelligence import run_research
 
     task = ResearchTask(
@@ -199,7 +249,6 @@ def test_a_run_is_bounded_grounded_and_returns_the_comparison(offline):
     # The invented customer count is not in the sources, so it was refused.
     assert not any("10,000" in s for s in statements)
     assert any(f.category is FindingCategory.PRICING_PACKAGING for f in result.findings)
-    assert any(f.category is FindingCategory.POSITIONING for f in result.findings)
 
     # Only cited sources are evidence, the content farm never is, and the fact is a passage.
     urls = {e.source_url for e in result.evidence}
@@ -207,7 +256,5 @@ def test_a_run_is_bounded_grounded_and_returns_the_comparison(offline):
     assert result.evidence[0].source_type is SourceType.PRICING_PAGE
     assert len(result.evidence[0].extracted_fact) <= 500
 
-    matrix = result.metadata["comparison_matrix"]
-    assert matrix["dimensions"][0]["cells"][0]["relative_to_target"] == "comparable"
-    assert matrix["dimensions"][0]["cells"][0]["evidence_ids"]
+    assert "comparison_matrix" not in result.metadata
     assert result.metadata["competitors"][0]["official_domains"] == ["kanzpay.example"]

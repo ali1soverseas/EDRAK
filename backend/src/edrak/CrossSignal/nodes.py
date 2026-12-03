@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -11,24 +12,22 @@ from langchain_core.messages import (
     SystemMessage,
 )
 
+from ..contracts.base import new_id
 from ..contracts.CrossSignal import (
     CrossSignal,
     CrossSignalInput,
     CrossSignalOutput,
     CrossSignalSummary,
     DecisionReadyContext,
+    SignalType,
 )
-
-from ..contracts.base import new_id
-
 from ..core.llm import schema_instruction
-
 from .state import (
     CrossSignalSettings,
     CrossSignalState,
     SignalDetectionResult,
 )
-
+from .tracing import trace_cross_signal
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +38,9 @@ logger = logging.getLogger(__name__)
 
 
 LENSES = (
-    "strategic_patterns",
+    "strategic_alignment",
+    "dependencies_and_evidence_gaps",
     "timing_and_momentum",
-    "decision_implications",
 )
 
 
@@ -71,7 +70,6 @@ def _safe_json(value: Any) -> str:
         )
 
     except Exception:
-
         return str(value)
 
 
@@ -88,7 +86,6 @@ def _finding_id(
         finding,
         "finding_id",
     ):
-
         return str(
             finding.finding_id
         ).strip()
@@ -97,7 +94,6 @@ def _finding_id(
         finding,
         dict,
     ):
-
         return str(
             finding.get(
                 "finding_id",
@@ -116,7 +112,6 @@ def _finding_statement(
         finding,
         "statement",
     ):
-
         return str(
             finding.statement
         ).strip()
@@ -125,7 +120,6 @@ def _finding_statement(
         finding,
         dict,
     ):
-
         return str(
             finding.get(
                 "statement",
@@ -152,7 +146,6 @@ def _finding_worker(
         finding,
         "worker",
     ):
-
         return getattr(
             finding,
             "worker",
@@ -162,7 +155,6 @@ def _finding_worker(
         finding,
         dict,
     ):
-
         return finding.get(
             "worker"
         )
@@ -195,7 +187,6 @@ def _finding_quality(
         finding,
         "evidence_quality",
     ):
-
         return _enum_value(
             finding.evidence_quality
         )
@@ -204,7 +195,6 @@ def _finding_quality(
         finding,
         dict,
     ):
-
         return str(
             finding.get(
                 "evidence_quality",
@@ -223,9 +213,7 @@ def _finding_confidence(
         finding,
         "confidence",
     ):
-
         try:
-
             return float(
                 finding.confidence
             )
@@ -234,16 +222,13 @@ def _finding_confidence(
             TypeError,
             ValueError,
         ):
-
             return 0.0
 
     if isinstance(
         finding,
         dict,
     ):
-
         try:
-
             return float(
                 finding.get(
                     "confidence",
@@ -255,10 +240,38 @@ def _finding_confidence(
             TypeError,
             ValueError,
         ):
-
             return 0.0
 
     return 0.0
+
+
+def _request_entities(cross_input: CrossSignalInput) -> list[str]:
+    """Return the company and named competitors whose mentions need support."""
+    request = cross_input.business_request
+    profile = request.company_profile
+    context = request.business_context
+    entities = [profile.name, *profile.aliases, *context.targets]
+    entities.extend(competitor.name for competitor in context.competitors)
+    entities.extend(
+        re.sub(
+            r"\s+(?:corporation|incorporated|inc\.?|corp\.?|limited|ltd\.?|llc)\.?$",
+            "",
+            entity,
+            flags=re.IGNORECASE,
+        )
+        for entity in list(entities)
+    )
+    return _unique_nonempty(entities)
+
+
+def _mentions_entity(text: str, entity: str) -> bool:
+    return bool(
+        re.search(
+            rf"(?<!\w){re.escape(entity)}(?!\w)",
+            text,
+            flags=re.IGNORECASE,
+        )
+    )
 
 
 # ============================================================================
@@ -274,7 +287,6 @@ def _support_finding_id(
         support,
         "finding_id",
     ):
-
         return str(
             support.finding_id
         ).strip()
@@ -283,7 +295,6 @@ def _support_finding_id(
         support,
         dict,
     ):
-
         return str(
             support.get(
                 "finding_id",
@@ -303,7 +314,6 @@ def _set_support_finding_id(
         support,
         dict,
     ):
-
         support[
             "finding_id"
         ] = finding_id
@@ -311,22 +321,18 @@ def _set_support_finding_id(
         return support
 
     try:
-
         support.finding_id = finding_id
 
         return support
 
     except Exception:
-
         pass
 
     if hasattr(
         support,
         "model_copy",
     ):
-
         try:
-
             return support.model_copy(
                 update={
                     "finding_id": finding_id
@@ -334,7 +340,6 @@ def _set_support_finding_id(
             )
 
         except Exception:
-
             pass
 
     return support
@@ -395,7 +400,6 @@ def _extract_reference_candidates(
             candidate
             and candidate not in candidates
         ):
-
             candidates.append(
                 candidate
             )
@@ -408,10 +412,7 @@ def _extract_reference_candidates(
         raw.upper()
     )
 
-    # ------------------------------------------------------------------
     # F1 / F01 / f1 / F-1 / F_1
-    # ------------------------------------------------------------------
-
     match = re.search(
         r"\bF[\s_-]*(\d+)\b",
         raw,
@@ -419,7 +420,6 @@ def _extract_reference_candidates(
     )
 
     if match:
-
         number = int(
             match.group(1)
         )
@@ -432,10 +432,7 @@ def _extract_reference_candidates(
             f"F{number:02d}"
         )
 
-    # ------------------------------------------------------------------
     # finding_1 / finding 1 / Finding F1
-    # ------------------------------------------------------------------
-
     match = re.search(
         r"\bfinding[\s_-]*f?(\d+)\b",
         raw,
@@ -443,7 +440,6 @@ def _extract_reference_candidates(
     )
 
     if match:
-
         number = int(
             match.group(1)
         )
@@ -456,15 +452,11 @@ def _extract_reference_candidates(
             f"F{number:02d}"
         )
 
-    # ------------------------------------------------------------------
     # Pure number
-    # ------------------------------------------------------------------
-
     if re.fullmatch(
         r"\d+",
         raw,
     ):
-
         number = int(
             raw
         )
@@ -495,20 +487,12 @@ def _resolve_finding_id(
     if not candidates:
         return None
 
-    # ------------------------------------------------------------------
     # Exact actual finding ID.
-    # ------------------------------------------------------------------
-
     for candidate in candidates:
-
         if candidate in findings_by_id:
-
             return candidate
 
-    # ------------------------------------------------------------------
     # Case-insensitive actual ID.
-    # ------------------------------------------------------------------
-
     actual_ids = {
         str(actual_id)
         .strip()
@@ -518,19 +502,14 @@ def _resolve_finding_id(
     }
 
     for candidate in candidates:
-
         actual_id = actual_ids.get(
             candidate.lower()
         )
 
         if actual_id:
-
             return actual_id
 
-    # ------------------------------------------------------------------
     # Alias resolution.
-    # ------------------------------------------------------------------
-
     aliases = {
         str(alias)
         .strip()
@@ -540,13 +519,11 @@ def _resolve_finding_id(
     }
 
     for candidate in candidates:
-
         actual_id = aliases.get(
             candidate.upper()
         )
 
         if actual_id:
-
             return actual_id
 
     return None
@@ -575,7 +552,6 @@ def _actual_supporting_findings(
     for support in (
         signal.supporting_findings
     ):
-
         raw_id = _support_finding_id(
             support
         )
@@ -641,7 +617,6 @@ def _actual_domains(
     )
 
     for finding in findings:
-
         worker = _finding_worker(
             finding
         )
@@ -717,7 +692,6 @@ def _weakest_quality(
     )
 
     if not findings:
-
         return signal.evidence_quality
 
     qualities: list[
@@ -725,12 +699,10 @@ def _weakest_quality(
     ] = []
 
     for finding in findings:
-
         if hasattr(
             finding,
             "evidence_quality",
         ):
-
             quality = (
                 finding.evidence_quality
             )
@@ -739,13 +711,11 @@ def _weakest_quality(
             finding,
             dict,
         ):
-
             quality = finding.get(
                 "evidence_quality"
             )
 
         else:
-
             quality = None
 
         qualities.append(
@@ -756,7 +726,6 @@ def _weakest_quality(
         )
 
     if not qualities:
-
         return signal.evidence_quality
 
     _, weakest = min(
@@ -780,7 +749,7 @@ def _weakest_quality(
 # This normalization is ONLY for deterministic duplicate detection.
 #
 # It is NOT used to determine whether a relationship exists.
-#
+# ============================================================================
 
 
 def _normalize_text(
@@ -945,18 +914,15 @@ def _is_duplicate_signal(
         same_type
         and support_overlap >= 0.75
     ):
-
         return True
 
     if (
         support_overlap >= 0.60
         and text_similarity >= 0.50
     ):
-
         return True
 
     if text_similarity >= 0.78:
-
         return True
 
     return False
@@ -1045,7 +1011,6 @@ def _build_findings_digest(
         findings,
         start=1,
     ):
-
         actual_id = _finding_id(
             finding
         )
@@ -1091,7 +1056,6 @@ def _build_business_digest(
     )
 
     try:
-
         payload = (
             business_request.model_dump(
                 mode="json"
@@ -1099,7 +1063,6 @@ def _build_business_digest(
         )
 
     except AttributeError:
-
         payload = dict(
             business_request
         )
@@ -1206,11 +1169,10 @@ Do not prescribe actions.
 Do not use information outside the supplied input.
 """
 
-    if lens == "strategic_patterns":
-
+    if lens == "strategic_alignment":
         return base + """
 
-CURRENT LENS: STRATEGIC PATTERNS
+CURRENT LENS: STRATEGIC ALIGNMENT
 
 Focus on:
 
@@ -1219,18 +1181,33 @@ Focus on:
 - capability relationships
 - competitive relationships
 - differentiation
-- meaningful gaps
 - relationships between the business context and observed developments
 - patterns that may matter to downstream strategic evaluation
 
 Do not convert observations into recommendations.
 """
 
-    if lens == "timing_and_momentum":
-
+    if lens == "dependencies_and_evidence_gaps":
         return base + """
 
-CURRENT LENS: TIMING AND MOMENTUM
+CURRENT LENS: DEPENDENCIES & EVIDENCE GAPS
+
+Focus on:
+
+- dependencies
+- prerequisites and enablers
+- bottlenecks and constraints
+- important unanswered business questions
+- gaps in verified evidence coverage
+
+A gap means insufficient verified coverage. It is not proof that a
+capability does not exist.
+"""
+
+    if lens == "timing_and_momentum":
+        return base + """
+
+CURRENT LENS: TIMING & MOMENTUM
 
 Focus on:
 
@@ -1248,31 +1225,7 @@ Focus on:
 Do not create multiple signals for the same underlying movement.
 """
 
-    return base + """
-
-CURRENT LENS: DECISION IMPLICATIONS
-
-Focus on:
-
-- dependencies
-- affected business areas
-- opportunity relevance
-- risk relevance
-- decision areas
-- decision questions
-- implications requiring downstream evaluation
-
-A decision question must identify something that requires strategic
-evaluation.
-
-It must NOT prescribe an action.
-
-For example, a valid decision question asks what level of competitive
-response, investment, positioning, packaging, deployment model, or
-priority should be evaluated.
-
-It does not tell the Decision Agent which option to choose.
-"""
+    raise ValueError(f"Unknown Cross-Signal lens: {lens}")
 
 
 def _lens_human_prompt(
@@ -1400,6 +1353,14 @@ SEMANTIC RULES
 
 6. Never invent facts.
 
+6a. Every named company, product, market, or technology in a signal must appear
+in at least one of that signal's supporting finding statements. Do not add a
+competitor merely to create a comparison.
+
+6b. Do not add dates, quantities, percentages, or other numbers unless they
+appear in the supporting finding statements. F-number aliases are references,
+not evidence for a numeric claim.
+
 7. Never introduce unsupported competitors, products, markets,
    technologies, risks, opportunities, or business areas.
 
@@ -1474,6 +1435,11 @@ class CrossSignalNodes:
         state: CrossSignalState,
     ) -> dict[str, Any]:
 
+        trace_cross_signal(
+            "prepare.started",
+            state,
+        )
+
         cross_input = state[
             "input"
         ]
@@ -1492,10 +1458,7 @@ class CrossSignalNodes:
             str,
         ] = {}
 
-        # ------------------------------------------------------------------
         # Index verified findings.
-        # ------------------------------------------------------------------
-
         for index, finding in enumerate(
             findings,
             start=1,
@@ -1568,7 +1531,7 @@ class CrossSignalNodes:
             len(finding_aliases),
         )
 
-        return {
+        result = {
             "findings_by_id": findings_by_id,
 
             "finding_aliases": finding_aliases,
@@ -1601,6 +1564,18 @@ class CrossSignalNodes:
             },
         }
 
+        trace_cross_signal(
+            "prepare.completed",
+            state,
+            verified_findings=len(findings),
+            indexed_findings=len(findings_by_id),
+            finding_aliases=len(finding_aliases),
+            lens_count=len(LENSES),
+            warnings=warnings,
+        )
+
+        return result
+
     # ========================================================================
     # ROUTING
     # ========================================================================
@@ -1621,17 +1596,16 @@ class CrossSignalNodes:
         state: CrossSignalState,
     ) -> dict[str, Any]:
 
-        findings_digest = state[
-            "findings_digest"
-        ]
+        trace_cross_signal(
+            "detect_signals.started",
+            state,
+            lens_count=len(LENSES),
+        )
 
-        business_digest = state[
-            "business_digest"
-        ]
+        findings_digest = state["findings_digest"]
+        business_digest = state["business_digest"]
 
-        all_signals: list[
-            CrossSignal
-        ] = []
+        all_signals: list[CrossSignal] = []
 
         per_lens_limit = min(
             self.settings.max_signals_per_lens,
@@ -1643,45 +1617,36 @@ class CrossSignalNodes:
             len(LENSES),
         )
 
-        # json_schema stated explicitly, plus the schema restated in the prompt
-        # at each call site. Both are required: left to the library default with
-        # no instruction this scored 0/5, returning the bare signals array
-        # instead of the object wrapping it. With both, 5/5.
+        # Use the existing structured-output schema.
         structured_llm = self.llm.with_structured_output(
-            SignalDetectionResult, method="json_schema"
+            SignalDetectionResult,
+            method="json_schema",
         )
 
         for lens in LENSES:
-
-            logger.info(
-                "Running Cross-Signal lens=%s",
-                lens,
-            )
-
-            system_prompt = (
-                _lens_system_prompt(
-                    lens
+            try:
+                trace_cross_signal(
+                    "detect_signals.lens_started",
+                    state,
+                    lens=lens,
+                    max_signals=per_lens_limit,
                 )
-            )
 
-            human_prompt = (
-                _lens_human_prompt(
+                logger.info("Running Cross-Signal lens=%s", lens)
+
+                system_prompt = _lens_system_prompt(lens)
+
+                human_prompt = _lens_human_prompt(
                     lens=lens,
                     business_digest=business_digest,
                     findings_digest=findings_digest,
                     max_signals=per_lens_limit,
                 )
-            )
 
-            response = await (
-                structured_llm.ainvoke(
+                response = await structured_llm.ainvoke(
                     [
-                        SystemMessage(
-                            content=system_prompt
-                        ),
-                        HumanMessage(
-                            content=human_prompt
-                        ),
+                        SystemMessage(content=system_prompt),
+                        HumanMessage(content=human_prompt),
                         HumanMessage(
                             content=schema_instruction(
                                 SignalDetectionResult
@@ -1689,52 +1654,108 @@ class CrossSignalNodes:
                         ),
                     ]
                 )
-            )
 
-            if isinstance(
-                response,
-                SignalDetectionResult,
-            ):
+                if isinstance(response, SignalDetectionResult):
+                    signals = response.signals
+                else:
+                    # Handle dictionary-like structured output.
+                    parsed = SignalDetectionResult.model_validate(response)
+                    signals = parsed.signals
 
-                signals = response.signals
+                accepted = 0
+                discarded = 0
 
-            else:
+                for signal in signals:
+                    try:
+                        # Reject candidates without two distinct support
+                        # references before adding them to the pipeline.
+                        support_ids = {
+                            _support_finding_id(item)
+                            for item in signal.supporting_findings
+                            if _support_finding_id(item)
+                        }
 
-                signals = (
-                    SignalDetectionResult
-                    .model_validate(
-                        response
-                    )
-                    .signals
+                        if len(support_ids) < 2:
+                            discarded += 1
+                            logger.warning(
+                                "Discarding weak signal from lens=%s: "
+                                "only %d distinct supporting finding(s).",
+                                lens,
+                                len(support_ids),
+                            )
+                            continue
+
+                        signal.signal_id = new_id()
+                        all_signals.append(signal)
+                        accepted += 1
+
+                    except Exception:
+                        discarded += 1
+                        logger.exception(
+                            "Discarding malformed candidate from lens=%s",
+                            lens,
+                        )
+                        continue
+
+                logger.info(
+                    "Lens %s completed: accepted=%d discarded=%d",
+                    lens,
+                    accepted,
+                    discarded,
                 )
 
-            logger.info(
-                "Lens %s produced %d candidates",
-                lens,
-                len(signals),
-            )
-
-            for signal in signals:
-
-                # Do not apply keyword-based recommendation filtering.
-                #
-                # The LLM is explicitly instructed in the system/human
-                # prompt to keep Cross-Signal analytical and leave
-                # recommendations to the Decision stage.
-
-                signal.signal_id = new_id()
-
-                all_signals.append(
-                    signal
+                trace_cross_signal(
+                    "detect_signals.lens_completed",
+                    state,
+                    lens=lens,
+                    accepted=accepted,
+                    discarded=discarded,
+                    returned_signals=len(signals),
+                    total_candidates=len(all_signals),
                 )
+
+            except Exception as exc:
+                # A failure in one lens must not stop the remaining lenses.
+                logger.exception(
+                    "Cross-Signal lens=%s failed; continuing to next lens. "
+                    "Error: %s",
+                    lens,
+                    exc,
+                )
+
+                trace_cross_signal(
+                    "detect_signals.lens_failed",
+                    state,
+                    lens=lens,
+                    error=str(exc),
+                    error_type=type(exc).__name__,
+                )
+
+                continue
 
         logger.info(
-            "Detection completed: candidates=%d",
+            "Cross-Signal detection completed: total_candidates=%d",
             len(all_signals),
         )
 
+        trace_cross_signal(
+            "detect_signals.completed",
+            state,
+            total_candidates=len(all_signals),
+            lenses=len(LENSES),
+        )
+
+        # Always return a valid state update, even if every lens fails.
         return {
             "candidate_signals": all_signals,
+            "warnings": (
+                state.get("warnings", [])
+                + (
+                    ["Cross-Signal detection produced no valid candidates."]
+                    if not all_signals
+                    else []
+                )
+            ),
         }
 
     # ========================================================================
@@ -1746,6 +1767,15 @@ class CrossSignalNodes:
         state: CrossSignalState,
     ) -> dict[str, Any]:
 
+        trace_cross_signal(
+            "collect_signals.started",
+            state,
+            candidate_count=len(
+                state.get("candidate_signals", [])
+            ),
+        )
+
+        request_entities = _request_entities(state["input"])
         candidates = list(
             state.get(
                 "candidate_signals",
@@ -1778,10 +1808,7 @@ class CrossSignalNodes:
 
         references_seen = 0
 
-        # ------------------------------------------------------------------
         # Process candidates.
-        # ------------------------------------------------------------------
-
         for signal_index, signal in enumerate(
             candidates,
             start=1,
@@ -1831,7 +1858,6 @@ class CrossSignalNodes:
                     continue
 
                 if resolved_id in seen_ids:
-
                     continue
 
                 support = (
@@ -1855,10 +1881,7 @@ class CrossSignalNodes:
                 normalized_support
             )
 
-            # ----------------------------------------------------------------
             # Minimum two distinct findings.
-            # ----------------------------------------------------------------
-
             if (
                 len(
                     signal.supporting_findings
@@ -1881,10 +1904,7 @@ class CrossSignalNodes:
 
                 continue
 
-            # ----------------------------------------------------------------
             # Recover actual findings.
-            # ----------------------------------------------------------------
-
             actual_findings = (
                 _actual_supporting_findings(
                     signal,
@@ -1901,10 +1921,28 @@ class CrossSignalNodes:
 
                 continue
 
-            # ----------------------------------------------------------------
-            # Derive domains from actual findings.
-            # ----------------------------------------------------------------
+            support_text = " ".join(
+                _finding_statement(finding) for finding in actual_findings
+            ).casefold()
+            unsupported_entities = [
+                entity
+                for entity in request_entities
+                if _mentions_entity(signal.signal, entity)
+                and not _mentions_entity(support_text, entity)
+            ]
+            if unsupported_entities:
+                discarded_insufficient_support += 1
+                logger.warning(
+                    (
+                        "Discarding candidate=%d: named entities lack supporting "
+                        "findings: %s"
+                    ),
+                    signal_index,
+                    ", ".join(unsupported_entities),
+                )
+                continue
 
+            # Derive domains from actual findings.
             signal.domains_involved = (
                 _actual_domains(
                     signal,
@@ -1927,10 +1965,7 @@ class CrossSignalNodes:
 
                 continue
 
-            # ----------------------------------------------------------------
             # Derive evidence quality from actual findings.
-            # ----------------------------------------------------------------
-
             signal.evidence_quality = (
                 _weakest_quality(
                     signal,
@@ -1939,16 +1974,32 @@ class CrossSignalNodes:
                 )
             )
 
+            if (
+                signal.signal_type == SignalType.CONVERGENCE
+                and len(
+                    {
+                        _enum_value(domain)
+                        for domain in signal.domains_involved
+                    }
+                ) < 2
+            ):
+                discarded_insufficient_support += 1
+                logger.warning(
+                    (
+                        "Discarding candidate=%d: convergence requires findings "
+                        "from multiple workers."
+                    ),
+                    signal_index,
+                )
+                continue
+
             signal.signal_id = new_id()
 
             normalized.append(
                 signal
             )
 
-        # ------------------------------------------------------------------
         # Rank candidates.
-        # ------------------------------------------------------------------
-
         normalized.sort(
             key=lambda signal: (
                 _signal_strength(
@@ -1960,10 +2011,7 @@ class CrossSignalNodes:
             reverse=True,
         )
 
-        # ------------------------------------------------------------------
         # Deduplicate.
-        # ------------------------------------------------------------------
-
         final_signals: list[
             CrossSignal
         ] = []
@@ -1990,21 +2038,13 @@ class CrossSignalNodes:
                 len(final_signals)
                 >= self.settings.max_signals
             ):
-
                 break
 
-        # ------------------------------------------------------------------
         # Fresh IDs.
-        # ------------------------------------------------------------------
-
         for signal in final_signals:
-
             signal.signal_id = new_id()
 
-        # ------------------------------------------------------------------
         # Diagnostics.
-        # ------------------------------------------------------------------
-
         stats = {
             **state.get(
                 "stats",
@@ -2031,10 +2071,19 @@ class CrossSignalNodes:
                 resolved_reference_count
             ),
 
-            "support_references_unresolved": (
-                len(
-                    unresolved_references
-                )
+            "support_references_unresolved": sum(
+                1
+                for signal in final_signals
+                for support in signal.supporting_findings
+                if _resolve_finding_id(
+                    _support_finding_id(support),
+                    findings_by_id,
+                    finding_aliases,
+                ) is None
+            ),
+
+            "candidate_support_references_unresolved": len(
+                unresolved_references
             ),
 
             "discarded_missing_support": (
@@ -2045,7 +2094,7 @@ class CrossSignalNodes:
                 discarded_insufficient_support
             ),
 
-            "unresolved_support_references": (
+            "unresolved_candidate_support_references": (
                 _unique_nonempty(
                     unresolved_references,
                     limit=(
@@ -2060,7 +2109,7 @@ class CrossSignalNodes:
             (
                 "Collection completed: "
                 "candidates=%d normalized=%d final=%d "
-                "seen_refs=%d resolved_refs=%d unresolved_refs=%d"
+                "seen_refs=%d resolved_refs=%d unresolved_candidate_refs=%d"
             ),
             len(candidates),
             len(normalized),
@@ -2068,6 +2117,22 @@ class CrossSignalNodes:
             references_seen,
             resolved_reference_count,
             len(unresolved_references),
+        )
+
+        trace_cross_signal(
+            "collect_signals.completed",
+            state,
+            candidate_signals=len(candidates),
+            normalized_signals=len(normalized),
+            final_signals=len(final_signals),
+            support_references_seen=references_seen,
+            support_references_resolved=resolved_reference_count,
+            candidate_support_references_unresolved=len(
+                unresolved_references
+            ),
+            discarded_missing_support=discarded_missing_support,
+            discarded_insufficient_support=discarded_insufficient_support,
+            stats=stats,
         )
 
         return {
@@ -2083,6 +2148,14 @@ class CrossSignalNodes:
         self,
         state: CrossSignalState,
     ) -> dict[str, Any]:
+
+        trace_cross_signal(
+            "summarize.started",
+            state,
+            signal_count=len(
+                state.get("signals", [])
+            ),
+        )
 
         signals = list(
             state.get(
@@ -2117,6 +2190,11 @@ class CrossSignalNodes:
                 ).lower()
             )
 
+            if signal.signal:
+                dominant_patterns.append(
+                    signal.signal
+                )
+
             dependencies.extend(
                 signal.dependencies
             )
@@ -2126,19 +2204,16 @@ class CrossSignalNodes:
             )
 
             if signal_type == "timing":
-
                 timing_signals.append(
                     signal.title
                 )
 
             if signal_type == "momentum":
-
                 momentum_signals.append(
                     signal.title
                 )
 
             if signal.opportunity_relevance:
-
                 opportunity_signals.append(
                     (
                         f"{signal.title}: "
@@ -2147,7 +2222,6 @@ class CrossSignalNodes:
                 )
 
             if signal.risk_relevance:
-
                 risk_signals.append(
                     (
                         f"{signal.title}: "
@@ -2160,7 +2234,6 @@ class CrossSignalNodes:
             )
 
             if signal.strategic_relevance:
-
                 strategic_themes.append(
                     signal.strategic_relevance
                 )
@@ -2242,13 +2315,28 @@ class CrossSignalNodes:
             )
         )
 
-        return {
+        result = {
             "summary": summary,
 
             "decision_ready_context": (
                 decision_ready_context
             ),
         }
+
+        trace_cross_signal(
+            "summarize.completed",
+            state,
+            signal_count=len(signals),
+            dominant_patterns=len(summary.dominant_patterns),
+            important_dependencies=len(summary.important_dependencies),
+            business_impacts=len(summary.business_impacts),
+            evidence_gaps=len(summary.evidence_gaps),
+            decision_questions=len(
+                decision_ready_context.decision_questions
+            ),
+        )
+
+        return result
 
     # ========================================================================
     # DECISION-READY CONTEXT
@@ -2275,7 +2363,6 @@ class CrossSignalNodes:
         )
 
         if not business_goal:
-
             business_goal = (
                 "Evaluate the strategic implications "
                 "of the verified intelligence."
@@ -2314,7 +2401,6 @@ class CrossSignalNodes:
             )
 
             if signal.opportunity_relevance:
-
                 opportunity_indicators.append(
                     (
                         f"{signal.title}: "
@@ -2323,7 +2409,6 @@ class CrossSignalNodes:
                 )
 
             if signal.risk_relevance:
-
                 risk_indicators.append(
                     (
                         f"{signal.title}: "
@@ -2342,13 +2427,11 @@ class CrossSignalNodes:
             )
 
             if signal_type == "timing":
-
                 timing_signals.append(
                     signal.title
                 )
 
             if signal_type == "momentum":
-
                 momentum_signals.append(
                     signal.title
                 )
@@ -2358,7 +2441,6 @@ class CrossSignalNodes:
             )
 
             if signal.decision_question:
-
                 decision_questions.append(
                     signal.decision_question
                 )
@@ -2459,6 +2541,11 @@ class CrossSignalNodes:
         state: CrossSignalState,
     ) -> dict[str, Any]:
 
+        trace_cross_signal(
+            "assemble.started",
+            state,
+        )
+
         cross_input = state[
             "input"
         ]
@@ -2531,6 +2618,22 @@ class CrossSignalNodes:
             ),
         )
 
+        trace_cross_signal(
+            "assemble.completed",
+            state,
+            status="completed",
+            final_signal_count=len(signals),
+            decision_question_count=len(
+                decision_ready_context.decision_questions
+            ),
+            decision_area_count=len(
+                decision_ready_context.decision_areas
+            ),
+            stats=stats,
+            warnings=output.warnings,
+            output=output.model_dump(mode="json"),
+        )
+
         return {
             "output": output,
             "status": "completed",
@@ -2588,7 +2691,6 @@ def _unique_nonempty(
             limit is not None
             and len(result) >= limit
         ):
-
             break
 
     return result
