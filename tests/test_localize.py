@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import re
 
 from edrak.db.connection import get_db
@@ -309,45 +308,33 @@ def test_articles_are_not_left_in_english(research_db_path):
     assert out == _mark_rtl("ع:" + arabic)
 
 
-def test_gpu_stays_untranslated_and_a_bad_cache_row_is_not_reused(research_db_path):
+def test_a_translation_is_stored_even_when_it_drops_an_english_token(research_db_path):
     source = "Buy a GPU this quarter."
+    arabic = "اشتر هذا الربع."
     drain_translations()
-    remember_translation(source, "اشتر هذا الربع.")
-
-    async def story(db):
-        await db.execute(
-            "INSERT INTO text_translations (source_hash, target_lang, source_text, translated_text) VALUES (?, 'ar', ?, ?)",
-            (hashlib.sha256(source.encode()).hexdigest(), source, "اشتر هذا الربع."),
-        )
-        await db.commit()
-        before = await localize_generated(db, {"signal": source}, "ar")
-        remember_translation(source, "ع:" + source)
-        await fill_arabic(db, {"signal": source})
-        after = await localize_generated(db, {"signal": source}, "ar")
-        return before, after
-
-    before, after = _run(research_db_path, story)
-
-    assert before["signal"] == source
-    assert after["signal"].startswith(_mark_rtl("ع:"))
-    assert "GPU" in after["signal"]
-    assert "اشتر هذا الربع" not in after["signal"]
-
-
-def test_a_word_that_starts_with_a_capital_stays_english(research_db_path):
-    source = "Demand from Intel and Blackwell stayed firm."
-    drain_translations()
-    remember_translation(source, "الطلب ظل ثابتاً.")
-    remember_translation(source, "الطلب من Intel و Blackwell ظل ثابتاً.")
+    remember_translation(source, arabic)
 
     async def story(db):
         await fill_arabic(db, {"signal": source})
-        return await localize_generated(db, {"signal": source}, "ar")
+        return await localize_generated(db, {"signal": source}, "ar", fill=False)
 
     out = _run(research_db_path, story)["signal"]
 
-    assert out.startswith(_mark_rtl("ع:"))
-    assert "Intel" in out and "Blackwell" in out
+    assert out == _mark_rtl("ع:" + arabic)
+
+
+def test_a_place_name_may_be_written_in_arabic(research_db_path):
+    source = "NVIDIA's Saudi sovereign deal aligns with GCC sovereign AI investment wave"
+    arabic = "صفقة NVIDIA السيادية في السعودية تتماشى مع موجة الاستثمار في الذكاء الاصطناعي السيادي بدول مجلس التعاون الخليجي"
+    drain_translations()
+
+    async def story(db):
+        await localize_generated(db, {"headline": source, "headline_ar": arabic}, "ar")
+        return await localize_generated(db, {"headline": source}, "ar", fill=False)
+
+    out = _run(research_db_path, story)["headline"]
+
+    assert out == _mark_rtl("ع:" + arabic)
 
 
 def test_a_cross_signal_pair_is_what_an_arabic_read_returns(research_db_path):

@@ -74,35 +74,16 @@ _URL = re.compile(r"https?://\S+")
 _EMAIL = re.compile(r"[\w.+-]+@[\w.-]+")
 _ID = re.compile(r"[0-9a-fA-F-]{16,}")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_PROTECT = re.compile(
-    r"\b(?:[A-Z]{2,}[A-Za-z0-9+./-]{0,24}|[A-Z][a-z]+(?:[A-Z][a-z0-9]+)+|"
-    r"[A-Z][a-zA-Z0-9&+./-]{1,}(?:\s+[A-Z][a-zA-Z0-9&+./-]{1,}){1,4}|"
-    r"[A-Z][a-zA-Z0-9&+./-]{1,})\b"
-)
-_ACRONYM = re.compile(r"\b[A-Z]{2,}s?\b")
-# Product codes stay in English: CoWoS, CoWoS-L, HBM3e, GB200, B200, Q1, FY2026.
-_PRODUCT = re.compile(
-    r"\b(?:"
-    r"[A-Z][a-z]+(?:[A-Z][a-z0-9]+)+"
-    r"|[A-Z][A-Za-z]*\d[A-Za-z0-9]*"
-    r"|[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+"
-    r")\b"
-)
-# Title-case English that is not a company or product name.
-_ORDINARY = frozenset(
-    """
-    list price number annual revenue release total potential current future however recent
-    supply chain loss growth delay offer build partner expand implement negotiate engage
-    maintain hold watch lead accelerate differentiate launch managed service cloud partners
-    availability rack sales buffer inventory enterprise prioritize capacity demand market
-    share software hardware platform using focus create commit what which when where while
-    with from into over after before under their this that these those have been were was
-    are not but for and the per via its our may can will also new more most some any all
-    one two key net raw end top out use used using both each such other than then them you
-    your high low paid plan seat month customers subscribers billed unit publicly reported
-    quarter slower direct native upcoming limited strong rapid quantitative strategic
-    """.split()
-)
+# English field beside the Arabic the model wrote in the same object.
+_AR_TWINS = {
+    "title_ar": "title",
+    "signal_ar": "signal",
+    "interpretation_ar": "interpretation",
+    "decision_question_ar": "decision_question",
+    "headline_ar": "headline",
+    "why_visual_ar": "why_visual",
+    "why_it_matters_ar": "why_it_matters",
+}
 # Invisible Arabic letter. dir="auto" takes direction from the first strong character,
 # so a translation that starts with NVIDIA or GPU would otherwise run left to right.
 _RTL = "\u061c"
@@ -143,12 +124,36 @@ def _cache_hash(text: str, *, option: bool = False) -> str:
 
 
 def remember_translation(english: str, arabic: str) -> None:
-    """Keep one model pair until the next brief fill stores it. A bad Arabic twin is dropped."""
+    """Keep one model pair until the next brief fill stores it."""
     source = (english or "").strip()
     value = (arabic or "").strip()
-    if not source or not _usable_arabic(source, value):
+    if not source or not value:
         return
     _PAIRS.append((source, value))
+
+
+def _harvest_pairs(value: Any) -> None:
+    """Remember Arabic the model already wrote beside an English field, including saved briefs."""
+    if isinstance(value, list):
+        for item in value:
+            _harvest_pairs(item)
+        return
+    if not isinstance(value, dict):
+        return
+    for arabic_key, english_key in _AR_TWINS.items():
+        english = value.get(english_key)
+        arabic = value.get(arabic_key)
+        if isinstance(english, str) and isinstance(arabic, str):
+            remember_translation(english, arabic)
+    gaps = value.get("evidence_gaps")
+    gaps_ar = value.get("evidence_gaps_ar")
+    if isinstance(gaps, list) and isinstance(gaps_ar, list):
+        for english, arabic in zip(gaps, gaps_ar):
+            if isinstance(english, str) and isinstance(arabic, str):
+                remember_translation(english, arabic)
+    for item in value.values():
+        if isinstance(item, (dict, list)):
+            _harvest_pairs(item)
 
 
 def drain_translations() -> list[tuple[str, str]]:
@@ -156,62 +161,6 @@ def drain_translations() -> list[tuple[str, str]]:
     pairs = list(_PAIRS)
     _PAIRS.clear()
     return pairs
-
-
-def _opens_sentence(text: str, start: int, span: str) -> bool:
-    """A short title-case word that opens a sentence is ordinary English, not a name."""
-    if " " in span or not span.istitle() or len(span) >= 12:
-        return False
-    before = text[:start].rstrip(" \t\n\r\"'“”‘’(")
-    return not before or before[-1] in ".!?"
-
-
-def _name_span(text: str, start: int, end: int, span: str) -> tuple[int, str] | None:
-    """Where a capital-word match should stay in English. Drops a word that only opens a sentence."""
-    opener = span.split()[0]
-    if not _opens_sentence(text, start, opener):
-        return start, span
-    if " " not in span:
-        return None
-    rest = start + len(opener)
-    while rest < end and text[rest] == " ":
-        rest += 1
-    if rest >= end:
-        return None
-    return rest, text[rest:end]
-
-
-def _kept_words(text: str, *, titles: bool = True) -> list[str]:
-    """Tokens that must stay in English: all-caps, and, outside options, a capitalised word."""
-    found: list[str] = []
-    seen: set[str] = set()
-
-    def add(span: str) -> None:
-        if span and span not in seen:
-            seen.add(span)
-            found.append(span)
-
-    for match in _ACRONYM.finditer(text):
-        add(match.group(0))
-    for match in _PRODUCT.finditer(text):
-        add(match.group(0))
-    if not titles:
-        return found
-    for match in _PROTECT.finditer(text):
-        kept = _name_span(text, match.start(), match.end(), match.group(0))
-        if kept:
-            add(kept[1])
-    return found
-
-
-
-def _keeps_acronyms(source: str, arabic: str, *, titles: bool = True) -> bool:
-    """A token like GPU stays as written. A translation that drops one is not stored."""
-    return all(
-        token in arabic
-        for token in _kept_words(source, titles=titles)
-        if token.casefold() not in _ORDINARY
-    )
 
 
 def _with_ar_mark(arabic: str) -> str:
@@ -251,39 +200,8 @@ def _strip_repeated_arabic(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", " ".join(kept)).strip()
 
 
-_NUM = re.compile(r"\d+")
-_CURRENCY = re.compile(r"دولار|يورو|جنيه")
-_MONEY = re.compile(r"\$|\bdollars?\b|\bUSD\b|\beuros?\b|\bpounds?\b", re.IGNORECASE)
-
-
-def _invented_number(source: str, arabic: str) -> bool:
-    """A digit run the English sentence does not contain. Placeholder debris looks like one."""
-    allowed = set(_NUM.findall(source))
-    return any(number not in allowed for number in _NUM.findall(arabic))
-
-
-def _invented_currency(source: str, arabic: str) -> bool:
-    """The model turns a price sentence into a dollar amount the English never stated."""
-    return bool(_CURRENCY.search(arabic)) and _MONEY.search(source) is None
-
-
-def _usable_arabic(source: str, arabic: str, *, titles: bool = True) -> bool:
-    """Reject blank, unchanged, Latin-only, invented figures, or a dropped English token."""
-    value = (arabic or "").strip()
-    if not value or value == source.strip():
-        return False
-    if re.search(r"[<>＜＞]|ZQK|\(زك|(?<![A-Za-z])a\d+\b|(?<!\d)810\d{3}(?!\d)", value, re.IGNORECASE):
-        return False
-    if _invented_number(source, value) or _invented_currency(source, value):
-        return False
-    if not _ARABIC.findall(value) or not _keeps_acronyms(source, value, titles=titles):
-        return False
-    return True
-
-
-
-async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str], folded: set[str] | None = None) -> dict[str, str]:
-    """Stored Arabic for these exact strings. A row that dropped an acronym is ignored."""
+async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str]) -> dict[str, str]:
+    """Stored Arabic for these exact strings."""
     found: dict[str, str] = {}
     pending = list(hashes.values())
     for start in range(0, len(pending), 80):
@@ -298,8 +216,7 @@ async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str], folded:
         for row in rows:
             source = str(row["source_text"] or "")
             arabic = _strip_repeated_arabic(str(row["translated_text"] or "").strip())
-            option = source in (folded or ())
-            if hashes.get(source) == row["source_hash"] and _usable_arabic(source, arabic, titles=not option):
+            if arabic and hashes.get(source) == row["source_hash"]:
                 found[source] = arabic
     return found
 
@@ -320,8 +237,6 @@ async def _store_remembered(db: aiosqlite.Connection, fold: set[str]) -> None:
     if not pairs:
         return
     for source, arabic in pairs:
-        if not _usable_arabic(source, arabic, titles=source not in fold):
-            continue
         await _store(db, source, arabic, _cache_hash(source, option=source in fold))
     await db.commit()
 
@@ -348,7 +263,7 @@ async def translate_cached(
             fixed_now[text] = hit
         else:
             rest.append(text)
-    found = await _load_cached(db, {text: _cache_hash(text, option=text in folded) for text in rest}, folded) if rest else {}
+    found = await _load_cached(db, {text: _cache_hash(text, option=text in folded) for text in rest}) if rest else {}
     found.update(fixed_now)
     return _present(found, fixed_now)
 
@@ -535,6 +450,7 @@ async def fill_arabic(
     keys: frozenset[str] | set[str] | None = None,
 ) -> None:
     """Store the model's Arabic for a brief. The caller does not wait on a page request."""
+    _harvest_pairs(payload)
     _chosen, texts, fold = _prepared(payload, keys)
     await translate_cached(db, texts, fill=True, fold=fold)
 
@@ -554,6 +470,8 @@ async def localize_generated(
     """
     if lang != "ar":
         return payload
+    if fill:
+        _harvest_pairs(payload)
     chosen, texts, fold = _prepared(payload, keys)
     mapped = await translate_cached(db, texts, fill=fill, fold=fold)
     return _apply(payload, chosen, mapped)

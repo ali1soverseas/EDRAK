@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-import re
 import sqlite3
 import threading
 from contextlib import asynccontextmanager
@@ -124,27 +123,18 @@ def _apply_additions(path: Path) -> None:
             );
             """
         )
-        # Drop rows the reader ignores: old translator keys, and Arabic that failed the checks.
+        # Drop rows stored under an older cache key. The reader looks up the current key only.
         try:
             rows = conn.execute(
-                "SELECT source_hash, target_lang, source_text, translated_text FROM text_translations"
+                "SELECT source_hash, target_lang, source_text FROM text_translations"
             ).fetchall()
-            for source_hash, target_lang, source_text, translated_text in rows:
-                arabic = str(translated_text or "").strip()
+            for source_hash, target_lang, source_text in rows:
                 source = str(source_text or "")
                 live = {
                     hashlib.sha256((source + "\nv3").encode("utf-8")).hexdigest(),
                     hashlib.sha256((source + "\noption\nv3").encode("utf-8")).hexdigest(),
                 }
-                dropped_acronym = any(token not in arabic for token in re.findall(r"\b[A-Z]{2,}\b", source))
-                stale = source_hash not in live
-                unusable = (
-                    not arabic
-                    or arabic == source.strip()
-                    or not re.search(r"[\u0600-\u06FF]", arabic)
-                    or dropped_acronym
-                )
-                if stale or unusable:
+                if source_hash not in live:
                     conn.execute(
                         "DELETE FROM text_translations WHERE source_hash = ? AND target_lang = ?",
                         (source_hash, target_lang),
