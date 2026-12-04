@@ -69,6 +69,7 @@ class MetricRequirement(ContractModel):
     entity: NonBlankStr
     required: bool = True
     definition: Optional[str] = None
+    label: Optional[str] = None
     preferred_source_types: list[str] = Field(default_factory=list)
     query_hints: list[str] = Field(default_factory=list)
     check_rule: Optional[str] = None

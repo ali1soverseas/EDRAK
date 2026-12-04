@@ -53,6 +53,7 @@ def run_internal_intelligence(task: ResearchTask) -> WorkerResult:
         "retrieved_evidence": [],
         "findings": [],
         "limitations_and_gaps": [],
+        "limitations_and_gaps_ar": [],
         "summary": "",
         "worker_result": None,
         "error": None,

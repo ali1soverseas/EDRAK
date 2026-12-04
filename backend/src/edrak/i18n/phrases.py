@@ -46,12 +46,84 @@ _CHECKPOINT = re.compile(
 )
 _CHOSE = re.compile(r"(.+) chose to (.+?)\.(?: Note: (.+))?$")
 _VERIFY = re.compile(r"Verification completed: (\d+) findings evaluated \((.+)\)\.$")
+_REVIEW_CONFLICT = re.compile(r"^(\d+) of (\d+) findings have conflicting sources and need a revised research plan\.$")
+_REVIEW_PARTIAL = re.compile(r"^(\d+) of (\d+) findings are evidence-backed; (\d+) were insufficient and recorded for follow-up\.$")
+_REVIEW_ALL = re.compile(r"^All (\d+) findings are evidence-backed with no unresolved conflicts\.$")
 _CONTINUE = re.compile(r"Continue without the (.+) worker\. Verification and the brief will mark the evidence as partial\.$")
 _REPLAN = re.compile(r"The Supervisor proposes sending (.+) out again\. You decide at the review\.$")
 _BRIEF_READY = re.compile(r"Brief (\d+) is ready: (.+)$")
 _REVIEW_FOUND = re.compile(r"Review what was found: (.+)$")
 _PLAN_WAITING = re.compile(r"(.+): a plan is waiting for approval$")
 _ALERT_WHY = re.compile(r"A (.+) finding (added|changed|removed) since the last run\.$")
+_CONNECTING = re.compile(r"Connecting to data sources for (.+)$")
+_REQUIREMENTS = re.compile(r"^(\d+) research requirement\(s\) for (\d+) competitor\(s\)$")
+_STAGE_FINDINGS = re.compile(r"^(\d+) evidence-backed finding\(s\) this stage, (\d+) new$")
+_GROUNDED = re.compile(r"^(\d+) finding\(s\) grounded in their sources this stage, (\d+) set aside$")
+_ESTABLISHED = re.compile(r"^(\d+) of (\d+) requirement\(s\) established$")
+_RESEARCH_STAGE = re.compile(r"^starting research stage (\d+)$")
+_STOP_OPEN = re.compile(r"^stopping after (\d+) stages with (\d+) open requirement\(s\)$")
+_SEARCHES_PLANNED = re.compile(
+    r"^(\d+) searches planned for (\d+) requirement\(s\) with gaps(?:; (\d+) left out by the query budget)?$"
+)
+_LOOKING_FOR = re.compile(r"^looking for competitors of (.+)$")
+_SEARCHING = re.compile(r"^searching: (.+)$")
+_CHECKING_ALL = re.compile(r"^Checking (\d+) findings against their sources$")
+_CHECKING_ONE = re.compile(r"^Checking finding (\d+) of (\d+): (.+)$")
+_ANOTHER_PASS = re.compile(r"^Planning another search pass for (\d+) open gap\(s\)$")
+_CT_FINISHED = re.compile(r"^Finished: (\d+) findings from (\d+) sources$")
+_FINDING_REJECTED = re.compile(r"^Finding rejected: (.+)$")
+_GAP_FOUND = re.compile(r"^Gap found: (.+)$")
+_STEP_STOPPED = re.compile(r"^Step (.+) stopped with (.+)$")
+_CT_STOPPED = re.compile(r"^Stopped: (.+)$")
+_TOOL_ITEMS = re.compile(r"^(.+?)(?: via (.+))?: (\d+) item\(s\)( \(partial\))?$")
+_TOOL_OK = re.compile(r"^(.+?)(?: via (.+))?: ok( \(partial\))?$")
+_TOOL_USEFUL = re.compile(r"^([A-Za-z0-9_.:-]+) useful$")
+_SCRAPED_URL = re.compile(r"^SCRAPED URL\s+(.+)$")
+_SKIPPED = re.compile(r"^skipped: (.+)$")
+_KEPT_CHARS = re.compile(r"^kept (\d+) chars$")
+_FOUND_COMPETITORS = re.compile(r"^found (\d+) competitor\(s\): (.+) \(searches: (.+)\)$")
+
+# Fixed worker lines. The stored text stays English; the page shows the dictionary sentence.
+_ACTIVITY = {
+    "planning search queries": "run.log.planningSearchQueries",
+    "retrieving internal evidence": "run.log.retrievingInternal",
+    "querying relational database via text-to-SQL": "run.log.querySql",
+    "querying operational microservice REST API": "run.log.queryApi",
+    "summarizing findings from retrieved evidence": "run.log.summarizingEvidence",
+    "writing worker result": "run.log.writingResult",
+    "identifying research requirements": "run.log.identifyingRequirements",
+    "generating search queries": "run.log.generatingQueries",
+    "searching sources": "run.log.searchingSources",
+    "summarizing findings from the sources": "run.log.summarizingSources",
+    "checking each finding against the sources it cites": "run.log.checkingFindings",
+    "checking which requirements are established": "run.log.checkingRequirements",
+    "stopping: the search budget for this run is used": "run.log.budgetUsed",
+    "stopping: the last stage added too little to justify another": "run.log.littleAdded",
+    "writing the final report": "run.log.writingReport",
+    "building the comparison": "run.log.buildingComparison",
+    "reading the competitor knowledge base": "run.log.readingKb",
+    "evaluating retrieved knowledge-base evidence": "run.log.evaluatingKb",
+    "planning searches for what the knowledge base does not cover": "run.log.planningKbGaps",
+    "no competitors were named, so looking for them first": "run.log.findingCompetitors",
+    "Reading the task": "run.log.readingTask",
+    "Planning searches": "run.log.planningSearches",
+    "Combining what the sources returned": "run.log.combiningSources",
+    "Analysing the collected posts and reviews": "run.log.analysingPosts",
+    "Checking what is still missing": "run.log.checkingMissing",
+    "Writing findings": "run.log.writingFindings",
+    "Checking and saving findings": "run.log.savingFindings",
+    "Finding accepted": "run.log.findingAccepted",
+    "Finding rejected": "run.log.findingRejected",
+    "Gap found": "run.log.gapFound",
+    "Collecting from the demand branch": "run.log.collectDemand",
+    "Collecting from the reviews branch": "run.log.collectReviews",
+    "Collecting from the social branch": "run.log.collectSocial",
+    "Collecting from the trends branch": "run.log.collectTrends",
+    "Collecting from the competitors branch": "run.log.collectCompetitors",
+    "GOAL": "run.log.goal",
+    "BUSINESS CONTEXT": "run.log.businessContext",
+    "OUTPUT": "run.log.output",
+}
 _WARNINGS: list[tuple[re.Pattern[str], str, list[str]]] = [
     (re.compile(r"(\d+) link\(s\) were ignored because they were not valid\.$"), "import.linksIgnored", ["n"]),
     (re.compile(r"(\d+) page\(s\) were skipped because the website's robots\.txt does not allow them\.$"), "import.robotsSkipped", ["n"]),
@@ -86,6 +158,29 @@ def _count_key(base: str, n: int) -> str:
     return f"{base}.one" if n == 1 else f"{base}.other"
 
 
+def classify_review_summary(summary: str) -> tuple[str, dict[str, Any]] | None:
+    """The verification paragraph on the review screen. The numbers stay numbers."""
+    text = summary.strip()
+    if text == "No findings were available to verify.":
+        return "run.review.none", {}
+    if text == "No finding was evidence-backed enough to verify.":
+        return "run.review.weak", {}
+    match = _REVIEW_CONFLICT.fullmatch(text)
+    if match:
+        return "run.review.conflict", {"conflicted": int(match.group(1)), "total": int(match.group(2))}
+    match = _REVIEW_PARTIAL.fullmatch(text)
+    if match:
+        return "run.review.partial", {
+            "verified": int(match.group(1)),
+            "total": int(match.group(2)),
+            "insufficient": int(match.group(3)),
+        }
+    match = _REVIEW_ALL.fullmatch(text)
+    if match:
+        return "run.review.all", {"n": int(match.group(1))}
+    return None
+
+
 def classify_message(message: str) -> tuple[str, dict[str, Any]] | None:
     """A stored run line that has a dictionary sentence, or None when the line is generated."""
     text = message.strip()
@@ -113,6 +208,108 @@ def classify_message(message: str) -> tuple[str, dict[str, Any]] | None:
         return "run.workerDispatched", {}
     if text == "Starting verification":
         return "run.verificationStarting", {}
+    if text in _ACTIVITY:
+        return _ACTIVITY[text], {}
+    match = _CONNECTING.fullmatch(text)
+    if match:
+        return "run.connecting", _worker(match.group(1))
+    match = _REQUIREMENTS.fullmatch(text)
+    if match:
+        return "run.log.requirementsFor", {"n": int(match.group(1)), "competitors": int(match.group(2))}
+    match = _STAGE_FINDINGS.fullmatch(text)
+    if match:
+        return "run.log.stageFindings", {"n": int(match.group(1)), "added": int(match.group(2))}
+    match = _GROUNDED.fullmatch(text)
+    if match:
+        return "run.log.grounded", {"n": int(match.group(1)), "rejected": int(match.group(2))}
+    match = _ESTABLISHED.fullmatch(text)
+    if match:
+        return "run.log.established", {"done": int(match.group(1)), "total": int(match.group(2))}
+    match = _RESEARCH_STAGE.fullmatch(text)
+    if match:
+        return "run.log.researchStage", {"stage": int(match.group(1))}
+    match = _STOP_OPEN.fullmatch(text)
+    if match:
+        return "run.log.stopOpen", {"stages": int(match.group(1)), "open": int(match.group(2))}
+    match = _SEARCHES_PLANNED.fullmatch(text)
+    if match:
+        params = {"n": int(match.group(1)), "requirements": int(match.group(2))}
+        if match.group(3):
+            params["skipped"] = int(match.group(3))
+            return "run.log.searchesPlannedDropped", params
+        return "run.log.searchesPlanned", params
+    match = _LOOKING_FOR.fullmatch(text)
+    if match:
+        return "run.log.lookingFor", {"company": match.group(1)}
+    match = _SEARCHING.fullmatch(text)
+    if match:
+        return "run.log.searching", {"query": match.group(1)}
+    match = _CHECKING_ALL.fullmatch(text)
+    if match:
+        return "run.log.checkingAll", {"n": int(match.group(1))}
+    match = _CHECKING_ONE.fullmatch(text)
+    if match:
+        return "run.log.checkingOne", {"i": int(match.group(1)), "total": int(match.group(2)), "statement": match.group(3)}
+    match = _ANOTHER_PASS.fullmatch(text)
+    if match:
+        return "run.log.anotherPass", {"n": int(match.group(1))}
+    match = _CT_FINISHED.fullmatch(text)
+    if match:
+        return "run.log.customerFinished", {"findings": int(match.group(1)), "sources": int(match.group(2))}
+    match = _FINDING_REJECTED.fullmatch(text)
+    if match:
+        return "run.log.findingRejectedDetail", {"reason": match.group(1)}
+    match = _GAP_FOUND.fullmatch(text)
+    if match:
+        return "run.log.gapFoundDetail", {"description": match.group(1)}
+    match = _STEP_STOPPED.fullmatch(text)
+    if match:
+        return "run.log.stepStopped", {"node": match.group(1), "error": match.group(2)}
+    match = _CT_STOPPED.fullmatch(text)
+    if match:
+        return "run.log.customerStopped", {"message": match.group(1)}
+    match = _TOOL_ITEMS.fullmatch(text)
+    if match:
+        params = {"tool": match.group(1), "count": int(match.group(3))}
+        if match.group(2) and match.group(4):
+            params["provider"] = match.group(2)
+            return "run.log.toolItemsViaPartial", params
+        if match.group(2):
+            params["provider"] = match.group(2)
+            return "run.log.toolItemsVia", params
+        if match.group(4):
+            return "run.log.toolItemsPartial", params
+        return "run.log.toolItems", params
+    match = _TOOL_OK.fullmatch(text)
+    if match:
+        params = {"tool": match.group(1)}
+        if match.group(2) and match.group(3):
+            params["provider"] = match.group(2)
+            return "run.log.toolOkViaPartial", params
+        if match.group(2):
+            params["provider"] = match.group(2)
+            return "run.log.toolOkVia", params
+        if match.group(3):
+            return "run.log.toolOkPartial", params
+        return "run.log.toolOk", params
+    match = _TOOL_USEFUL.fullmatch(text)
+    if match:
+        return "run.log.toolUseful", {"tool": match.group(1)}
+    match = _SCRAPED_URL.fullmatch(text)
+    if match:
+        return "run.log.scrapedUrl", {"url": match.group(1)}
+    match = _SKIPPED.fullmatch(text)
+    if match:
+        reason = match.group(1)
+        if reason == "too short or error":
+            return "run.log.skippedShort", {}
+        return "run.log.skipped", {"reason": reason}
+    match = _KEPT_CHARS.fullmatch(text)
+    if match:
+        return "run.log.keptChars", {"n": int(match.group(1))}
+    match = _FOUND_COMPETITORS.fullmatch(text)
+    if match:
+        return "run.log.foundCompetitors", {"n": int(match.group(1)), "names": match.group(2), "calls": match.group(3)}
     match = _QUEUED.fullmatch(text)
     if match:
         return "run.queued", _worker(match.group(1))
@@ -252,6 +449,11 @@ def annotate_run(view: dict[str, Any]) -> dict[str, Any]:
         if found:
             entry["key"] = found[0]
             entry["params"] = found[1]
+    review = view.get("review")
+    if isinstance(review, dict) and review.get("summary") and not review.get("summary_key"):
+        found = classify_review_summary(str(review.get("summary") or ""))
+        if found:
+            review["summary_key"], review["summary_params"] = found
     for event in view.get("events") or []:
         if not event.get("message_key"):
             found = classify_message(event.get("message") or "")

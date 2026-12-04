@@ -108,6 +108,10 @@ span.lbl {
   cursor: not-allowed;
   transform: none;
 }
+.btn[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
 .btn:disabled:hover {
   border-color: var(--hair2);
 }

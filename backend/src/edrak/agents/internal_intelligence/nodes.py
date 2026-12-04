@@ -301,6 +301,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
             "findings": [],
             "summary": f"No matching internal documents or handbook entries found for task: '{task.goal if task else 'Unknown'}'.",
             "limitations_and_gaps": ["Internal vector index returned 0 matching results for all queries."],
+            "limitations_and_gaps_ar": [""],
             "dropped_findings": [],
             "conflicts": [],
             "llm_used": False,
@@ -343,6 +344,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
     discarded_evidence: List[Dict[str, Any]] = []
     summary_text = ""
     gaps: List[str] = []
+    gaps_ar: List[str] = []
     conflicts: List[Conflict] = []
 
     # 1. Attempt LLM Evidence Investigation and Synthesis
@@ -418,6 +420,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
                 Finding(
                     finding_id=str(uuid.uuid4()),
                     statement=stmt,
+                    statement_ar=clean_markdown(str(rf.get("statement_ar") or "")).strip(),
                     category=category,
                     evidence_refs=valid_refs,
                     confidence=conf,
@@ -426,7 +429,14 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
             )
 
         summary_text = res_data.get("summary", "")
-        gaps = list(res_data.get("gaps", []))
+        gaps = [str(item).strip() for item in (res_data.get("gaps") or []) if str(item).strip()]
+        raw_ar = res_data.get("gaps_ar") or []
+        if not isinstance(raw_ar, list):
+            raw_ar = []
+        gaps_ar = [
+            str(raw_ar[index]).strip() if index < len(raw_ar) and isinstance(raw_ar[index], str) else ""
+            for index in range(len(gaps))
+        ]
         discarded_evidence = list(res_data.get("discarded_evidence", []))
 
         # Parse conflicts
@@ -436,6 +446,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
         for description in unlinked_conflicts:
             logger.warning("Ignoring internal conflict that could not be linked to a finding: %s", description)
             gaps.append(f"Unlinked conflict requires review: {description}")
+            gaps_ar.append("")
 
         llm_succeeded = True
         logger.info("LLM synthesis produced %d verified findings", len(findings))
@@ -487,12 +498,14 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
         note = "Some evidence comes from synthetic or adapted internal documents, not authentic company records."
         if note not in gaps:
             gaps.append(note)
+            gaps_ar.append("")
 
     return {
         "findings": findings,
         "retrieved_evidence": evidence_list,
         "summary": summary_text,
         "limitations_and_gaps": gaps,
+        "limitations_and_gaps_ar": gaps_ar,
         "conflicts": conflicts,
         "dropped_findings": discarded_evidence,
         "llm_used": llm_succeeded,
@@ -508,6 +521,11 @@ def format_worker_result_node(state: InternalAgentState) -> Dict[str, Any]:
     evidence = state.get("retrieved_evidence", [])
     summary = state.get("summary", "Internal intelligence research completed.")
     gaps = state.get("limitations_and_gaps", [])
+    raw_gaps_ar = state.get("limitations_and_gaps_ar") or []
+    gaps_ar = [
+        raw_gaps_ar[index].strip() if index < len(raw_gaps_ar) and isinstance(raw_gaps_ar[index], str) else ""
+        for index in range(len(gaps))
+    ]
     conflicts = state.get("conflicts", [])
     dropped = state.get("dropped_findings", [])
     llm_used = state.get("llm_used", False)
@@ -549,6 +567,7 @@ def format_worker_result_node(state: InternalAgentState) -> Dict[str, Any]:
         findings=findings,
         evidence=evidence,
         gaps=gaps,
+        gaps_ar=gaps_ar,
         conflicts=conflicts,
         confidence=overall_confidence,
         started_at=started_at,

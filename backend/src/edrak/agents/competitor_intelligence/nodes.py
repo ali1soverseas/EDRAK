@@ -907,6 +907,7 @@ def synthesize_node(state: CompetitorState):
                     continue
                 new_findings.append({
                     "competitor": competitor, "requirement_id": rid, "finding": statement,
+                    "finding_ar": " ".join((item.finding_ar or "").split()),
                     "category": item.category, "competitive_area": item.competitive_area,
                     "business_relevance": item.business_relevance, "evidence": evidence, "stage": stage,
                 })
@@ -1305,8 +1306,13 @@ def build_worker_result(state: CompetitorState) -> WorkerResult:
             refs.append(EvidenceRef(evidence_id=evidence_for[key].evidence_id, relation=EvidenceRelation.SUPPORTS))
         if not refs:
             continue  # the contract requires provenance; a finding with none is not reported
+        statement = f"{competitor}: {f['finding']}" if competitor and not f["finding"].startswith(competitor) else f["finding"]
+        arabic = (f.get("finding_ar") or "").strip()
+        if arabic and statement.startswith(f"{competitor}: ") and not arabic.startswith(competitor):
+            arabic = f"{competitor}: {arabic}"
         worker_findings.append(Finding(
-            statement=f"{competitor}: {f['finding']}" if competitor and not f["finding"].startswith(competitor) else f["finding"],
+            statement=statement,
+            statement_ar=arabic,
             category=map_finding_category(f.get("category", ""), f.get("competitive_area", "")),
             evidence_refs=refs,
             confidence=normalize_confidence_value(f.get("confidence")),

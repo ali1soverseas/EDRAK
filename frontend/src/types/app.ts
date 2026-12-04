@@ -259,6 +259,8 @@ export interface RunReview {
   round: number;
   verification_status: string;
   summary: string;
+  summary_key?: string | null;
+  summary_params?: Record<string, string | number>;
   findings_total: number;
   findings_verified: number;
   findings_weak: number;

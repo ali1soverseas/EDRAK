@@ -242,6 +242,8 @@ _FINDING_RULES = """For each finding give:
 - type: pain_point, unmet_need, demand_signal, sentiment, competitor_gap, trend or risk.
 - claim: one or two sentences in English that state what the evidence shows. Arabic wording may
   appear in quotation marks.
+- claim_ar: the same claim in Arabic. Keep company names, product codes, numbers, and URLs in
+  English. Do not add numbers.
 - evidence_ids: only ids that appear in CONTEXT (in a theme's evidence_ids, in samples or as a
   trend's evidence_id). Never invent, shorten or change an id. Prefer ids from several platforms.
 - metrics: every number written in the claim, copied as written in the claim (45% is 45), taken

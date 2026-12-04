@@ -62,9 +62,9 @@ async def home(
 
     for alert in alerts:
         classify_alert(alert)
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_named_titles, ui_language
 
-    needs = await localize_generated(db, needs, ui_language(request), keys={"title"}, fill=False)
+    needs = await localize_named_titles(db, needs, ui_language(request))
     return {"needs_you": needs, "alerts": alerts, "monitors": monitors, "counts": counts,
             "first_time": (counts or {}).get("analyses", 0) == 0}
 
@@ -89,9 +89,11 @@ async def reports(
 
         cutoff = now_iso(timedelta(days=-days))
         rows = [r for r in rows if r["generated_at"] >= cutoff]
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_generated, localize_named_titles, ui_language
 
-    return await localize_generated(db, rows, ui_language(request), keys={"title", "summary"})
+    lang = ui_language(request)
+    rows = await localize_generated(db, rows, lang, keys={"summary"}, fill=False)
+    return await localize_named_titles(db, rows, lang)
 
 
 @router.get("/reports/compare")
@@ -198,7 +200,7 @@ async def search(
     brief_sql += ") ORDER BY generated_at DESC LIMIT 5"
     found = {
         "briefs": await fetch_all(db, brief_sql, brief_params),
-        "analyses": await fetch_all(db, "SELECT request_id, title, status FROM business_requests WHERE workspace_id = ? AND (title LIKE ? OR goal LIKE ?) ORDER BY updated_at DESC LIMIT 5", (ws, like, like)),
+        "analyses": await fetch_all(db, "SELECT request_id, title, use_case, status FROM business_requests WHERE workspace_id = ? AND (title LIKE ? OR goal LIKE ?) ORDER BY updated_at DESC LIMIT 5", (ws, like, like)),
         "entities": await fetch_all(db, "SELECT id, kind, name FROM entities WHERE workspace_id = ? AND name LIKE ? LIMIT 5", (ws, like)),
         "documents": await fetch_all(db, "SELECT id, name, status FROM documents WHERE workspace_id = ? AND name LIKE ? LIMIT 5", (ws, like)),
         "decisions": await fetch_all(db, "SELECT id, title, brief_id FROM decisions WHERE workspace_id = ? AND title LIKE ? LIMIT 5", (ws, like)),
@@ -206,8 +208,11 @@ async def search(
                                           JOIN briefs b ON b.request_id = e.request_id
                                           WHERE b.workspace_id = ? AND (e.source_title LIKE ? OR e.extracted_fact LIKE ?) LIMIT 5""", (ws, like, like)),
     }
-    found["briefs"] = await localize_generated(db, found["briefs"], lang, keys={"title", "summary"})
-    found["analyses"] = await localize_generated(db, found["analyses"], lang, keys={"title"}, fill=False)
+    from edrak.i18n.localize import localize_named_titles
+
+    found["briefs"] = await localize_generated(db, found["briefs"], lang, keys={"summary"}, fill=False)
+    found["briefs"] = await localize_named_titles(db, found["briefs"], lang)
+    found["analyses"] = await localize_named_titles(db, found["analyses"], lang)
     return found
 
 

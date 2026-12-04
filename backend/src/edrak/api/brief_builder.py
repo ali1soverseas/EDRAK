@@ -233,12 +233,14 @@ def build_brief(
     for w_val in workers:
         wr = result_by_worker.get(w_val)
         if wr:
-            for g in wr.gaps:
+            arabic = list(wr.gaps_ar or [])
+            for index, g in enumerate(wr.gaps):
                 clean = g.strip()
                 norm = clean.lower()
+                twin = arabic[index].strip() if index < len(arabic) and isinstance(arabic[index], str) else ""
                 if norm and norm not in seen_gaps and not internal_gap(clean):
                     seen_gaps.add(norm)
-                    gaps.append({"text": clean, "reported_by": w_val})
+                    gaps.append({"text": clean, "text_ar": twin, "reported_by": w_val})
 
     if verification and verification.control_summary:
         for missing in verification.control_summary.missing_information:

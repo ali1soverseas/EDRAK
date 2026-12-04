@@ -83,10 +83,10 @@ async def list_analyses(
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> list[AnalysisSummaryOut]:
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_named_titles, ui_language
 
     rows = await analyses_repo.list_requests(db, session.workspace.workspace_id)
-    rows = await localize_generated(db, rows, ui_language(request), keys={"title"}, fill=False)
+    rows = await localize_named_titles(db, rows, ui_language(request))
     return [
         AnalysisSummaryOut(
             analysis_id=r["request_id"], title=r["title"], use_case=UseCase(r["use_case"]), status=r["status"],
@@ -105,11 +105,31 @@ async def get_analysis(
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> AnalysisDetailOut:
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.contracts.task import ResearchPlan
+    from edrak.i18n.localize import localize_display, localize_named_titles, ui_language
 
     detail = await _detail(db, await _require(db, session, analysis_id))
-    shown = await localize_generated(db, {"title": detail.title}, ui_language(request), keys={"title"}, fill=False)
-    return detail.model_copy(update={"title": shown["title"]})
+    lang = ui_language(request)
+    use_case = getattr(detail.form.use_case, "value", detail.form.use_case)
+    shown = await localize_named_titles(
+        db, [{"title": detail.title, "use_case": use_case}], lang
+    )
+    plan = detail.plan
+    if plan is not None and lang == "ar":
+        raw = plan.model_dump(mode="json")
+        raw["tasks"] = await localize_display(
+            db, raw.get("tasks") or [], lang, keys={"goal", "focus", "definition"}
+        )
+        from edrak.metrics.registry import get_registry
+
+        registry = get_registry()
+        for task in raw.get("tasks") or []:
+            for requirement in task.get("requirements") or []:
+                metric = registry.metrics.get(requirement.get("metric_id") or "")
+                if metric:
+                    requirement["label"] = metric.label("ar")
+        plan = ResearchPlan.model_validate(raw)
+    return detail.model_copy(update={"title": shown[0]["title"], "plan": plan})
 
 
 async def draft(

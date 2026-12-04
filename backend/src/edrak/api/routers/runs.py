@@ -37,12 +37,30 @@ async def get_run_view(
     view = await run_manager.get_run_view(analysis_id, session.workspace.workspace_id)
     if not view:
         raise HTTPException(status_code=404, detail="not_found")
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_display, localize_named_titles, ui_language
     from edrak.i18n.phrases import annotate_run
 
+    lang = ui_language(request)
     data = annotate_run(view.model_dump(mode="json"))
-    shown = await localize_generated(db, {"title": data.get("title") or ""}, ui_language(request), keys={"title"}, fill=False)
-    data["title"] = shown["title"]
+    # While agents are running, model-written lines stay English. Translating them calls the
+    # same model the workers are using and holds the page on its loading state.
+    running = data.get("state") == "running"
+    shown = await localize_named_titles(
+        db,
+        [{"title": data.get("title") or "", "use_case": data.get("use_case") or ""}],
+        lang,
+        await_model=False,
+        schedule=not running,
+    )
+    data["title"] = shown[0]["title"]
+    if not running:
+        data = await localize_display(
+            db,
+            data,
+            lang,
+            keys={"activity", "text", "message", "verification_activity", "claim", "why_it_matters"},
+            await_model=False,
+        )
     return RunViewOut.model_validate(data)
 
 

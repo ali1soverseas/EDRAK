@@ -312,18 +312,46 @@ def get_chat_model(
     num_predict: Optional[int] = None,
     timeout: Optional[float] = None,
     callbacks: Optional[list] = None,
+    provider: Optional[str] = None,
 ) -> EdrakChat:
     """The chat model every component uses.
 
-    Calls go to NVIDIA NIM. `agent` selects a scoped NVIDIA key when one is set.
+    The default provider is NVIDIA NIM. `provider="openai"` or `"openrouter"` is for the
+    few callers that name one. `agent` selects a scoped key when one is set.
     `num_predict` is the name older callers use for the output ceiling.
     """
+    chosen = (provider or "nvidia").strip().lower()
+    ceiling = max_tokens or num_predict or DEFAULT_MAX_TOKENS
+    if chosen == "openai":
+        return EdrakChat(
+            model=model or "gpt-4o-mini",
+            base_url=base_url or os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+            api_key=openai_key(agent),
+            temperature=0.2 if temperature is None else temperature,
+            max_tokens=ceiling,
+            timeout=timeout or 180,
+            max_retries=0,
+            edrak_agent=agent or "",
+            callbacks=callbacks,
+        )
+    if chosen == "openrouter":
+        return EdrakChat(
+            model=model or settings.OPENROUTER_MODEL,
+            base_url=base_url or settings.OPENROUTER_BASE_URL,
+            api_key=openrouter_key(agent),
+            temperature=settings.OPENROUTER_TEMPERATURE if temperature is None else temperature,
+            max_tokens=ceiling,
+            timeout=timeout or settings.OPENROUTER_TIMEOUT_S,
+            max_retries=0,
+            edrak_agent=agent or "",
+            callbacks=callbacks,
+        )
     return EdrakChat(
         model=model or settings.NVIDIA_MODEL,
         base_url=base_url or settings.NVIDIA_BASE_URL,
         api_key=nvidia_key(agent),
         temperature=settings.NVIDIA_TEMPERATURE if temperature is None else temperature,
-        max_tokens=max_tokens or num_predict or DEFAULT_MAX_TOKENS,
+        max_tokens=ceiling,
         timeout=timeout or settings.NVIDIA_TIMEOUT_S,
         max_retries=0,
         edrak_agent=agent or "",

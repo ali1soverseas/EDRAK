@@ -306,6 +306,7 @@ function CancelDialog({ onConfirm, onClose, busy }: { onConfirm: () => void; onC
 /** Checkpoint 2: what verification concluded, and the person's decision. */
 function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
   const L = useL();
+  const phrase = usePhrase();
   const review = run.review!;
   const [tasks, setTasks] = useState(review.proposed_tasks);
   const [note, setNote] = useState("");
@@ -331,7 +332,7 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
         <span className="s13" style={{ opacity: 0.8 }}>{L(`${review.findings_verified} of ${review.findings_total} findings verified`, `${review.findings_verified} من ${review.findings_total} نتيجة موثقة`)}</span>
       </div>
       <h2 className="disp" style={{ margin: 0, fontSize: 24 }}>{L("Review what was found before the brief is written.", "راجع ما وُجد قبل كتابة الموجز.")}</h2>
-      <p style={{ margin: 0, opacity: 0.85 }} dir="auto">{review.summary}</p>
+      <p style={{ margin: 0, opacity: 0.85 }} dir="auto">{phrase(review.summary, review.summary_key, review.summary_params)}</p>
       {((review as { missing_metrics?: { metric_id: string; entity: string; reason: string | null }[] }).missing_metrics ?? []).length > 0 && (
         <div className="stack gap4">
           <b className="s13">{L("Required figures still missing", "أرقام مطلوبة ما زالت ناقصة")}</b>
@@ -342,10 +343,10 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
           </div>
         </div>
       )}
-      {(review.conflicts.length > 0 || review.missing_information.length > 0) && (
-        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          {review.conflicts.length > 0 && <div className="stack gap4"><b className="s13">{L("Conflicts", "تعارضات")}</b>{review.conflicts.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>}
-          {review.missing_information.length > 0 && <div className="stack gap4"><b className="s13">{L("Still missing", "ما زال ناقصًا")}</b>{review.missing_information.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>}
+      {review.conflicts.length > 0 && (
+        <div className="stack gap4">
+          <b className="s13">{L("Conflicts", "تعارضات")}</b>
+          {review.conflicts.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}
         </div>
       )}
       {/* Finding Cards */}
@@ -519,6 +520,12 @@ export function LiveRun() {
       <>
         {chrome}
         <div className="col g20" aria-busy="true">
+          <div className="row g10">
+            <span className="spin-fast" aria-hidden="true">
+              <Icon name="refresh" size={18} />
+            </span>
+            <span className="b6 s15">{t("run.step.running")}</span>
+          </div>
           <div className="shim" style={{ height: 56, width: 520 }} />
           <div className="shim" style={{ height: 96 }} />
           <div className="row g24 as">

@@ -35,6 +35,7 @@ EXACT: dict[str, str] = {
     "Only this part was found, so it is shown on its own, not as a share of a whole.": "وُجد هذا الجزء فقط، لذا يُعرض وحده لا كنصيب من الكل.",
     "Incomplete: only the parts found are named. The rest is Others and unknown, computed as 100% minus what was found.": "غير مكتمل: تُذكر الأجزاء التي وُجدت فقط. الباقي «أخرى وغير معروف»، ويُحسب بطرح ما وُجد من 100٪.",
     "Others and unknown": "أخرى وغير معروف",
+    "Some evidence comes from synthetic or adapted internal documents, not authentic company records.": "بعض الأدلة من مستندات داخلية اصطناعية أو معدّلة، وليست سجلات حقيقية للشركة.",
 }
 
 VISUAL_AR = {
@@ -57,6 +58,55 @@ _REPORTED = re.compile(
 )
 _FROM_SOURCES = re.compile(r"From (\d+) sources\.")
 _CONNECT = re.compile(r"(\d+) signal\(s\) connect findings across workers\.")
+# The standard plan written when the planner does not return tasks. The person's question
+# is appended after the goal, and the chosen focus follows "Focus on".
+_PLAN_PREFIXES: tuple[tuple[str, str], ...] = (
+    ("What are the competitors doing?", "ماذا يفعل المنافسون؟"),
+    ("What is happening in this market?", "ماذا يحدث في هذا السوق؟"),
+    ("What do customers say and search for?", "ماذا يقول العملاء وماذا يبحثون عنه؟"),
+    ("What do our own documents say about this?", "ماذا تقول وثائقنا عن هذا؟"),
+    ("What do our documents say about this?", "ماذا تقول وثائقنا عن هذا؟"),
+    (
+        "Read internal documents for capabilities, constraints and prior decisions.",
+        "اقرأ الوثائق الداخلية عن القدرات والقيود والقرارات السابقة.",
+    ),
+    (
+        "Compare competitors' offerings, pricing and positioning from public sources.",
+        "قارن عروض المنافسين وأسعارهم وتموضعهم من المصادر العامة.",
+    ),
+    (
+        "Summarise market trends, demand signals and regulation from news and open data.",
+        "لخّص اتجاهات السوق وإشارات الطلب والتنظيم من الأخبار والبيانات المفتوحة.",
+    ),
+    (
+        "Read reviews, social posts and search interest for demand and complaints.",
+        "اقرأ المراجعات والمنشورات واهتمام البحث عن الطلب والشكاوى.",
+    ),
+)
+_KEY_SIGNALS = "the key signals for this decision."
+_KEY_SIGNALS_AR = "الإشارات الأساسية لهذا القرار."
+
+
+def _plan_fallback(raw: str) -> str | None:
+    """Arabic for a standard-plan sentence. The person's question and named focus stay as written."""
+    for english, arabic in _PLAN_PREFIXES:
+        if raw == english:
+            return arabic
+        if not raw.startswith(english + " "):
+            continue
+        rest = raw[len(english) + 1:]
+        if rest.startswith("Focus on "):
+            detail = rest[len("Focus on "):]
+            if detail == _KEY_SIGNALS:
+                detail = _KEY_SIGNALS_AR
+            return f"{arabic} التركيز على {detail}"
+        return f"{arabic} {rest}"
+    return None
+
+
+_CLAIM_QUANTITY = re.compile(r"Claim quantity (.+) is not in the saved source\.")
+_CLAIM_DETAILS = re.compile(r"Claim includes details that are not in the saved source: (.+)")
+_DEFINITION_GAP = re.compile(r"^\[(?P<entity>[^\]]+)\]\s+(?P<body>.+?)\s+\((?P<metric>[a-z0-9_]+)\)\s*$")
 
 
 @lru_cache(maxsize=1)
@@ -135,4 +185,14 @@ def fixed_arabic(text: str) -> str | None:
         if n == 1:
             return "إشارة واحدة تربط النتائج عبر الوكلاء."
         return f"{n} إشارات تربط النتائج عبر الوكلاء."
+    if match := _CLAIM_QUANTITY.fullmatch(raw):
+        return f"الكمية {match.group(1)} في الادعاء غير موجودة في المصدر المحفوظ."
+    if match := _CLAIM_DETAILS.fullmatch(raw):
+        return f"يتضمن الادعاء تفاصيل غير موجودة في المصدر المحفوظ: {match.group(1)}"
+    if match := _DEFINITION_GAP.fullmatch(raw):
+        arabic = definitions.get(match.group("body").strip())
+        if arabic:
+            return f"[{match.group('entity')}] {arabic} ({match.group('metric')})"
+    if fallback := _plan_fallback(raw):
+        return fallback
     return None

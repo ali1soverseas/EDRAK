@@ -254,6 +254,7 @@ export interface MetricRequirement {
   check_rule: string | null;
   definition: string | null;
   entity: string;
+  label?: string | null;
   metric_id: string;
   preferred_source_types: string[];
   query_hints: string[];

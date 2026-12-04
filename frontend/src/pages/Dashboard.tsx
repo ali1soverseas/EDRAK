@@ -184,7 +184,7 @@ export function Dashboard() {
       <div className="row jb ae page-head">
         <div>
           <div className="eyebrow">{t("nav.analyses")}</div>
-          <h1 className="disp" style={{ fontSize: 44, margin: "10px 0 0" }}>
+          <h1 style={{ margin: "6px 0 0" }}>
             {t("home.title")}
           </h1>
         </div>

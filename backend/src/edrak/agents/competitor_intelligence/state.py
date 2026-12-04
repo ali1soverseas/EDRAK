@@ -242,6 +242,10 @@ class LLMFinding(BaseModel):
     competitor: str
     requirement_id: str = Field(description="The id (e.g. R3) of the requirement this finding supports")
     finding: str
+    finding_ar: str = Field(
+        default="",
+        description="Arabic translation of finding. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
     category: FindingCategoryName = Field(
         default="other",
         description="The dimension this fact speaks to: product_feature, pricing_packaging, positioning, "

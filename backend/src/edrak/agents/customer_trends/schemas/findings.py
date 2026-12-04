@@ -79,6 +79,18 @@ class Finding(StrictModel):
             "be in metrics. No recommendations or verdicts."
         )
     )
+    claim_ar: str = Field(
+        default="",
+        description=(
+            "Arabic translation of claim. Keep company names, product codes, numbers, and URLs "
+            "in English. Do not add numbers."
+        ),
+    )
+
+    @field_validator("claim_ar", mode="before")
+    @classmethod
+    def _claim_ar(cls, value: Any) -> str:
+        return "" if value is None else str(value)
     confidence: Confidence = Field(
         description=(
             "low, medium or high. High needs at least 10 evidence ids from at least 2 platforms "
@@ -219,6 +231,7 @@ def to_worker_result(
         SharedFinding(
             finding_id=f"{result.task_id}:{finding.id}",
             statement=finding.claim,
+            statement_ar=(finding.claim_ar or "").strip(),
             category=_CATEGORIES[finding.type],
             evidence_refs=[
                 SharedEvidenceRef(evidence_id=evidence_id)

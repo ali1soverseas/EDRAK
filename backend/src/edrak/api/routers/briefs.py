@@ -53,9 +53,11 @@ async def get_brief(
             document["deck"] = build_deck(document)
         except Exception:  # noqa: BLE001 - the frontend falls back to the document's own fields
             pass
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_display, localize_generated, ui_language
 
-    return await localize_generated(db, document, ui_language(request))
+    lang = ui_language(request)
+    document = await localize_generated(db, document, lang)
+    return await localize_display(db, document, lang, keys={"source_title"})
 
 
 @router.get("/{brief_id}/revisions")
@@ -202,7 +204,7 @@ async def export_brief(
     defaults = await _fetch_one(db, "SELECT * FROM workspace_settings WHERE workspace_id = ?", (session.workspace.workspace_id,)) or {}
     inc_sources = bool(defaults.get("export_include_sources", 1)) if sources is None else sources
     inc_limits = bool(defaults.get("export_include_limitations", 1)) if limitations is None else limitations
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_display, localize_generated, ui_language
 
     lang = ui_language(request)
     doc = {**row["document"], "brief_no": row["number"], "evidence_status": row["evidence_status"]}
@@ -217,6 +219,7 @@ async def export_brief(
             doc["action_plan"] = plans[0]["document"]
             doc["action_plan_status"] = plans[0]["status"]
     doc = await localize_generated(db, doc, lang)
+    doc = await localize_display(db, doc, lang, keys={"source_title"})
     if lang == "ar":
         doc["language"] = "ar"
     try:

@@ -37,6 +37,10 @@ class Finding(ContractModel):
         description="Unique finding identifier.",
     )
     statement: NonBlankStr = Field(description="The claim being made.")
+    statement_ar: str = Field(
+        default="",
+        description="Arabic translation of statement. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
     category: FindingCategory = Field(
         default=FindingCategory.OTHER,
         description="Dimension this claim speaks to.",
@@ -130,6 +134,10 @@ class WorkerResult(ContractModel):
     findings: list[Finding] = Field(default_factory=list, description="Claims produced.")
     evidence: list[Evidence] = Field(default_factory=list, description="Evidence collected.")
     gaps: list[str] = Field(default_factory=list, description="Known information gaps.")
+    gaps_ar: list[str] = Field(
+        default_factory=list,
+        description="Arabic translation of each gaps item, in the same order. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
     conflicts: list[Conflict] = Field(default_factory=list, description="Contradictions found.")
 
     confidence: float | None = Field(

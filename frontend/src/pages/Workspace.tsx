@@ -42,6 +42,12 @@ export function Reports() {
   const [compare, setCompare] = useState<string[]>([]);
   const [diff, setDiff] = useState<Dict | null>(null);
   useEffect(() => { void edrak.reports(useCase ? `?use_case=${useCase}` : "").then(setRows).catch(() => setRows([])); }, [useCase, lang]);
+  const statusWord = (value: string) => {
+    if (value === "verified") return L("verified", "تم التحقق");
+    if (value === "partial") return L("partial", "جزئي");
+    if (value === "ready") return L("ready", "جاهز");
+    return value;
+  };
   const pick = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-2)));
   const remove = async (id: string) => {
     if (!(await deleteBrief(id, L))) return;
@@ -72,8 +78,8 @@ export function Reports() {
               <div className="row g8"><span className="eyebrow">{L(...(UC[r.use_case] ?? ["", ""]) as [string, string])}</span><span className="s12 muted">#{no(r.number)}</span></div>
               <bdi className="b6 grow">{r.title}</bdi>
               <div className="row g8 wrap">
-                <span className={`chip ${r.evidence_status === "verified" ? "c-ok" : "c-ins"}`}>{r.evidence_status}</span>
-                <span className="chip c-line">{r.lifecycle}</span>
+                <span className={`chip ${r.evidence_status === "verified" ? "c-ok" : "c-ins"}`}>{statusWord(r.evidence_status)}</span>
+                <span className="chip c-line">{statusWord(r.lifecycle)}</span>
                 <span className="s12 muted">{formatWhen(r.generated_at)}</span>
                 <button type="button" className="btn ghost" style={{ height: 26 }} onClick={(e) => { e.stopPropagation(); pick(r.id); }}>{compare.includes(r.id) ? L("Selected", "محدد") : L("Compare", "قارن")}</button>
                 <button type="button" className="iconbtn" aria-label={L("Delete brief", "احذف الموجز")} title={L("Delete brief", "احذف الموجز")} style={{ marginInlineStart: "auto" }} onClick={(e) => { e.stopPropagation(); void remove(r.id); }}><Icon name="trash" size={14} /></button>
