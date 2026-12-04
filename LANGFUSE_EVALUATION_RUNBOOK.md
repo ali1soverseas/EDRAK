@@ -5,6 +5,11 @@ there. The pipeline uploads the golden dataset, judges one pipeline run with
 `Evaluation/generic/evaluator.py`, and publishes the scores as an experiment run on the dataset
 `edrak-golden-evaluation`.
 
+> **Automatic nightly evaluation:** with Airflow running (`docker-compose.airflow.yml`), every
+> finished analysis is evaluated and published at 02:00 without pressing anything. See
+> `documents/AIRFLOW_NIGHTLY_EVALUATION.md`. The button below is then only needed to evaluate
+> something right away.
+
 ## One-time setup (already done)
 
 1. **Langfuse runs in Docker** (`edrak-langfuse-web`, worker, postgres, clickhouse, redis, minio)
@@ -105,7 +110,9 @@ $env:PYTHONPATH="backend/src"
 
 - `latest` skips analyses that are still running or stopped early.
 - Every run is tagged with the pipeline run id, git branch and commit, and the trigger
-  (`langfuse_ui` or `manual`), so runs can be compared over time in Langfuse.
+  (`langfuse_ui`, `manual` or `airflow_nightly`), so runs can be compared over time in Langfuse.
+- After a report is published, `langfuse_published.json` is written next to it. The nightly
+  Airflow job skips runs that have it, so a run published from the button is not published again.
 - Langfuse's own Evaluators section is not used: the golden evaluator needs packages, network
   access and minutes of runtime, which Langfuse code evaluators do not allow (standard library
   only, no network, 2 s limit). It runs in EDRAK, and Langfuse stores and shows the results.

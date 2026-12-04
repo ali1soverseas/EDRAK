@@ -21,6 +21,8 @@ Entry points:
 * ``POST /api/evaluation/langfuse/trigger``: the webhook behind the dataset's
   "Run experiment" button in Langfuse (see ``api/routers/langfuse_eval.py``).
 * ``python Evaluation/run_golden_langfuse.py``: the same pipeline from a terminal or CI.
+* ``airflow-jobs/dags/edrak_golden_evaluation.py``: runs it every night on the finished runs that have
+  not been published yet (see ``pending_runs``).
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ import os
 import re
 import sys
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean
 from typing import Any, Optional
@@ -57,6 +59,9 @@ STAGE_GOLDEN_KEYS = {
     "cross_signal": "cross_signal",
     "decision_analysis": "decision_analysis",
 }
+
+REPORT_FILE = "run_evaluation_report.json"
+PUBLISHED_MARKER = "langfuse_published.json"
 
 _SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 _RUN_LOCK = threading.Lock()
@@ -194,8 +199,23 @@ def sync_golden_dataset(client: Any, golden_path: Optional[Path] = None) -> int:
 # --------------------------------------------------------------------------- 2. evaluate a run
 
 
+def is_complete_run(path: Path) -> bool:
+    """A finished pipeline run: the last stage wrote its output and some worker task did too."""
+    if not (path / "stages" / "decision_analysis" / "output.json").is_file():
+        return False
+    return any(
+        (task / "output.json").is_file()
+        for worker in WORKER_UNITS if (path / worker).is_dir()
+        for task in (path / worker).iterdir() if task.is_dir()
+    )
+
+
 def resolve_run_dir(run_id: Optional[str] = None, runs_dir: Optional[Path] = None) -> Path:
-    """``run_id`` of a folder under artifacts/runs, or ``None``/"latest" for the newest run."""
+    """``run_id`` of a folder under artifacts/runs, or ``None``/"latest" for the newest finished run.
+
+    "latest" skips runs that are still in progress or stopped early (no decision_analysis output
+    yet), so an unfinished analysis is never evaluated by accident.
+    """
     runs_dir = Path(runs_dir or RUNS_DIR)
     if run_id and run_id != "latest":
         if not _SAFE_RUN_ID.match(run_id):
@@ -206,11 +226,112 @@ def resolve_run_dir(run_id: Optional[str] = None, runs_dir: Optional[Path] = Non
         return path
     candidates = [
         p for p in runs_dir.iterdir()
-        if p.is_dir() and _SAFE_RUN_ID.match(p.name) and any((p / w).is_dir() for w in WORKER_UNITS)
+        if p.is_dir() and _SAFE_RUN_ID.match(p.name) and is_complete_run(p)
     ] if runs_dir.is_dir() else []
     if not candidates:
-        raise ValueError(f"No pipeline runs with worker output under {runs_dir}")
-    return max(candidates, key=lambda p: p.stat().st_mtime)
+        raise ValueError(
+            f"No finished pipeline run under {runs_dir} (a finished run has "
+            "stages/decision_analysis/output.json and worker output.json files)"
+        )
+    return max(candidates, key=lambda p: (p / "stages" / "decision_analysis" / "output.json").stat().st_mtime)
+
+
+def _decision_output(run_dir: Path) -> Path:
+    return run_dir / "stages" / "decision_analysis" / "output.json"
+
+
+def report_path_for(run_id: str, reports_dir: Optional[Path] = None) -> Path:
+    if not _SAFE_RUN_ID.match(run_id):
+        raise ValueError(f"Invalid run id: {run_id!r}")
+    return Path(reports_dir or REPORTS_DIR) / run_id / REPORT_FILE
+
+
+def is_published(run_id: str, reports_dir: Optional[Path] = None) -> bool:
+    return (report_path_for(run_id, reports_dir).parent / PUBLISHED_MARKER).is_file()
+
+
+def mark_published(run_id: str, info: dict[str, Any], reports_dir: Optional[Path] = None) -> None:
+    marker = report_path_for(run_id, reports_dir).parent / PUBLISHED_MARKER
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({
+        "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **{k: v for k, v in info.items() if isinstance(v, (str, int, float, bool, type(None)))},
+    }, indent=2), encoding="utf-8")
+
+
+def pending_runs(
+    *,
+    since_days: float = 3,
+    limit: int = 5,
+    runs_dir: Optional[Path] = None,
+    reports_dir: Optional[Path] = None,
+    now: Optional[datetime] = None,
+) -> list[str]:
+    """Finished runs from the last ``since_days`` days that are not in Langfuse yet, oldest first.
+
+    This is what the nightly job evaluates. A run counts as done once its report was published
+    (``langfuse_published.json`` next to the report), whether by the nightly job, the Langfuse button
+    or the CLI, so nothing is judged or published twice. ``limit`` caps one night's judge cost; the
+    rest wait for the next night (newest runs are kept).
+    """
+    runs_dir = Path(runs_dir or RUNS_DIR)
+    if not runs_dir.is_dir():
+        return []
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=since_days)
+    found = []
+    for run in runs_dir.iterdir():
+        if not (run.is_dir() and _SAFE_RUN_ID.match(run.name) and is_complete_run(run)):
+            continue
+        finished = datetime.fromtimestamp(_decision_output(run).stat().st_mtime, timezone.utc)
+        if finished < cutoff or is_published(run.name, reports_dir):
+            continue
+        found.append((finished, run.name))
+    found.sort()
+    return [name for _, name in found[-limit:]] if limit > 0 else [name for _, name in found]
+
+
+def has_results(report: dict[str, Any]) -> bool:
+    return bool(report.get("workers")) or any(
+        isinstance(s, dict) and s.get("status") != "missing" for s in (report.get("stages") or {}).values()
+    )
+
+
+def evaluate_only(run_id: str, *, resume_from: Optional[str] = None, rejudge: bool = False) -> Path:
+    """Judge one run and write its report (step 2 alone). An existing report is reused unless
+    ``rejudge``, so a retry after a failed publish does not pay for the judge again."""
+    run_dir = resolve_run_dir(run_id)
+    path = report_path_for(run_dir.name)
+    if path.is_file() and not rejudge and not resume_from:
+        logger.info("Report for %s already exists; reusing it", run_dir.name)
+    else:
+        logger.info("Evaluating pipeline run %s against the golden dataset", run_dir.name)
+        evaluate_run(run_dir, out_dir=path.parent, resume_from=resume_from)
+    report = _read_json(path)
+    if not has_results(report):
+        raise RuntimeError(
+            f"Nothing to publish for run {run_dir.name}: the evaluation found no worker or stage output "
+            f"({'; '.join((report.get('errors') or [])[:3])})"
+        )
+    return path
+
+
+def publish_only(run_id: str, *, trigger: str = "manual", client: Any = None) -> dict[str, Any]:
+    """Publish an existing report (step 3 alone) and mark the run as published."""
+    path = report_path_for(run_id)
+    if not path.is_file():
+        raise ValueError(f"No report for run {run_id} at {path}; evaluate it first")
+    report = _read_json(path)
+    if not has_results(report):
+        raise RuntimeError(f"Nothing to publish for run {run_id}: the report has no worker or stage results")
+    client = client or get_client()
+    result = publish_report(client, report, trigger=trigger)
+    info = {
+        "run_id": report.get("run_id") or run_id,
+        "trigger": trigger,
+        "experiment_url": getattr(result, "experiment_url", None) or getattr(result, "dataset_run_url", None),
+    }
+    mark_published(run_id, info)
+    return info
 
 
 def _load_evaluator() -> Any:
@@ -492,13 +613,25 @@ def run_pipeline(
                 report = evaluate_run(run_dir, resume_from=resume_from)
         if report_path is not None:
             report = _read_json(Path(report_path))
+        if not has_results(report):
+            raise RuntimeError(
+                f"Nothing to publish for run {report.get('run_id')}: the evaluation found no worker or "
+                f"stage output ({'; '.join((report.get('errors') or [])[:3])})"
+            )
         result = publish_report(client, report, trigger=trigger)
-        return {
+        out = {
             "synced_items": synced,
             "run_id": report.get("run_id"),
             "report_errors": report.get("errors") or [],
             "experiment_url": getattr(result, "experiment_url", None) or getattr(result, "dataset_run_url", None),
         }
+        run_name = str(report.get("run_id") or "")
+        if _SAFE_RUN_ID.match(run_name):
+            try:
+                mark_published(run_name, {**out, "trigger": trigger})
+            except OSError as exc:  # the publish itself worked
+                logger.warning("Could not write the published marker for %s: %s", run_name, exc)
+        return out
     finally:
         _RUN_LOCK.release()
 

@@ -144,7 +144,10 @@ REPORT = {
 
 
 @pytest.fixture(autouse=True)
-def _no_real_sdk(monkeypatch):
+def _no_real_sdk(monkeypatch, tmp_path):
+    # Never touch the real artifacts/runs or Evaluation/run_evaluations folders.
+    monkeypatch.setattr(gl, "RUNS_DIR", tmp_path / "_runs")
+    monkeypatch.setattr(gl, "REPORTS_DIR", tmp_path / "_reports")
     monkeypatch.setattr(gl, "_evaluation_cls", lambda: Evaluation)
     monkeypatch.setattr(gl, "get_git_context", lambda: {"git_branch": "feat/Unified_version", "git_commit": "abc1234"})
 
@@ -220,19 +223,47 @@ def test_unit_missing_from_report_is_marked_not_evaluated(tmp_path):
     assert {e.name: e.value for e in by_unit["cross_signal"].evaluations} == {"evaluated": 0.0}
 
 
-def test_resolve_run_dir_latest_and_rejects_bad_ids(tmp_path):
-    runs = tmp_path / "runs"
-    (runs / "old" / "market_intelligence").mkdir(parents=True)
-    (runs / "new" / "competitor_intelligence").mkdir(parents=True)
-    (runs / "empty").mkdir()
+def _finished_run(root: Path, name: str, worker: str = "market_intelligence") -> Path:
+    run = root / name
+    _write(run / worker / "task.a1" / "input.json", {})
+    _write(run / worker / "task.a1" / "output.json", {})
+    _write(run / "stages" / "decision_analysis" / "output.json", {})
+    return run
+
+
+def test_resolve_run_dir_latest_picks_newest_finished_run(tmp_path):
     import os
-    os.utime(runs / "old", (1, 1))
+    runs = tmp_path / "runs"
+    _finished_run(runs, "old")
+    _finished_run(runs, "new", "competitor_intelligence")
+    os.utime(runs / "old" / "stages" / "decision_analysis" / "output.json", (1, 1))
+    # Newer but unfinished: worker folders exist, no outputs yet (an analysis still running).
+    (runs / "running" / "competitor_intelligence" / "task.a1").mkdir(parents=True)
+    (runs / "empty").mkdir()
     assert gl.resolve_run_dir("latest", runs).name == "new"
     assert gl.resolve_run_dir("old", runs).name == "old"
+    assert gl.resolve_run_dir("running", runs).name == "running"  # an explicit id is taken as given
     with pytest.raises(ValueError):
         gl.resolve_run_dir("../etc", runs)
     with pytest.raises(ValueError):
         gl.resolve_run_dir("missing", runs)
+
+
+def test_resolve_run_dir_latest_with_no_finished_run(tmp_path):
+    (tmp_path / "runs" / "running" / "market_intelligence").mkdir(parents=True)
+    with pytest.raises(ValueError, match="No finished pipeline run"):
+        gl.resolve_run_dir("latest", tmp_path / "runs")
+
+
+def test_empty_evaluation_is_not_published(tmp_path, monkeypatch):
+    client = FakeClient()
+    monkeypatch.setattr(gl, "GOLDEN_PATH", _write(tmp_path / "golden.json", GOLDEN))
+    empty = {"run_id": "0abe", "workers": [], "errors": ["No worker task input.json/output.json pairs were found."],
+             "stages": {n: {"status": "missing"} for n in gl.STAGE_UNITS}}
+    with pytest.raises(RuntimeError, match="Nothing to publish"):
+        gl.run_pipeline(report_path=_write(tmp_path / "r.json", empty), client=client)
+    assert client.experiments == []
+    assert not gl.is_running()
 
 
 def test_pipeline_publishes_existing_report_without_judging(tmp_path, monkeypatch):
@@ -251,7 +282,7 @@ def test_pipeline_evaluates_the_run_and_refuses_overlap(tmp_path, monkeypatch):
     monkeypatch.setattr(gl, "GOLDEN_PATH", _write(tmp_path / "golden.json", GOLDEN))
     monkeypatch.setattr(gl, "RUNS_DIR", tmp_path / "runs")
     monkeypatch.setattr(gl, "REPORTS_DIR", tmp_path / "reports")
-    (tmp_path / "runs" / "r1" / "market_intelligence").mkdir(parents=True)
+    _finished_run(tmp_path / "runs", "r1")
     calls = []
     monkeypatch.setattr(gl, "evaluate_run", lambda run_dir, **k: calls.append(run_dir.name) or REPORT)
     gl.run_pipeline(run_id="latest", client=client)
@@ -278,3 +309,109 @@ def test_webhook_signature_and_payload():
     assert router.parse_options({"payload": {}})["run_id"] == "latest"
     with pytest.raises(ValueError):
         router.parse_options({"payload": {"command": "rm"}})
+
+
+# --------------------------------------------------------------------------- nightly (Airflow) steps
+
+
+def _set_dirs(monkeypatch, tmp_path):
+    monkeypatch.setattr(gl, "RUNS_DIR", tmp_path / "runs")
+    monkeypatch.setattr(gl, "REPORTS_DIR", tmp_path / "reports")
+    monkeypatch.setattr(gl, "GOLDEN_PATH", _write(tmp_path / "golden.json", GOLDEN))
+
+
+def _age(run: Path, days: float) -> None:
+    import os
+    import time
+    t = time.time() - days * 86400
+    os.utime(run / "stages" / "decision_analysis" / "output.json", (t, t))
+
+
+def test_pending_runs_window_published_and_limit(tmp_path, monkeypatch):
+    _set_dirs(monkeypatch, tmp_path)
+    runs = tmp_path / "runs"
+    for name, days in (("old", 10), ("a", 2), ("b", 1), ("c", 0.5), ("done", 0.2)):
+        _age(_finished_run(runs, name), days)
+    (runs / "running" / "market_intelligence" / "task.a1").mkdir(parents=True)  # unfinished
+    gl.mark_published("done", {"trigger": "manual"})
+    assert gl.pending_runs(since_days=3, limit=5) == ["a", "b", "c"]  # oldest first
+    assert gl.pending_runs(since_days=3, limit=2) == ["b", "c"]       # newest kept
+    assert gl.pending_runs(since_days=30, limit=10) == ["old", "a", "b", "c"]
+    assert gl.pending_runs(runs_dir=tmp_path / "nowhere") == []
+
+
+def test_evaluate_only_reuses_existing_report(tmp_path, monkeypatch):
+    _set_dirs(monkeypatch, tmp_path)
+    _finished_run(tmp_path / "runs", "r1")
+    calls = []
+
+    def fake_evaluate(run_dir, *, out_dir, resume_from=None, **_):
+        calls.append(run_dir.name)
+        _write(out_dir / gl.REPORT_FILE, REPORT)
+
+    monkeypatch.setattr(gl, "evaluate_run", fake_evaluate)
+    path = gl.evaluate_only("r1")
+    assert path == tmp_path / "reports" / "r1" / gl.REPORT_FILE and calls == ["r1"]
+    gl.evaluate_only("r1")                 # retry after a failed publish: no second judge
+    assert calls == ["r1"]
+    gl.evaluate_only("r1", rejudge=True)
+    assert calls == ["r1", "r1"]
+
+
+def test_evaluate_only_refuses_empty_report(tmp_path, monkeypatch):
+    _set_dirs(monkeypatch, tmp_path)
+    _finished_run(tmp_path / "runs", "r1")
+    empty = {"run_id": "r1", "workers": [], "stages": {n: {"status": "missing"} for n in gl.STAGE_UNITS},
+             "errors": ["No worker task input.json/output.json pairs were found."]}
+    monkeypatch.setattr(gl, "evaluate_run", lambda run_dir, *, out_dir, **_: _write(out_dir / gl.REPORT_FILE, empty))
+    with pytest.raises(RuntimeError, match="Nothing to publish"):
+        gl.evaluate_only("r1")
+
+
+def test_publish_only_marks_the_run(tmp_path, monkeypatch):
+    _set_dirs(monkeypatch, tmp_path)
+    client = FakeClient()
+    gl.sync_golden_dataset(client)
+    with pytest.raises(ValueError, match="evaluate it first"):
+        gl.publish_only("r1", client=client)
+    _write(tmp_path / "reports" / "r1" / gl.REPORT_FILE, REPORT)
+    info = gl.publish_only("r1", trigger="airflow_nightly", client=client)
+    assert info["trigger"] == "airflow_nightly" and info["experiment_url"] == "http://langfuse/experiment"
+    assert gl.is_published("r1")
+    assert client.experiments[0]["metadata"]["trigger"] == "airflow_nightly"
+
+
+def test_button_and_cli_publish_also_mark_the_run(tmp_path, monkeypatch):
+    _set_dirs(monkeypatch, tmp_path)
+    _age(_finished_run(tmp_path / "runs", REPORT["run_id"]), 0.1)
+    assert gl.pending_runs() == [REPORT["run_id"]]
+    gl.run_pipeline(report_path=_write(tmp_path / "r.json", REPORT), client=FakeClient())
+    assert gl.pending_runs() == []  # the nightly job will not publish it again
+
+
+def test_cli_single_steps(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("run_golden_langfuse", gl.REPO_ROOT / "Evaluation" / "run_golden_langfuse.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    monkeypatch.setattr(cli, "golden_langfuse", gl)
+    monkeypatch.setattr(gl, "pending_runs", lambda since_days, limit: ["a", "b"][:limit])
+    monkeypatch.setattr(gl, "evaluate_only", lambda run_id, **k: tmp_path / run_id / gl.REPORT_FILE)
+    monkeypatch.setattr(gl, "publish_only", lambda run_id, trigger: {"run_id": run_id, "trigger": trigger})
+
+    def last_json():
+        return json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+
+    assert cli.main(["--list-pending", "--limit", "1"]) == 0 and last_json() == ["a"]
+    assert cli.main(["--evaluate-only", "--run-id", "r9"]) == 0 and last_json()["run_id"] == "r9"
+    assert cli.main(["--publish-only", "--run-id", "r9", "--trigger", "airflow_nightly"]) == 0
+    assert last_json() == {"run_id": "r9", "trigger": "airflow_nightly"}
+
+
+def test_airflow_dag_loads():
+    pytest.importorskip("airflow.models")
+    from airflow.models import DagBag
+    bag = DagBag(dag_folder=str(gl.REPO_ROOT / "airflow-jobs" / "dags"), include_examples=False)
+    assert not bag.import_errors, bag.import_errors
+    dag = bag.get_dag("edrak_golden_evaluation")
+    assert {t.task_id for t in dag.tasks} == {"find_new_runs", "sync_golden", "evaluate_run", "publish"}

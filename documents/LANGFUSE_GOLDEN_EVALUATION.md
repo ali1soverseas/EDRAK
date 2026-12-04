@@ -86,7 +86,7 @@ Payload options:
 
 | Key | Default | Effect |
 |---|---|---|
-| `run_id` | `"latest"` | Folder under `artifacts/runs/`; `latest` = newest run with worker output |
+| `run_id` | `"latest"` | Folder under `artifacts/runs/`; `latest` = newest finished run (has `stages/decision_analysis/output.json`), so analyses still running are skipped |
 | `reuse_report` | `false` | `true`: publish the run's existing report without judging again |
 | `resume_from` | `null` | Resume an interrupted evaluation from a worker or stage |
 

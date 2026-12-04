@@ -1,0 +1,100 @@
+# Airflow for EDRAK's scheduled jobs: the nightly golden evaluation (airflow-jobs/dags/).
+#
+#   docker compose -f docker-compose.airflow.yml up -d --build
+#   UI: http://localhost:8081   (user/password from AIRFLOW_ADMIN_USER / AIRFLOW_ADMIN_PASSWORD, default admin/admin)
+#
+# Runs next to Langfuse (docker-compose.langfuse.yml), which it reaches at host.docker.internal:3000.
+# The EDRAK folder is mounted at /opt/edrak, so the jobs read artifacts/runs and .env from it and
+# write reports to Evaluation/run_evaluations, exactly as when you run the CLI yourself.
+
+x-airflow-common: &airflow-common
+  build:
+    context: ./airflow-jobs
+  image: edrak-airflow:2.10.5
+  # EDRAK's own settings (Langfuse keys, the judge's OpenAI key, ...) are read from /opt/edrak/.env
+  # by the jobs themselves; the variables below override the few that differ inside Docker.
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: Africa/Cairo
+    AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: Africa/Cairo
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET_KEY:-edrak-local-airflow}
+    AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "60"
+    # EDRAK jobs
+    EDRAK_HOME: /opt/edrak
+    EDRAK_PYTHON: /opt/airflow/edrak-venv/bin/python
+    EDRAK_EVAL_SCHEDULE: ${EDRAK_EVAL_SCHEDULE:-0 2 * * *}
+    EDRAK_EVAL_SINCE_DAYS: ${EDRAK_EVAL_SINCE_DAYS:-3}
+    EDRAK_EVAL_MAX_RUNS: ${EDRAK_EVAL_MAX_RUNS:-5}
+    # Inside the container "localhost" is the container itself: reach Langfuse on the host.
+    LANGFUSE_HOST: ${AIRFLOW_LANGFUSE_HOST:-http://host.docker.internal:3000}
+    HF_HOME: /opt/airflow/hf-cache
+  volumes:
+    - ./airflow-jobs/dags:/opt/airflow/dags
+    - airflow-logs:/opt/airflow/logs
+    - airflow-hf-cache:/opt/airflow/hf-cache
+    - .:/opt/edrak
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  depends_on: &airflow-depends
+    airflow-postgres:
+      condition: service_healthy
+
+services:
+  airflow-postgres:
+    image: postgres:16
+    container_name: edrak-airflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: edrak-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        airflow users create --role Admin \
+          --username "${AIRFLOW_ADMIN_USER:-admin}" --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname EDRAK --lastname Admin --email admin@example.com || echo "Admin user already exists"
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: edrak-airflow-webserver
+    command: webserver
+    ports:
+      - "127.0.0.1:8081:8080"
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-depends
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: edrak-airflow-scheduler
+    command: scheduler
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-depends
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow-postgres:
+  airflow-logs:
+  airflow-hf-cache:
