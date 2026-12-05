@@ -303,3 +303,53 @@ def test_chat_model_includes_langfuse_metadata_when_active(monkeypatch):
 
     assert model.metadata["langfuse_trace_name"] == "agent-default"
     assert model.metadata["langfuse_tags"] == ["agent:default"]
+
+
+def test_model_call_is_traced_once_and_only_agents_that_ran_are_tagged(monkeypatch):
+    """The graph and the model both carry the handler: one generation, tagged with the agent that ran."""
+    import asyncio
+    from typing import TypedDict
+
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from langfuse import Langfuse
+    from langgraph.graph import END, StateGraph
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from edrak.core import observability
+
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-lf-once-test")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk-lf-once-test")
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", None)
+    exporter = InMemorySpanExporter()
+    client = Langfuse(public_key="pk-lf-once-test", secret_key="sk-lf-once-test", span_exporter=exporter)
+    monkeypatch.setattr(observability, "_CLIENT", client)
+    monkeypatch.setattr(observability, "_CLIENT_INITIALIZED", True)
+
+    class State(TypedDict, total=False):
+        out: str
+
+    def model():
+        return FakeListChatModel(responses=["ok"], callbacks=[get_langfuse_callback_handler()])
+
+    def sync_node(state):
+        return {"out": model().invoke("sync question").content}
+
+    async def async_node(state):
+        return {"out": (await model().ainvoke("async question")).content}
+
+    graph = StateGraph(State)
+    graph.add_node("a", observability.traced_agent("market", sync_node))
+    graph.add_node("b", observability.traced_agent("cross_signal", async_node))
+    graph.set_entry_point("a")
+    graph.add_edge("a", "b")
+    graph.add_edge("b", END)
+    asyncio.run(graph.compile().ainvoke({}, build_observability_config("run", tags=["orchestration"])))
+    client.flush()
+
+    spans = exporter.get_finished_spans()
+    calls = [s for s in spans if s.attributes.get("langfuse.observation.type") == "generation"]
+    assert len(calls) == 2
+    assert len({s.context.trace_id for s in spans}) == 1
+    tags = {tag for s in spans for tag in s.attributes.get("langfuse.trace.tags", ())}
+    assert tags == {"orchestration", "agent:market", "agent:cross_signal"}

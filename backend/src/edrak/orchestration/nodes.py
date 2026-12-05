@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..core.observability import agent_scope
 from ..contracts import (
     BusinessRequest,
     OrchestrationResult,
@@ -314,7 +315,9 @@ def make_dispatch_worker(
             _save_worker_artifact(task, "input", task.model_dump(mode="json"))
         except (OSError, TypeError, ValueError):
             logger.exception("Could not save worker input artifact for task %s", task.task_id)
-        result = run_task(task, registry)
+        # Same short names as the model calls: agent:competitor, agent:market, agent:internal.
+        with agent_scope(worker_name.removesuffix("_intelligence")):
+            result = run_task(task, registry)
         try:
             _save_worker_artifact(task, "output", result.model_dump(mode="json"))
         except (OSError, TypeError, ValueError):

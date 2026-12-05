@@ -7,9 +7,12 @@ and prompt versioning with zero-overhead offline fallbacks.
 from __future__ import annotations
 
 import contextvars
+import functools
+import inspect
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from contextlib import contextmanager
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from edrak.core.config import settings
 
@@ -22,6 +25,9 @@ _CLIENT_INITIALIZED: bool = False
 _LANGFUSE_HEALTHY: Optional[bool] = None
 _INACTIVE_WARNED: bool = False
 _HEALTH_TIMEOUT_S = 3.0
+# One handler per public key. LangChain drops a handler it already holds only when it is the same
+# object, so a new one per model recorded every call twice (the graph's and the model's).
+_HANDLERS: Dict[str, Any] = {}
 _CURRENT_PROMPT_OBJ: contextvars.ContextVar[Optional[Any]] = contextvars.ContextVar(
     "_CURRENT_PROMPT_OBJ", default=None
 )
@@ -228,10 +234,57 @@ def get_langfuse_callback_handler(
         from langfuse.langchain import CallbackHandler
 
         pub_key, _sec_key, _host = _credentials()
-        return CallbackHandler(public_key=pub_key)
+        handler = _HANDLERS.get(pub_key)
+        if handler is None:
+            handler = _HANDLERS.setdefault(pub_key, CallbackHandler(public_key=pub_key))
+        return handler
     except Exception as exc:
         _mark_langfuse_inactive(f"client setup failed ({type(exc).__name__})")
         return None
+
+
+@contextmanager
+def agent_scope(agent: str) -> Iterator[None]:
+    """Tag everything traced inside the block with ``agent:<name>``.
+
+    Only agents that actually run get their tag on the trace. Tracing errors never reach the caller.
+    """
+    scope = None
+    if get_langfuse_client() is not None:
+        try:
+            from langfuse import propagate_attributes
+
+            scope = propagate_attributes(tags=[f"agent:{agent}"])
+            scope.__enter__()
+        except Exception as exc:
+            logger.debug("Could not tag the trace for agent %s: %s", agent, exc)
+            scope = None
+    try:
+        yield
+    finally:
+        if scope is not None:
+            try:
+                scope.__exit__(None, None, None)
+            except Exception as exc:
+                logger.debug("Could not close the trace tag for agent %s: %s", agent, exc)
+
+
+def traced_agent(agent: str, node: Callable[..., Any]) -> Callable[..., Any]:
+    """Wrap a graph node, sync or async, in :func:`agent_scope`."""
+    if inspect.iscoroutinefunction(node):
+        @functools.wraps(node)
+        async def run_async(*args: Any, **kwargs: Any) -> Any:
+            with agent_scope(agent):
+                return await node(*args, **kwargs)
+
+        return run_async
+
+    @functools.wraps(node)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        with agent_scope(agent):
+            return node(*args, **kwargs)
+
+    return run
 
 
 def build_observability_config(

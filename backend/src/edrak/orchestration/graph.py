@@ -11,6 +11,7 @@ from typing import Any
 from langgraph.graph import END, StateGraph
 
 from ..contracts.worker import WorkerRegistry
+from ..core.observability import traced_agent
 from .nodes import (
     cross_signal_node,
     exhausted_node,
@@ -83,14 +84,14 @@ def build_graph(registry: WorkerRegistry, checkpointer: Any = None):
     """Compile the orchestrator with tracing around the post-verification route."""
     graph = StateGraph(OrchestrationState)
 
-    graph.add_node("plan", plan_node)
+    graph.add_node("plan", traced_agent("orchestrator", plan_node))
     graph.add_node("dispatch", make_dispatch_worker(registry))
-    graph.add_node("verify", verification_gate_node)
-    graph.add_node("metrics", metrics_node)
+    graph.add_node("verify", traced_agent("verification", verification_gate_node))
+    graph.add_node("metrics", traced_agent("metrics", metrics_node))
     graph.add_node("human_review", human_review_node)
-    graph.add_node("cross_signal", cross_signal_node)
-    graph.add_node("decision_analysis", make_decision_analysis_node())
-    graph.add_node("replan", replan_node)
+    graph.add_node("cross_signal", traced_agent("cross_signal", cross_signal_node))
+    graph.add_node("decision_analysis", traced_agent("decision_analysis", make_decision_analysis_node()))
+    graph.add_node("replan", traced_agent("orchestrator", replan_node))
     graph.add_node("exhausted", exhausted_node)
     graph.add_node("finalize", finalize_node)
 

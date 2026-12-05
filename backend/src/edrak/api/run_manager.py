@@ -661,15 +661,12 @@ class RunManager:
         *,
         company_name: str = "",
         user_id: str = "",
-        worker_types: Optional[list[str]] = None,
     ) -> dict[str, Any]:
         cfg: dict[str, Any] = {"configurable": {"thread_id": request_id}, "recursion_limit": 100}
         try:
             from edrak.core.observability import build_observability_config
-            base_tags = [company_name, "orchestration"] if company_name else ["orchestration"]
-            agent_tags = [f"agent:{w}" for w in (worker_types or [])]
-            # Ensure workflow agents are tagged on the trace level for Langfuse filtering
-            tags = list(dict.fromkeys(base_tags + agent_tags + ["agent:orchestrator", "agent:cross_signal", "agent:verification"]))
+            # Agent tags are added by each agent as it runs, so a tag means the agent really ran.
+            tags = [company_name, "orchestration"] if company_name else ["orchestration"]
             obs_cfg = build_observability_config(
                 trace_name=f"edrak-analysis-{request_id}",
                 session_id=request_id,
@@ -797,8 +794,7 @@ class RunManager:
             )
             company_name = getattr(getattr(request, "company_profile", None), "name", "") or ""
             workspace_id = getattr(getattr(request, "company_profile", None), "workspace_id", "") or ""
-            worker_types = [t.worker.value if hasattr(t.worker, "value") else str(t.worker) for t in (plan.tasks or []) if getattr(t, "worker", None)]
-            config = self._graph_config(analysis_id, company_name=company_name, user_id=workspace_id, worker_types=worker_types)
+            config = self._graph_config(analysis_id, company_name=company_name, user_id=workspace_id)
             async with AsyncSqliteSaver.from_conn_string(str(settings.get_checkpoint_path())) as saver:
                 saver.serde = _checkpoint_serializer()
                 graph = build_graph(get_default_registry(), checkpointer=saver)
