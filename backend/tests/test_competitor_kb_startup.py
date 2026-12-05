@@ -41,6 +41,7 @@ def test_startup_requeues_interrupted_competitor_builds(monkeypatch):
     monkeypatch.setattr(competitor_kb_repo, "interrupted_jobs", interrupted_jobs)
     monkeypatch.setattr(competitor_kb, "queue_builds", queue_builds)
     monkeypatch.setattr(scheduler, "run_forever", run_forever)
+    monkeypatch.setattr("edrak.core.observability.check_langfuse_health", lambda: False)
 
     async def exercise_lifespan():
         async with main.lifespan(main.app):

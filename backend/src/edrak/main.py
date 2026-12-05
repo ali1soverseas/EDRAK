@@ -42,6 +42,10 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # One check. If Langfuse is down, tracing stays off and the process warns once.
+    from edrak.core.observability import check_langfuse_health
+
+    check_langfuse_health()
     # Create the database, or migrate a v1 file to the current schema.
     await init_db()
     async with get_db() as db:

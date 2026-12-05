@@ -135,6 +135,39 @@ def _float_setting(name: str, fallback: float) -> float:
     return float(value) if value else fallback
 
 
+def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_name: str) -> dict:
+    """Model metadata. Langfuse keys are added only while Langfuse is active."""
+    meta = {"agent": effective_agent or "default"}
+    try:
+        from edrak.core.observability import get_current_session_id, is_observability_enabled
+
+        if not is_observability_enabled():
+            return meta
+        meta["langfuse_tags"] = trace_tags
+        meta["langfuse_trace_name"] = trace_name
+        session_id = get_current_session_id()
+        if session_id:
+            meta["langfuse_session_id"] = str(session_id)
+    except Exception:
+        return meta
+    return meta
+
+
+def _with_prompt(meta: dict) -> dict:
+    """Link the active prompt when Langfuse is on. The key is omitted when it is not."""
+    try:
+        from edrak.core.observability import get_current_prompt_obj, is_observability_enabled
+
+        if not is_observability_enabled():
+            return meta
+        prompt_obj = get_current_prompt_obj()
+        if prompt_obj is not None:
+            meta["langfuse_prompt"] = prompt_obj
+    except Exception:
+        return meta
+    return meta
+
+
 def get_chat_model(
     model: Optional[str] = None,
     *,
@@ -180,18 +213,7 @@ def get_chat_model(
     agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
     trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
     trace_tags = [agent_tag]
-    trace_metadata = {
-        "agent": effective_agent or "default",
-        "langfuse_tags": trace_tags,
-        "langfuse_trace_name": trace_name,
-    }
-    try:
-        from edrak.core.observability import get_current_session_id
-        sid = get_current_session_id()
-        if sid:
-            trace_metadata["langfuse_session_id"] = str(sid)
-    except Exception:
-        pass
+    trace_metadata = _tracing_metadata(effective_agent, trace_tags, trace_name)
 
     extra_kwargs = {
         "tags": trace_tags,
@@ -200,7 +222,6 @@ def get_chat_model(
     if callbacks is not None:
         extra_kwargs["callbacks"] = list(callbacks)
     else:
-        # Automatically attach Langfuse tracing for worker and orchestrator calls
         try:
             from edrak.core.observability import get_langfuse_callback_handler, is_observability_enabled
 
@@ -208,8 +229,8 @@ def get_chat_model(
                 handler = get_langfuse_callback_handler(tags=trace_tags, trace_name=trace_name)
                 if handler is not None:
                     extra_kwargs["callbacks"] = [handler]
-        except Exception as exc:
-            logger.debug("Failed to auto-attach Langfuse callback to chat model: %s", exc)
+        except Exception:
+            pass
 
     prefix = {
         "nvidia": "NVIDIA",
@@ -319,11 +340,7 @@ def get_structured(
 
     agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
     trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
-    trace_meta = {
-        "agent": effective_agent or "default",
-        "langfuse_tags": [agent_tag],
-        "langfuse_trace_name": trace_name,
-    }
+    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
 
     runnable = get_chat_model(
         model, agent=effective_agent, temperature=temperature,
@@ -331,14 +348,6 @@ def get_structured(
     ).with_structured_output(
         schema, method=method, max_tokens=max_tokens or DEFAULT_MAX_TOKENS
     )
-    try:
-        from edrak.core.observability import get_current_prompt_obj
-        prompt_obj = get_current_prompt_obj()
-        if prompt_obj is not None:
-            trace_meta["langfuse_prompt"] = prompt_obj
-    except Exception:
-        pass
-
     return runnable.with_config(metadata=trace_meta, tags=[agent_tag])
 
 
@@ -366,19 +375,7 @@ def get_json_object(
 
     agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
     trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
-    trace_meta = {
-        "agent": effective_agent or "default",
-        "langfuse_tags": [agent_tag],
-        "langfuse_trace_name": trace_name,
-    }
-
-    try:
-        from edrak.core.observability import get_current_prompt_obj
-        prompt_obj = get_current_prompt_obj()
-        if prompt_obj is not None:
-            trace_meta["langfuse_prompt"] = prompt_obj
-    except Exception:
-        pass
+    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
 
     cfg = {"metadata": trace_meta, "tags": [agent_tag]}
     message = get_chat_model(

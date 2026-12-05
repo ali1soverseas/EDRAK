@@ -77,7 +77,7 @@ def build_graph():
     Graph:
       task_planner
         -> task_executor  (a batch of tasks, then loops until the list is done)
-        -> fill_gaps once, when gaps remain, then task_executor again
+        -> fill_gaps once, when gaps remain, then the same batch executor again
         -> conclude
         -> output_node
     """

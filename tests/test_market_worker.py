@@ -100,6 +100,55 @@ def test_a_batch_leaves_later_tasks_for_the_router(monkeypatch):
     assert task_router({**state, **update}) == "task_executor"
 
 
+def test_gap_retries_run_together_and_leave_finished_tasks(monkeypatch):
+    from edrak.agents.market_intelligence import nodes
+
+    seen = []
+
+    def fake(task, _goal, _context, _prior_gaps, pages):
+        seen.append((task["description"], pages))
+        done = dict(task)
+        done["status"] = "done"
+        return {
+            "task": done,
+            "findings": [{
+                "task": task["description"],
+                "claim": task["description"],
+                "quote": "",
+                "confidence": 1,
+                "evidence": [],
+                "limitations": [],
+            }],
+            "gaps": [],
+        }
+
+    monkeypatch.setattr(nodes, "_execute_task", fake)
+    monkeypatch.setattr(nodes, "TASK_BATCH", 3)
+    state = empty_market_state("r1", "goal", "context")
+    state["page_cache"] = {"https://example.com/kept": "already fetched"}
+    state["task_list"] = [
+        {"id": 1, "description": "Kept", "tool_hint": "tool_serper", "status": "done"},
+        {"id": 2, "description": "Gap A", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 3, "description": "Kept too", "tool_hint": "tool_serper", "status": "done"},
+        {"id": 4, "description": "Gap B", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 5, "description": "Gap C", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 6, "description": "Gap D", "tool_hint": "tool_serper", "status": "pending"},
+    ]
+    state["current_task_idx"] = 1
+    update = nodes.task_executor(state)
+
+    assert sorted(item[0] for item in seen) == ["Gap A", "Gap B", "Gap C"]
+    assert len({id(item[1]) for item in seen}) == 1
+    assert seen[0][1].store["https://example.com/kept"] == "already fetched"
+    assert [task["status"] for task in update["task_list"]] == [
+        "done", "done", "done", "done", "done", "pending",
+    ]
+    assert [item["claim"] for item in update["market_findings"]] == ["Gap A", "Gap B", "Gap C"]
+    assert update["current_task_idx"] == 5
+    assert update["page_cache"]["https://example.com/kept"] == "already fetched"
+    assert task_router({**state, **update}) == "task_executor"
+
+
 _SHARED_PAGE = (
     "US cloud providers are buying accelerators for new data center clusters. "
     "AWS and Azure announced fresh capacity for AI training this quarter. "

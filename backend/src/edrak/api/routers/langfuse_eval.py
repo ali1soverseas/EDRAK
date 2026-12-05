@@ -99,6 +99,11 @@ async def trigger(request: Request) -> JSONResponse:
     elif os.getenv("EDRAK_LANGFUSE_WEBHOOK_ALLOW_UNSIGNED", "").lower() != "true":
         raise HTTPException(status_code=503, detail="EDRAK_LANGFUSE_WEBHOOK_SECRET is not set")
 
+    from edrak.core.observability import is_observability_enabled
+
+    if not is_observability_enabled():
+        raise HTTPException(status_code=503, detail="Langfuse is inactive")
+
     try:
         body = json.loads(raw or b"{}")
         if not isinstance(body, dict):

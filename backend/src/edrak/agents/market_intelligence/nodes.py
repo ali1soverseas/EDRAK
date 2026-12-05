@@ -1407,17 +1407,26 @@ def _execute_task(
 @observe(type="agent", name="market_intelligence.task_executor")
 @json_trace("task_executor", input_builder=_executor_trace_input)
 def task_executor(state: MarketAgentState) -> dict:
-    """Run the next batch of tasks, then merge their findings in task order.
+    """Run the next batch of open tasks, then merge their findings in task order.
 
-    Each task searches, reads pages, and writes its own claims. The batch overlaps
-    that work. The returned list, index, findings, and gaps match a one-by-one run.
+    The first pass and the gap retries use this same batch. Finished tasks that sit
+    between retries are left as they are. Each open task searches, reads pages, and
+    writes its own claims. The batch overlaps that work and shares the page cache.
     """
     task_list = [dict(task) for task in state["task_list"]]
     idx = state["current_task_idx"]
     if idx >= len(task_list):
         return {}
 
-    end = min(idx + TASK_BATCH, len(task_list))
+    slots = [
+        index
+        for index, task in enumerate(task_list)
+        if index >= idx and task.get("status") in ("pending", "running")
+    ][:TASK_BATCH]
+    if not slots:
+        return {"current_task_idx": len(task_list)}
+
+    end = slots[-1] + 1
     goal = state["goal"]
     context = state["business_context"]
     prior_gaps = [gap for gap in (state.get("market_gaps") or []) if gap]
@@ -1425,7 +1434,6 @@ def task_executor(state: MarketAgentState) -> dict:
     if not isinstance(cache, dict):
         cache = {}
     pages = _PageStore(cache)
-    slots = list(range(idx, end))
 
     def run_slot(index: int) -> dict:
         return _execute_task(task_list[index], goal, context, prior_gaps, pages)
