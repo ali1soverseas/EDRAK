@@ -27,12 +27,17 @@ class MarketAgentState(TypedDict):
     # Final assembled output (private agent state, not the orchestrator contract)
     final_report: dict
 
+    # Raw page text already fetched in this run, keyed by URL.
+    page_cache: dict
+
 
 MAX_RETRIES = 2
 MAX_TOOL_FALLBACK = 2
 # Keep this many relevant pages. Rank more candidates and stop once this many are kept.
 MAX_URLS_PER_TASK = 2
 MAX_URL_CANDIDATES = 5
+# Independent tasks overlap. Three leaves room for the model without a stampede.
+TASK_BATCH = 3
 
 SEARCH_TOOLS = ("tool_serper", "tool_web_search", "tool_newsapi")
 
@@ -62,6 +67,7 @@ def empty_market_state(
         "market_gaps_ar": [],
         "gap_fill_done": False,
         "final_report": {},
+        "page_cache": {},
     }
 
 
