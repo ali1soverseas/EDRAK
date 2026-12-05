@@ -1,0 +1,13 @@
+# What the golden evaluation needs (Evaluation/generic/evaluator.py and
+# backend/src/edrak/evaluation/golden_langfuse.py), installed into /opt/airflow/edrak-venv.
+# Kept small on purpose: the full requirements.txt (Playwright, Chroma, PyMuPDF, ...) is not needed here.
+deepeval
+langfuse>=3          # run_experiment
+langgraph
+openai
+sentence-transformers>=3.0.0
+torch                # CPU wheel, from the PyTorch index given in the Dockerfile
+pydantic
+pydantic-settings
+python-dotenv
+requests

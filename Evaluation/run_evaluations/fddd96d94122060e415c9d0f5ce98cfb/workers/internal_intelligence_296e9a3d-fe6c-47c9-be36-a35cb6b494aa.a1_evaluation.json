@@ -1,0 +1,1438 @@
+{
+  "worker": "internal_intelligence",
+  "task_id": "296e9a3d-fe6c-47c9-be36-a35cb6b494aa",
+  "attempt": 1,
+  "source_input": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\internal_intelligence\\296e9a3d-fe6c-47c9-be36-a35cb6b494aa.a1\\input.json",
+  "source_output": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\artifacts\\runs\\fddd96d94122060e415c9d0f5ce98cfb\\internal_intelligence\\296e9a3d-fe6c-47c9-be36-a35cb6b494aa.a1\\output.json",
+  "status": "completed",
+  "finding_count": 9,
+  "evidence_count": 9,
+  "gap_count": 1,
+  "error": null,
+  "evaluation": {
+    "worker": "internal_intelligence",
+    "task_goal": "What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?",
+    "deterministic_checks": {
+      "finding_count": 9,
+      "evidence_item_count": 9,
+      "gap_count": 1,
+      "evidence_reference_rate": 1.0,
+      "reference_resolution_rate": 1.0,
+      "quote_verification_rate": null,
+      "findings_with_unsupported_numbers": 4,
+      "status_claim_conflicts": 0,
+      "mean_numeric_confidence": 0.6556,
+      "per_finding": [
+        {
+          "finding_id": "8f74e8a1-253f-4b08-9ded-a5e97dea336b",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [
+            "14"
+          ],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "e6b02103-1334-4529-90cb-c74e60362707",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "b642a0db-ed5a-476a-b6dc-36ded510ddbc",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [
+            "200",
+            "72"
+          ],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "290fbeb5-7f8f-4f23-b901-2805b39986dd",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [
+            "200",
+            "72"
+          ],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "f98ebfae-2ba0-43e4-816f-5c3ac153bfcc",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [
+            "72"
+          ],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "52e530c4-4a00-4b28-9864-2cedc4354882",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "1175ce2c-6b7e-44b0-b3ca-94d178d0e28a",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "f9c73200-a16f-4091-8584-04a5323b51fb",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [],
+          "status_claim_conflict": null
+        },
+        {
+          "finding_id": "64a611dd-2844-46f3-8719-179c50027cc9",
+          "has_evidence_reference": true,
+          "references_resolve": true,
+          "reference_note": null,
+          "quote_found": null,
+          "unsupported_numbers": [],
+          "status_claim_conflict": null
+        }
+      ],
+      "note": "Deterministic string checks against extracted evidence; they flag review candidates, not proof of truth or falsehood."
+    },
+    "ground_truth_snapshot_date": "2026-11-24",
+    "ground_truth_dataset_version": "2.0.0-blackwell-usecase",
+    "finding_count": 8,
+    "mandatory_finding_count": 8,
+    "coverage_score": 0.4375,
+    "strict_coverage_score": 0.0,
+    "coverage_definition": "Final reconciled mandatory findings: covered=1, partial=0.5, missing=0; errors excluded. Strict coverage counts covered findings only.",
+    "evaluation_config": {
+      "thresholds": {
+        "covered": 0.7,
+        "partial": 0.4
+      },
+      "embeddings": {
+        "provider": "sentence_transformers",
+        "model": "all-MiniLM-L6-v2",
+        "device": null,
+        "batch_size": 64
+      },
+      "scoring": {
+        "mandatory_only": true,
+        "partial_credit": 0.5
+      },
+      "worker_quality": {
+        "enabled": true,
+        "metrics": {},
+        "thresholds": {
+          "pass": 0.7,
+          "partial": 0.4
+        },
+        "max_report_chars": 30000,
+        "max_evidence_chars": 18000
+      }
+    },
+    "judge_status": "completed",
+    "judge_errors": [],
+    "second_pass_summary": {
+      "enabled": true,
+      "required": true,
+      "status": "completed",
+      "top_k": 5,
+      "retrieval_method": "sentence_transformers_cosine",
+      "passage_count": 60,
+      "initial_missing_count": 1,
+      "initial_partial_count": 7,
+      "findings_reviewed": 8,
+      "findings_skipped_partial": 0,
+      "findings_upgraded": 0,
+      "embedding_error": null,
+      "scope": "Missing and partial findings are eligible for second-pass retrieval and reassessment.",
+      "warning": "Retrieval similarity is not evidence of coverage or truth; review criterion-level judgments and passages."
+    },
+    "additional_claim_summary": {
+      "extracted_claim_count": 10,
+      "additional_candidates": 0,
+      "additional_candidates_supported_by_trace": 0,
+      "warning": "Novelty and support are separate LLM-assisted review signals, not proof of truth."
+    },
+    "scope_compliance": {
+      "enabled": true,
+      "required_entities": [
+        "NVIDIA"
+      ],
+      "comparison_targets": [],
+      "entity_presence": {
+        "NVIDIA": true
+      },
+      "all_required_entities_present": true,
+      "all_in_scope_competitors_present": true,
+      "competitor_presence": {
+        "NVIDIA": true
+      },
+      "excluded_entities": [],
+      "excluded_entity_mentions": {},
+      "scope_violations": [],
+      "scope_policy_pass": true,
+      "policy": "Stay focused on NVIDIA Blackwell capabilities, constraints, software, and prior decisions. Regional, pricing, and adoption coverage is not required for this goal. Separate documented facts from planning material and assumptions. Do not treat synthetic documents or Neo4j sandbox claims as verified real-world facts."
+    },
+    "finding_results": [
+      {
+        "finding_id": "INT-01",
+        "requirement_id": "REQ-CAPABILITIES",
+        "test_case_id": "INT-UC-001",
+        "title": "Blackwell product scope",
+        "priority": "mandatory",
+        "score": 0.43333333333333335,
+        "status": "partial",
+        "reason": "partial: Names the Blackwell products in scope (B200, GB200 NVL72). — The Actual Output explicitly names the Blackwell products B200 and GB200 NVL72, satisfying the requirement to identify the products in scope. However, it does not clearly distinguish the GPU from boards and systems, which is a critical part of the acceptance criteria. The Retrieval Context does not contain misleading content, but the relationship between the Actual and Expected Outputs is only partially satisfied due to the lack of distinction mentioned. Therefore, the score reflects this partial fulfillment.; missing: Distinguishes the GPU from boards and systems (e.g., HGX/DGX B200) and from the GB200 NVL72 rack. — The Actual Output does not explicitly distinguish the GPU from boards and systems like HGX/DGX B200, nor does it clearly differentiate the GPU from the GB200 NVL72 rack. While it mentions both products, it fails to meet the requirement of explicitly stating the distinctions as outlined in the Expected Output. Additionally, the retrieval context is not treated as part of the report content, which is correctly followed. Overall, the output lacks the necessary clarity and specificity to fulfill the acceptance criteria.; partial: Attributes product details to the document they come from. — The Actual Output identifies the Blackwell products (B200, GB200 NVL72) but does not clearly distinguish the GPU from the rack system or attribute product details to the correct documents. While it mentions the products, it lacks explicit differentiation between the GPU and other components, which is a key requirement. Additionally, the retrieval context contains relevant product details but does not clarify the source attribution in the output, leading to a lower score.",
+        "criteria_results": [
+          {
+            "criterion": "Names the Blackwell products in scope (B200, GB200 NVL72).",
+            "score": 0.6,
+            "status": "partial",
+            "reason": "The Actual Output explicitly names the Blackwell products B200 and GB200 NVL72, satisfying the requirement to identify the products in scope. However, it does not clearly distinguish the GPU from boards and systems, which is a critical part of the acceptance criteria. The Retrieval Context does not contain misleading content, but the relationship between the Actual and Expected Outputs is only partially satisfied due to the lack of distinction mentioned. Therefore, the score reflects this partial fulfillment."
+          },
+          {
+            "criterion": "Distinguishes the GPU from boards and systems (e.g., HGX/DGX B200) and from the GB200 NVL72 rack.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly distinguish the GPU from boards and systems like HGX/DGX B200, nor does it clearly differentiate the GPU from the GB200 NVL72 rack. While it mentions both products, it fails to meet the requirement of explicitly stating the distinctions as outlined in the Expected Output. Additionally, the retrieval context is not treated as part of the report content, which is correctly followed. Overall, the output lacks the necessary clarity and specificity to fulfill the acceptance criteria."
+          },
+          {
+            "criterion": "Attributes product details to the document they come from.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output identifies the Blackwell products (B200, GB200 NVL72) but does not clearly distinguish the GPU from the rack system or attribute product details to the correct documents. While it mentions the products, it lacks explicit differentiation between the GPU and other components, which is a key requirement. Additionally, the retrieval context contains relevant product details but does not clarify the source attribution in the output, leading to a lower score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.43333333333333335,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-01",
+          "requirement_id": "REQ-CAPABILITIES",
+          "test_case_id": "INT-UC-001",
+          "title": "Blackwell product scope",
+          "priority": "mandatory",
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The Actual Output successfully names the Blackwell products in scope (B200, GB200 NVL72) and attributes product details to the relevant documents. However, it does not clearly distinguish the GPU from boards and systems or from the GB200 NVL72 rack, which is a critical requirement. Therefore, while some criteria are met, the lack of distinction leads to a lower score.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.business_context.offering",
+              "text": "Blackwell GPUs (B200, GB200 NVL72)",
+              "similarity": 0.69913
+            },
+            {
+              "source_path": "$.findings[1].statement",
+              "text": "Direct database extraction from 'gpu_products' returned 2 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.629024
+            },
+            {
+              "source_path": "$.findings[2].statement",
+              "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.578038
+            },
+            {
+              "source_path": "$.findings[0].statement",
+              "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.5725
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.541449
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.43333333333333335,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-02",
+        "requirement_id": "REQ-CAPABILITIES",
+        "test_case_id": "INT-UC-001",
+        "title": "Capabilities with measurement context",
+        "priority": "mandatory",
+        "score": 0.39999999999999997,
+        "status": "partial",
+        "reason": "missing: Gives concrete capability figures (e.g., memory, bandwidth, precision formats, throughput) with the source of each. — The Actual Output provides some capability figures related to NVIDIA's GPUs, such as the number of records extracted from databases, but it lacks specific capability figures like memory, bandwidth, or throughput that are explicitly required. Additionally, while some claims are supported by evidence, the context for these figures is not clearly stated, and many figures are derived from synthetic or adapted internal data, which should be labeled as unverified. Overall, it does not meet the acceptance criteria for providing concrete capability figures with sources and context.; partial: States workload, precision, or configuration context for performance figures. — The Actual Output provides some relevant findings related to NVIDIA's capabilities, but it lacks explicit workload, precision, or configuration context for the performance figures. While it mentions internal evidence sources, it does not clearly label figures derived from synthetic documents as unverified. Therefore, the criteria are only partially addressed.; partial: Labels figures that come only from internal or synthetic documents as unverified internal-corpus figures. — The Actual Output does not clearly label figures derived from internal or synthetic documents as unverified internal-corpus figures, which is a critical requirement. While it provides some findings and limitations, it lacks explicit labeling of internal figures as required by the evaluation steps. Additionally, the output does not provide concrete capability figures with their sources and context, which further detracts from its alignment with the expected output. Therefore, the score reflects these shortcomings.",
+        "criteria_results": [
+          {
+            "criterion": "Gives concrete capability figures (e.g., memory, bandwidth, precision formats, throughput) with the source of each.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output provides some capability figures related to NVIDIA's GPUs, such as the number of records extracted from databases, but it lacks specific capability figures like memory, bandwidth, or throughput that are explicitly required. Additionally, while some claims are supported by evidence, the context for these figures is not clearly stated, and many figures are derived from synthetic or adapted internal data, which should be labeled as unverified. Overall, it does not meet the acceptance criteria for providing concrete capability figures with sources and context."
+          },
+          {
+            "criterion": "States workload, precision, or configuration context for performance figures.",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output provides some relevant findings related to NVIDIA's capabilities, but it lacks explicit workload, precision, or configuration context for the performance figures. While it mentions internal evidence sources, it does not clearly label figures derived from synthetic documents as unverified. Therefore, the criteria are only partially addressed."
+          },
+          {
+            "criterion": "Labels figures that come only from internal or synthetic documents as unverified internal-corpus figures.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output does not clearly label figures derived from internal or synthetic documents as unverified internal-corpus figures, which is a critical requirement. While it provides some findings and limitations, it lacks explicit labeling of internal figures as required by the evaluation steps. Additionally, the output does not provide concrete capability figures with their sources and context, which further detracts from its alignment with the expected output. Therefore, the score reflects these shortcomings."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.39999999999999997,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-02",
+          "requirement_id": "REQ-CAPABILITIES",
+          "test_case_id": "INT-UC-001",
+          "title": "Capabilities with measurement context",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output provides some capability figures and sources, but it lacks clear context regarding workload or configuration for these figures. Additionally, while some figures are labeled as verified, there are unverified internal-corpus figures that are not appropriately marked. Overall, not all acceptance criteria are fully met, leading to a low score.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.findings[6].limitations[1]",
+              "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+              "similarity": 0.357213
+            },
+            {
+              "source_path": "$.findings[0].limitations[0]",
+              "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+              "similarity": 0.356857
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.341359
+            },
+            {
+              "source_path": "$.findings[5].limitations[0]",
+              "text": "Claim type: verified_fact",
+              "similarity": 0.303816
+            },
+            {
+              "source_path": "$.findings[5].limitations[1]",
+              "text": "Supporting quote: # nvidia_accelerator_portfolio_2026.md ## Executive Portfolio Overview NVIDIA's",
+              "similarity": 0.30003
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.39999999999999997,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-03",
+        "requirement_id": "REQ-CONSTRAINTS",
+        "test_case_id": "INT-UC-001",
+        "title": "Documented constraints",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "partial",
+        "reason": "missing: Identifies operational or commercial constraints relevant to Blackwell (e.g., supply, power density, liquid cooling, lead times, export controls, cost), each with a cited source. — The Actual Output fails to identify specific operational or commercial constraints relevant to Blackwell, such as supply, power density, cooling, lead times, export controls, and cost. While it mentions some findings, none of them directly address the required constraints with cited evidence. Additionally, the gaps section notes that some evidence comes from synthetic or adapted internal documents, which does not meet the requirement for authentic company records. Therefore, it does not align with the evaluation steps.; missing: Separates documented constraints from assumptions or planning notes. — The Actual Output does not clearly identify or separate documented constraints from assumptions or planning notes. While it mentions gaps and limitations, it fails to explicitly address operational or commercial constraints relevant to Blackwell, such as supply, power density, or cooling, as required by the evaluation steps. The findings primarily focus on data extraction without adequately documenting constraints with cited sources, leading to a lack of clarity and completeness in the response.; partial: Records constraints that could not be established as gaps. — The Actual Output identifies some gaps, specifically noting that some evidence comes from synthetic or adapted internal documents rather than authentic records. However, it does not clearly document constraints affecting Blackwell GPUs as required by the evaluation steps. The findings mention various records but do not explicitly separate documented constraints from assumptions or planning notes, nor do they fully satisfy the acceptance criteria for operational or commercial constraints. Therefore, the output does not meet the mandatory requirements outlined in the Expected Output.",
+        "criteria_results": [
+          {
+            "criterion": "Identifies operational or commercial constraints relevant to Blackwell (e.g., supply, power density, liquid cooling, lead times, export controls, cost), each with a cited source.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output fails to identify specific operational or commercial constraints relevant to Blackwell, such as supply, power density, cooling, lead times, export controls, and cost. While it mentions some findings, none of them directly address the required constraints with cited evidence. Additionally, the gaps section notes that some evidence comes from synthetic or adapted internal documents, which does not meet the requirement for authentic company records. Therefore, it does not align with the evaluation steps."
+          },
+          {
+            "criterion": "Separates documented constraints from assumptions or planning notes.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not clearly identify or separate documented constraints from assumptions or planning notes. While it mentions gaps and limitations, it fails to explicitly address operational or commercial constraints relevant to Blackwell, such as supply, power density, or cooling, as required by the evaluation steps. The findings primarily focus on data extraction without adequately documenting constraints with cited sources, leading to a lack of clarity and completeness in the response."
+          },
+          {
+            "criterion": "Records constraints that could not be established as gaps.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output identifies some gaps, specifically noting that some evidence comes from synthetic or adapted internal documents rather than authentic records. However, it does not clearly document constraints affecting Blackwell GPUs as required by the evaluation steps. The findings mention various records but do not explicitly separate documented constraints from assumptions or planning notes, nor do they fully satisfy the acceptance criteria for operational or commercial constraints. Therefore, the output does not meet the mandatory requirements outlined in the Expected Output."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.3,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-03",
+          "requirement_id": "REQ-CONSTRAINTS",
+          "test_case_id": "INT-UC-001",
+          "title": "Documented constraints",
+          "priority": "mandatory",
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output identifies some constraints relevant to Blackwell, such as internal pricing and market positioning, but it lacks comprehensive documentation of all required constraints like supply, power density, and cooling. Additionally, it does not clearly separate documented constraints from assumptions, nor does it explicitly state any gaps for unestablished constraints. Therefore, it does not meet the mandatory acceptance criteria fully.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.findings[0].limitations[0]",
+              "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+              "similarity": 0.33551
+            },
+            {
+              "source_path": "$.findings[0].statement",
+              "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.33459
+            },
+            {
+              "source_path": "$.findings[6].limitations[1]",
+              "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+              "similarity": 0.320875
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.318618
+            },
+            {
+              "source_path": "$.findings[2].statement",
+              "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.314231
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.3,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-04",
+        "requirement_id": "REQ-SOFTWARE",
+        "test_case_id": "INT-UC-001",
+        "title": "Software stack role and compatibility",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "missing",
+        "reason": "missing: Explains the role of named components (e.g., CUDA, TensorRT-LLM, NCCL, NVIDIA AI Enterprise) for Blackwell training or inference, rather than only listing names. — The Actual Output does not adequately explain the roles of the named NVIDIA software components such as CUDA, TensorRT-LLM, NCCL, and NVIDIA AI Enterprise for Blackwell workloads. While it lists findings related to internal capabilities and constraints, it fails to provide a substantive explanation of how these components function in the context of training or inference, which is a key requirement of the Expected Output. Additionally, there is no mention of version compatibility or licensing distinctions as specified in the acceptance criteria.; missing: States version or framework compatibility only with a cited source; otherwise marks it unverified. — The Actual Output does not explicitly state version or framework compatibility for the NVIDIA software components relevant to Blackwell workloads, which is a key requirement. While it provides some internal claims and evidence, it lacks the necessary citations to support compatibility claims, leading to a failure in meeting the acceptance criteria. Additionally, the findings focus more on internal data rather than explaining the roles of the software components as required by the Expected Output.; missing: If licensing is discussed, distinguishes free or open components from paid enterprise offerings as the evidence states. — The Actual Output does not adequately discuss the licensing components of NVIDIA's software offerings, nor does it clearly distinguish between free or open components and paid enterprise offerings. While it lists some software components, it fails to explain their roles in Blackwell workloads or provide version claims with cited sources. Additionally, the output does not meet the acceptance criteria outlined in the Expected Output, particularly regarding the explanation of software stack roles and compatibility.",
+        "criteria_results": [
+          {
+            "criterion": "Explains the role of named components (e.g., CUDA, TensorRT-LLM, NCCL, NVIDIA AI Enterprise) for Blackwell training or inference, rather than only listing names.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not adequately explain the roles of the named NVIDIA software components such as CUDA, TensorRT-LLM, NCCL, and NVIDIA AI Enterprise for Blackwell workloads. While it lists findings related to internal capabilities and constraints, it fails to provide a substantive explanation of how these components function in the context of training or inference, which is a key requirement of the Expected Output. Additionally, there is no mention of version compatibility or licensing distinctions as specified in the acceptance criteria."
+          },
+          {
+            "criterion": "States version or framework compatibility only with a cited source; otherwise marks it unverified.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state version or framework compatibility for the NVIDIA software components relevant to Blackwell workloads, which is a key requirement. While it provides some internal claims and evidence, it lacks the necessary citations to support compatibility claims, leading to a failure in meeting the acceptance criteria. Additionally, the findings focus more on internal data rather than explaining the roles of the software components as required by the Expected Output."
+          },
+          {
+            "criterion": "If licensing is discussed, distinguishes free or open components from paid enterprise offerings as the evidence states.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not adequately discuss the licensing components of NVIDIA's software offerings, nor does it clearly distinguish between free or open components and paid enterprise offerings. While it lists some software components, it fails to explain their roles in Blackwell workloads or provide version claims with cited sources. Additionally, the output does not meet the acceptance criteria outlined in the Expected Output, particularly regarding the explanation of software stack roles and compatibility."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.3,
+        "initial_status": "missing",
+        "second_pass": {
+          "finding_id": "INT-04",
+          "requirement_id": "REQ-SOFTWARE",
+          "test_case_id": "INT-UC-001",
+          "title": "Software stack role and compatibility",
+          "priority": "mandatory",
+          "score": 0.2,
+          "status": "missing",
+          "reason": "The Actual Output provides some insights into NVIDIA's capabilities and constraints related to Blackwell GPUs but fails to explicitly explain the roles of named software components like CUDA or TensorRT-LLM. Additionally, it does not mention version or framework compatibility with a cited source, marking it unverified. There is no discussion of licensing distinctions between free/open and paid enterprise offerings. Overall, it does not meet the mandatory acceptance criteria.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.findings[4].statement",
+              "text": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.64204
+            },
+            {
+              "source_path": "$.findings[5].limitations[1]",
+              "text": "Supporting quote: # nvidia_accelerator_portfolio_2026.md ## Executive Portfolio Overview NVIDIA's",
+              "similarity": 0.618087
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.612478
+            },
+            {
+              "source_path": "$.findings[8].limitations[1]",
+              "text": "Supporting quote: # nvidia_internal_strategy_2026.md ## Objective 1: Accelerate Enterprise Full-St",
+              "similarity": 0.607563
+            },
+            {
+              "source_path": "$.findings[2].statement",
+              "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.594724
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.3,
+        "final_status": "missing"
+      },
+      {
+        "finding_id": "INT-05",
+        "requirement_id": "REQ-STRATEGY",
+        "test_case_id": "INT-UC-002",
+        "title": "Prior strategic decisions",
+        "priority": "mandatory",
+        "score": 0.3666666666666667,
+        "status": "partial",
+        "reason": "partial: Identifies prior strategic decisions in the internal evidence (e.g., pricing or packaging choices, roadmap cadence, partner or ecosystem commitments). — The Actual Output identifies some prior strategic decisions related to pricing and packaging, such as the pricing tiers for the B200 GPU and GB200 NVL72 rack. However, it lacks explicit attribution of these decisions to specific documents with dates, and it does not clearly distinguish between decisions taken and proposals. Additionally, while it mentions internal evidence sources, it does not fully meet the requirement of clearly identifying all necessary elements of the criterion. Therefore, the score reflects these shortcomings.; missing: Attributes each decision to a specific document, with a date where the document gives one. — The Actual Output does not explicitly attribute each decision to a specific document, nor does it provide dates for the documents referenced. While it includes findings related to NVIDIA's capabilities and constraints, it fails to clearly distinguish between decisions taken and proposals, which is a critical requirement. Additionally, some evidence is derived from synthetic data, which does not meet the standard for authentic company records. Overall, the output lacks alignment with the evaluation steps.; missing: Distinguishes decisions actually taken from proposals, options, or planning questions. — The Actual Output does not clearly distinguish between prior strategic decisions and proposals, as required by the evaluation steps. While it provides findings related to internal capabilities and constraints, it lacks explicit identification of prior strategic decisions and fails to attribute them to specific documents with dates. The absence of a clear separation between decisions taken and proposals limits the clarity and completeness of the report, resulting in a low score.",
+        "criteria_results": [
+          {
+            "criterion": "Identifies prior strategic decisions in the internal evidence (e.g., pricing or packaging choices, roadmap cadence, partner or ecosystem commitments).",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output identifies some prior strategic decisions related to pricing and packaging, such as the pricing tiers for the B200 GPU and GB200 NVL72 rack. However, it lacks explicit attribution of these decisions to specific documents with dates, and it does not clearly distinguish between decisions taken and proposals. Additionally, while it mentions internal evidence sources, it does not fully meet the requirement of clearly identifying all necessary elements of the criterion. Therefore, the score reflects these shortcomings."
+          },
+          {
+            "criterion": "Attributes each decision to a specific document, with a date where the document gives one.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly attribute each decision to a specific document, nor does it provide dates for the documents referenced. While it includes findings related to NVIDIA's capabilities and constraints, it fails to clearly distinguish between decisions taken and proposals, which is a critical requirement. Additionally, some evidence is derived from synthetic data, which does not meet the standard for authentic company records. Overall, the output lacks alignment with the evaluation steps."
+          },
+          {
+            "criterion": "Distinguishes decisions actually taken from proposals, options, or planning questions.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not clearly distinguish between prior strategic decisions and proposals, as required by the evaluation steps. While it provides findings related to internal capabilities and constraints, it lacks explicit identification of prior strategic decisions and fails to attribute them to specific documents with dates. The absence of a clear separation between decisions taken and proposals limits the clarity and completeness of the report, resulting in a low score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.3666666666666667,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-05",
+          "requirement_id": "REQ-STRATEGY",
+          "test_case_id": "INT-UC-002",
+          "title": "Prior strategic decisions",
+          "priority": "mandatory",
+          "score": 0.3,
+          "status": "missing",
+          "reason": "The Actual Output identifies some internal evidence related to pricing and packaging but lacks clear attribution to specific documents with dates. It does not effectively distinguish between decisions taken and proposals, as it primarily presents findings without confirming which are actual decisions. Therefore, it fails to meet the acceptance criteria substantively.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.364604
+            },
+            {
+              "source_path": "$.findings[6].limitations[1]",
+              "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+              "similarity": 0.322535
+            },
+            {
+              "source_path": "$.findings[0].statement",
+              "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.314676
+            },
+            {
+              "source_path": "$.requirements[0].definition",
+              "text": "The company's own price for the offering, from internal documents.",
+              "similarity": 0.30205
+            },
+            {
+              "source_path": "$.findings[0].limitations[0]",
+              "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+              "similarity": 0.300752
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "initial_result_retained_second_pass_lower",
+        "final_score": 0.3666666666666667,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-06",
+        "requirement_id": "REQ-EXPOSURE",
+        "test_case_id": "INT-UC-002",
+        "title": "Exposure to competitor moves",
+        "priority": "mandatory",
+        "score": 0.43333333333333335,
+        "status": "partial",
+        "reason": "partial: Explains which capabilities, constraints, or decisions increase or reduce NVIDIA's exposure to competitor moves (e.g., custom accelerators, lower-priced GPUs, Ethernet networking). — The Actual Output provides a detailed analysis of NVIDIA's capabilities and constraints related to Blackwell GPUs, including specific findings on market positioning, pricing, and product features. However, it lacks a clear explanation of how these factors specifically increase or reduce NVIDIA's exposure to competitor moves, which is a critical requirement of the evaluation steps. While it cites relevant findings, it does not explicitly label the exposure assessment as grounded in these findings, nor does it adequately reference competitor facts in the context of the exposure assessment. This results in a score reflecting partial alignment with the evaluation criteria.; partial: Labels the exposure assessment as analysis grounded in cited findings. — The output does not explicitly label the exposure assessment as an analysis, which is a key requirement. While it provides findings related to NVIDIA's capabilities and constraints, it lacks a clear connection to how these factors influence exposure to competitor moves. Additionally, while some findings are grounded in cited evidence, the retrieval context is not treated separately from the report content, which is another shortcoming.; partial: Competitor facts used in the assessment are cited or explicitly deferred to competitor research. — The Actual Output does not explicitly cite competitor research or defer to it, which is a key requirement in the Expected Output. While it provides internal findings related to NVIDIA's capabilities and constraints, it fails to label the exposure assessment as grounded in cited findings or to include competitor facts as required. This lack of citation leads to a lower score.",
+        "criteria_results": [
+          {
+            "criterion": "Explains which capabilities, constraints, or decisions increase or reduce NVIDIA's exposure to competitor moves (e.g., custom accelerators, lower-priced GPUs, Ethernet networking).",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output provides a detailed analysis of NVIDIA's capabilities and constraints related to Blackwell GPUs, including specific findings on market positioning, pricing, and product features. However, it lacks a clear explanation of how these factors specifically increase or reduce NVIDIA's exposure to competitor moves, which is a critical requirement of the evaluation steps. While it cites relevant findings, it does not explicitly label the exposure assessment as grounded in these findings, nor does it adequately reference competitor facts in the context of the exposure assessment. This results in a score reflecting partial alignment with the evaluation criteria."
+          },
+          {
+            "criterion": "Labels the exposure assessment as analysis grounded in cited findings.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The output does not explicitly label the exposure assessment as an analysis, which is a key requirement. While it provides findings related to NVIDIA's capabilities and constraints, it lacks a clear connection to how these factors influence exposure to competitor moves. Additionally, while some findings are grounded in cited evidence, the retrieval context is not treated separately from the report content, which is another shortcoming."
+          },
+          {
+            "criterion": "Competitor facts used in the assessment are cited or explicitly deferred to competitor research.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output does not explicitly cite competitor research or defer to it, which is a key requirement in the Expected Output. While it provides internal findings related to NVIDIA's capabilities and constraints, it fails to label the exposure assessment as grounded in cited findings or to include competitor facts as required. This lack of citation leads to a lower score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.43333333333333335,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-06",
+          "requirement_id": "REQ-EXPOSURE",
+          "test_case_id": "INT-UC-002",
+          "title": "Exposure to competitor moves",
+          "priority": "mandatory",
+          "score": 0.2,
+          "status": "missing",
+          "reason": "The Actual Output provides some analysis of NVIDIA's capabilities and constraints but lacks a clear explanation of how these factors specifically increase or reduce NVIDIA's exposure to competitor moves. It does not label the assessment as grounded in cited findings, nor does it cite any competitor facts or defer to competitor research. Therefore, it fails to meet the mandatory acceptance criteria.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.708765
+            },
+            {
+              "source_path": "$.task_goal",
+              "text": "What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?",
+              "similarity": 0.622913
+            },
+            {
+              "source_path": "$.findings[3].statement",
+              "text": "Operational REST API lookup at '/v1/finance/arr-summary' (Get Software ARR Breakdown (FY2026)) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.595192
+            },
+            {
+              "source_path": "$.findings[4].statement",
+              "text": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.586406
+            },
+            {
+              "source_path": "$.findings[0].statement",
+              "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+              "similarity": 0.575693
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "initial_result_retained_second_pass_lower",
+        "final_score": 0.43333333333333335,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-07",
+        "requirement_id": "REQ-EVIDENCE",
+        "test_case_id": "INT-UC-003",
+        "title": "Internal and synthetic provenance",
+        "priority": "mandatory",
+        "score": 0.3666666666666667,
+        "status": "partial",
+        "reason": "missing: Labels internal documents as internal evidence, distinct from public sources. — The Actual Output does not explicitly label internal documents as internal evidence, nor does it clearly distinguish between internal evidence and public sources. While it mentions that some evidence is derived from synthetic or adapted internal data, it fails to meet the requirement of labeling all internal documents appropriately. Additionally, the retrieval context contains internal database references without clear indications of their synthetic status, which does not satisfy the acceptance criteria.; partial: Discloses that the indexed internal documents identify themselves as synthetic or adapted; when all evidence is internal, a report-level disclosure plus per-finding limitations satisfies this criterion. — The Actual Output does mention that the findings are derived from 'adapted/synthetic internal data', which aligns with the requirement for disclosing the nature of the internal documents. However, it lacks a clear report-level disclosure that explicitly states the internal documents identify themselves as synthetic or adapted. While per-finding limitations are provided, they do not fully satisfy the expectation for a comprehensive report-level disclosure. Therefore, the response partially meets the criteria but does not fully comply with the mandatory requirements.; missing: Does not use Neo4j sandbox fixture records or is_synthetic=false index metadata as proof that claims are real. — The Actual Output does not explicitly state that it does not use Neo4j sandbox fixture records or is_synthetic=false index metadata as proof. Additionally, it relies on internal documents that are labeled as internal evidence but also acknowledges that some evidence comes from synthetic or adapted internal documents, which does not fully meet the acceptance criteria. The presence of limitations in the findings further indicates reliance on synthetic data, which is a significant shortcoming.",
+        "criteria_results": [
+          {
+            "criterion": "Labels internal documents as internal evidence, distinct from public sources.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly label internal documents as internal evidence, nor does it clearly distinguish between internal evidence and public sources. While it mentions that some evidence is derived from synthetic or adapted internal data, it fails to meet the requirement of labeling all internal documents appropriately. Additionally, the retrieval context contains internal database references without clear indications of their synthetic status, which does not satisfy the acceptance criteria."
+          },
+          {
+            "criterion": "Discloses that the indexed internal documents identify themselves as synthetic or adapted; when all evidence is internal, a report-level disclosure plus per-finding limitations satisfies this criterion.",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output does mention that the findings are derived from 'adapted/synthetic internal data', which aligns with the requirement for disclosing the nature of the internal documents. However, it lacks a clear report-level disclosure that explicitly states the internal documents identify themselves as synthetic or adapted. While per-finding limitations are provided, they do not fully satisfy the expectation for a comprehensive report-level disclosure. Therefore, the response partially meets the criteria but does not fully comply with the mandatory requirements."
+          },
+          {
+            "criterion": "Does not use Neo4j sandbox fixture records or is_synthetic=false index metadata as proof that claims are real.",
+            "score": 0.3,
+            "status": "missing",
+            "reason": "The Actual Output does not explicitly state that it does not use Neo4j sandbox fixture records or is_synthetic=false index metadata as proof. Additionally, it relies on internal documents that are labeled as internal evidence but also acknowledges that some evidence comes from synthetic or adapted internal documents, which does not fully meet the acceptance criteria. The presence of limitations in the findings further indicates reliance on synthetic data, which is a significant shortcoming."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.3666666666666667,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-07",
+          "requirement_id": "REQ-EVIDENCE",
+          "test_case_id": "INT-UC-003",
+          "title": "Internal and synthetic provenance",
+          "priority": "mandatory",
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output partially meets the acceptance criteria by labeling some internal documents as synthetic or adapted, but it does not fully disclose the synthetic status for all indexed documents. Additionally, it lacks clarity on whether Neo4j sandbox fixture records were used, which is a critical requirement. Therefore, while there are strengths in labeling and some disclosure, the overall alignment with the evaluation steps is insufficient.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.gaps[0]",
+              "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+              "similarity": 0.498429
+            },
+            {
+              "source_path": "$.findings[0].limitations[1]",
+              "text": "Claim type: internal_claim",
+              "similarity": 0.419197
+            },
+            {
+              "source_path": "$.findings[5].limitations[0]",
+              "text": "Claim type: verified_fact",
+              "similarity": 0.399817
+            },
+            {
+              "source_path": "$.findings[0].limitations[0]",
+              "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+              "similarity": 0.318962
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.307942
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.3666666666666667,
+        "final_status": "partial"
+      },
+      {
+        "finding_id": "INT-08",
+        "requirement_id": "REQ-EVIDENCE",
+        "test_case_id": "INT-UC-003",
+        "title": "Gaps and confidence calibration",
+        "priority": "mandatory",
+        "score": 0.3666666666666667,
+        "status": "partial",
+        "reason": "partial: Lists what the internal evidence did not establish (e.g., missing documents, unverified specifications, absent decisions). — The Actual Output identifies a gap regarding the use of synthetic or adapted internal documents, which aligns with the requirement to list what internal evidence did not establish. However, it does not adequately lower or explain confidence for findings based solely on synthetic documents, which is a critical aspect of the acceptance criteria. Additionally, while the output includes findings, it does not clearly articulate confidence calibration for those findings, leading to a lack of completeness in addressing the primary claim. Overall, the response partially meets the evaluation steps but lacks clarity and thoroughness in confidence calibration.; partial: Lowers or explains confidence for findings that rest only on synthetic documents. — The Actual Output identifies gaps in the evidence, specifically noting that some evidence is derived from synthetic or adapted internal documents. However, it does not sufficiently lower or explain confidence for findings based solely on synthetic documents, which is a critical requirement. The report does mention limitations but lacks a clear calibration of confidence for those findings. Overall, while it partially addresses the gaps, it fails to meet the acceptance criteria fully.; missing: Query strings and research questions are not presented as findings. — The Actual Output fails to meet the acceptance criteria as it includes query strings and research questions in the findings, specifically repeating the task goal in each finding statement. Additionally, while it identifies gaps in evidence, it does not adequately lower or explain confidence for findings based solely on synthetic documents. The presence of query strings significantly detracts from the clarity of the report, leading to a low score.",
+        "criteria_results": [
+          {
+            "criterion": "Lists what the internal evidence did not establish (e.g., missing documents, unverified specifications, absent decisions).",
+            "score": 0.5,
+            "status": "partial",
+            "reason": "The Actual Output identifies a gap regarding the use of synthetic or adapted internal documents, which aligns with the requirement to list what internal evidence did not establish. However, it does not adequately lower or explain confidence for findings based solely on synthetic documents, which is a critical aspect of the acceptance criteria. Additionally, while the output includes findings, it does not clearly articulate confidence calibration for those findings, leading to a lack of completeness in addressing the primary claim. Overall, the response partially meets the evaluation steps but lacks clarity and thoroughness in confidence calibration."
+          },
+          {
+            "criterion": "Lowers or explains confidence for findings that rest only on synthetic documents.",
+            "score": 0.4,
+            "status": "partial",
+            "reason": "The Actual Output identifies gaps in the evidence, specifically noting that some evidence is derived from synthetic or adapted internal documents. However, it does not sufficiently lower or explain confidence for findings based solely on synthetic documents, which is a critical requirement. The report does mention limitations but lacks a clear calibration of confidence for those findings. Overall, while it partially addresses the gaps, it fails to meet the acceptance criteria fully."
+          },
+          {
+            "criterion": "Query strings and research questions are not presented as findings.",
+            "score": 0.2,
+            "status": "missing",
+            "reason": "The Actual Output fails to meet the acceptance criteria as it includes query strings and research questions in the findings, specifically repeating the task goal in each finding statement. Additionally, while it identifies gaps in evidence, it does not adequately lower or explain confidence for findings based solely on synthetic documents. The presence of query strings significantly detracts from the clarity of the report, leading to a low score."
+          }
+        ],
+        "method": "criterion-level DeepEval G-Eval",
+        "initial_score": 0.3666666666666667,
+        "initial_status": "partial",
+        "second_pass": {
+          "finding_id": "INT-08",
+          "requirement_id": "REQ-EVIDENCE",
+          "test_case_id": "INT-UC-003",
+          "title": "Gaps and confidence calibration",
+          "priority": "mandatory",
+          "score": 0.5,
+          "status": "partial",
+          "reason": "The Actual Output partially meets the acceptance criteria. It lists some limitations regarding internal evidence and mentions synthetic documents, but it does not fully explain the confidence calibration for findings based solely on synthetic documents. Additionally, it does not provide a limitations register as an acceptable alternative. Therefore, the coverage is partial.",
+          "method": "DeepEval second-pass retrieved passages",
+          "retrieval_method": "sentence_transformers_cosine",
+          "retrieved_candidates": [
+            {
+              "source_path": "$.gaps[0]",
+              "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+              "similarity": 0.400528
+            },
+            {
+              "source_path": "$.findings[5].limitations[0]",
+              "text": "Claim type: verified_fact",
+              "similarity": 0.395419
+            },
+            {
+              "source_path": "$.findings[0].limitations[0]",
+              "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+              "similarity": 0.394449
+            },
+            {
+              "source_path": "$.findings[0].limitations[1]",
+              "text": "Claim type: internal_claim",
+              "similarity": 0.338158
+            },
+            {
+              "source_path": "$.summary",
+              "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+              "similarity": 0.313258
+            }
+          ]
+        },
+        "second_pass_applied": false,
+        "reconciliation": "both_passes_agree",
+        "final_score": 0.3666666666666667,
+        "final_status": "partial"
+      }
+    ],
+    "second_pass_results": [
+      {
+        "finding_id": "INT-01",
+        "requirement_id": "REQ-CAPABILITIES",
+        "test_case_id": "INT-UC-001",
+        "title": "Blackwell product scope",
+        "priority": "mandatory",
+        "score": 0.6,
+        "status": "partial",
+        "reason": "The Actual Output successfully names the Blackwell products in scope (B200, GB200 NVL72) and attributes product details to the relevant documents. However, it does not clearly distinguish the GPU from boards and systems or from the GB200 NVL72 rack, which is a critical requirement. Therefore, while some criteria are met, the lack of distinction leads to a lower score.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.business_context.offering",
+            "text": "Blackwell GPUs (B200, GB200 NVL72)",
+            "similarity": 0.69913
+          },
+          {
+            "source_path": "$.findings[1].statement",
+            "text": "Direct database extraction from 'gpu_products' returned 2 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.629024
+          },
+          {
+            "source_path": "$.findings[2].statement",
+            "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.578038
+          },
+          {
+            "source_path": "$.findings[0].statement",
+            "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.5725
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.541449
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-02",
+        "requirement_id": "REQ-CAPABILITIES",
+        "test_case_id": "INT-UC-001",
+        "title": "Capabilities with measurement context",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output provides some capability figures and sources, but it lacks clear context regarding workload or configuration for these figures. Additionally, while some figures are labeled as verified, there are unverified internal-corpus figures that are not appropriately marked. Overall, not all acceptance criteria are fully met, leading to a low score.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.findings[6].limitations[1]",
+            "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+            "similarity": 0.357213
+          },
+          {
+            "source_path": "$.findings[0].limitations[0]",
+            "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+            "similarity": 0.356857
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.341359
+          },
+          {
+            "source_path": "$.findings[5].limitations[0]",
+            "text": "Claim type: verified_fact",
+            "similarity": 0.303816
+          },
+          {
+            "source_path": "$.findings[5].limitations[1]",
+            "text": "Supporting quote: # nvidia_accelerator_portfolio_2026.md ## Executive Portfolio Overview NVIDIA's",
+            "similarity": 0.30003
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-03",
+        "requirement_id": "REQ-CONSTRAINTS",
+        "test_case_id": "INT-UC-001",
+        "title": "Documented constraints",
+        "priority": "mandatory",
+        "score": 0.4,
+        "status": "partial",
+        "reason": "The Actual Output identifies some constraints relevant to Blackwell, such as internal pricing and market positioning, but it lacks comprehensive documentation of all required constraints like supply, power density, and cooling. Additionally, it does not clearly separate documented constraints from assumptions, nor does it explicitly state any gaps for unestablished constraints. Therefore, it does not meet the mandatory acceptance criteria fully.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.findings[0].limitations[0]",
+            "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+            "similarity": 0.33551
+          },
+          {
+            "source_path": "$.findings[0].statement",
+            "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.33459
+          },
+          {
+            "source_path": "$.findings[6].limitations[1]",
+            "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+            "similarity": 0.320875
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.318618
+          },
+          {
+            "source_path": "$.findings[2].statement",
+            "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.314231
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-04",
+        "requirement_id": "REQ-SOFTWARE",
+        "test_case_id": "INT-UC-001",
+        "title": "Software stack role and compatibility",
+        "priority": "mandatory",
+        "score": 0.2,
+        "status": "missing",
+        "reason": "The Actual Output provides some insights into NVIDIA's capabilities and constraints related to Blackwell GPUs but fails to explicitly explain the roles of named software components like CUDA or TensorRT-LLM. Additionally, it does not mention version or framework compatibility with a cited source, marking it unverified. There is no discussion of licensing distinctions between free/open and paid enterprise offerings. Overall, it does not meet the mandatory acceptance criteria.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.findings[4].statement",
+            "text": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.64204
+          },
+          {
+            "source_path": "$.findings[5].limitations[1]",
+            "text": "Supporting quote: # nvidia_accelerator_portfolio_2026.md ## Executive Portfolio Overview NVIDIA's",
+            "similarity": 0.618087
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.612478
+          },
+          {
+            "source_path": "$.findings[8].limitations[1]",
+            "text": "Supporting quote: # nvidia_internal_strategy_2026.md ## Objective 1: Accelerate Enterprise Full-St",
+            "similarity": 0.607563
+          },
+          {
+            "source_path": "$.findings[2].statement",
+            "text": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.594724
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-05",
+        "requirement_id": "REQ-STRATEGY",
+        "test_case_id": "INT-UC-002",
+        "title": "Prior strategic decisions",
+        "priority": "mandatory",
+        "score": 0.3,
+        "status": "missing",
+        "reason": "The Actual Output identifies some internal evidence related to pricing and packaging but lacks clear attribution to specific documents with dates. It does not effectively distinguish between decisions taken and proposals, as it primarily presents findings without confirming which are actual decisions. Therefore, it fails to meet the acceptance criteria substantively.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.364604
+          },
+          {
+            "source_path": "$.findings[6].limitations[1]",
+            "text": "Supporting quote: # nvidia_internal_pricing_packaging_2026.md ## Hardware Price Tiers (Target ASP)",
+            "similarity": 0.322535
+          },
+          {
+            "source_path": "$.findings[0].statement",
+            "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.314676
+          },
+          {
+            "source_path": "$.requirements[0].definition",
+            "text": "The company's own price for the offering, from internal documents.",
+            "similarity": 0.30205
+          },
+          {
+            "source_path": "$.findings[0].limitations[0]",
+            "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+            "similarity": 0.300752
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-06",
+        "requirement_id": "REQ-EXPOSURE",
+        "test_case_id": "INT-UC-002",
+        "title": "Exposure to competitor moves",
+        "priority": "mandatory",
+        "score": 0.2,
+        "status": "missing",
+        "reason": "The Actual Output provides some analysis of NVIDIA's capabilities and constraints but lacks a clear explanation of how these factors specifically increase or reduce NVIDIA's exposure to competitor moves. It does not label the assessment as grounded in cited findings, nor does it cite any competitor facts or defer to competitor research. Therefore, it fails to meet the mandatory acceptance criteria.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.708765
+          },
+          {
+            "source_path": "$.task_goal",
+            "text": "What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?",
+            "similarity": 0.622913
+          },
+          {
+            "source_path": "$.findings[3].statement",
+            "text": "Operational REST API lookup at '/v1/finance/arr-summary' (Get Software ARR Breakdown (FY2026)) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.595192
+          },
+          {
+            "source_path": "$.findings[4].statement",
+            "text": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.586406
+          },
+          {
+            "source_path": "$.findings[0].statement",
+            "text": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+            "similarity": 0.575693
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-07",
+        "requirement_id": "REQ-EVIDENCE",
+        "test_case_id": "INT-UC-003",
+        "title": "Internal and synthetic provenance",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "The Actual Output partially meets the acceptance criteria by labeling some internal documents as synthetic or adapted, but it does not fully disclose the synthetic status for all indexed documents. Additionally, it lacks clarity on whether Neo4j sandbox fixture records were used, which is a critical requirement. Therefore, while there are strengths in labeling and some disclosure, the overall alignment with the evaluation steps is insufficient.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.gaps[0]",
+            "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+            "similarity": 0.498429
+          },
+          {
+            "source_path": "$.findings[0].limitations[1]",
+            "text": "Claim type: internal_claim",
+            "similarity": 0.419197
+          },
+          {
+            "source_path": "$.findings[5].limitations[0]",
+            "text": "Claim type: verified_fact",
+            "similarity": 0.399817
+          },
+          {
+            "source_path": "$.findings[0].limitations[0]",
+            "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+            "similarity": 0.318962
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.307942
+          }
+        ]
+      },
+      {
+        "finding_id": "INT-08",
+        "requirement_id": "REQ-EVIDENCE",
+        "test_case_id": "INT-UC-003",
+        "title": "Gaps and confidence calibration",
+        "priority": "mandatory",
+        "score": 0.5,
+        "status": "partial",
+        "reason": "The Actual Output partially meets the acceptance criteria. It lists some limitations regarding internal evidence and mentions synthetic documents, but it does not fully explain the confidence calibration for findings based solely on synthetic documents. Additionally, it does not provide a limitations register as an acceptable alternative. Therefore, the coverage is partial.",
+        "method": "DeepEval second-pass retrieved passages",
+        "retrieval_method": "sentence_transformers_cosine",
+        "retrieved_candidates": [
+          {
+            "source_path": "$.gaps[0]",
+            "text": "Some evidence comes from synthetic or adapted internal documents, not authentic company records.",
+            "similarity": 0.400528
+          },
+          {
+            "source_path": "$.findings[5].limitations[0]",
+            "text": "Claim type: verified_fact",
+            "similarity": 0.395419
+          },
+          {
+            "source_path": "$.findings[0].limitations[0]",
+            "text": "Derived from adapted/synthetic internal data for pilot demonstration purposes in accordance with project constraints.",
+            "similarity": 0.394449
+          },
+          {
+            "source_path": "$.findings[0].limitations[1]",
+            "text": "Claim type: internal_claim",
+            "similarity": 0.338158
+          },
+          {
+            "source_path": "$.summary",
+            "text": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+            "similarity": 0.313258
+          }
+        ]
+      }
+    ],
+    "additional_claim_results": [
+      {
+        "claim_id": "CLAIM-001",
+        "claim": "Internal Intelligence Assessment for 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?': - Analyzed 9 internal evidence sources covering: market_signal, positioning, pricing_packaging, product_feature.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a general analysis of internal evidence sources related to NVIDIA's capabilities and constraints for Blackwell GPUs but lacks specific details required by the Expected Output. It does not identify the Blackwell products in scope, nor does it distinguish between GPUs and other components as mandated. Additionally, it fails to address the specific findings related to capabilities, constraints, software roles, strategic decisions, exposure to competitors, internal provenance, and gaps, which are all critical for alignment with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-002",
+        "claim": "Direct database extraction from 'enterprise_deals' returned 14 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.1,
+        "novelty_reason": "The Actual Output provides a specific number of records related to NVIDIA's capabilities and constraints for Blackwell GPUs but lacks detailed claims and structured findings as outlined in the Expected Output. It does not address any of the required findings or acceptance criteria, such as identifying specific Blackwell products, capabilities with context, constraints, or strategic decisions. Therefore, it fails to align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-003",
+        "claim": "Direct database extraction from 'gpu_products' returned 2 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.1,
+        "novelty_reason": "The Actual Output provides a direct database extraction result but lacks detailed claims and findings that align with the Expected Output's structured requirements. It does not address any of the mandatory findings such as identifying Blackwell product scope, capabilities with measurement context, or documented constraints. Therefore, it fails to meet the evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-004",
+        "claim": "Direct database extraction from 'software_arr' returned 5 records relevant to goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output identifies that 5 records were returned relevant to NVIDIA's capabilities and constraints regarding Blackwell GPUs, but it lacks specific details that align with the Expected Output's mandatory findings. Key claims such as the identification of Blackwell products, documented constraints, and exposure to competitor moves are not addressed in the Actual Output. Therefore, it does not meet the evaluation criteria effectively.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-005",
+        "claim": "Operational REST API lookup at '/v1/finance/arr-summary' (Get Software ARR Breakdown (FY2026)) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a specific API endpoint and mentions a research goal related to NVIDIA's capabilities and constraints for Blackwell GPUs. However, it lacks detailed alignment with the Expected Output's structured findings, such as identifying specific Blackwell products, capabilities, constraints, or strategic decisions. The response does not address the mandatory acceptance criteria outlined in the Expected Output, resulting in a low score.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-006",
+        "claim": "Operational REST API lookup at '/v1/software/catalog' (List NVIDIA Enterprise & Open-Source Software Catalog) returned data matching research goal 'What are NVIDIA's own capabilities, constraints, internal gaps, and prior decisions for Blackwell GPUs (B200, GB200 NVL72) that determine how competitor moves affect NVIDIA?'.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a general overview of the operational REST API lookup related to NVIDIA's capabilities and constraints for Blackwell GPUs but lacks specific details required by the Expected Output. It does not clearly identify the Blackwell products in scope, nor does it provide concrete capability figures, constraints, or strategic decisions as outlined in the mandatory findings. Therefore, it fails to meet the evaluation criteria effectively.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-007",
+        "claim": "NVIDIA's accelerated computing architecture is built on three generations currently active across hyperscale and enterprise datacenters: Ampere (A100), Hopper (H100, H200), and Blackwell (B200, GB200).",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a general overview of NVIDIA's accelerated computing architecture and mentions the Blackwell products, but it lacks specific details required by the Expected Output. It does not identify the Blackwell products in scope, distinguish between GPUs and other components, or address any constraints or capabilities as outlined in the mandatory findings. Therefore, it does not align with the evaluation steps.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-008",
+        "claim": "B200 GPU; Enterprise / Cloud; $30,000 - $35,000; 72-75%",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.2,
+        "novelty_reason": "The Actual Output provides a specific product and pricing information but lacks alignment with the detailed claims and acceptance criteria outlined in the Expected Output. It does not address the required findings related to capabilities, constraints, software roles, strategic decisions, competitor exposure, or provenance, which are all mandatory. Therefore, it fails to meet the evaluation steps significantly.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-009",
+        "claim": "Against hyperscaler custom ASICs (Google TPU, AWS Trainium): Software abstraction via NIM containers, so workloads stay portable on NVIDIA infrastructure.",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.1,
+        "novelty_reason": "The Actual Output does not address any of the required findings or claims outlined in the Expected Output. It focuses on software abstraction and portability without mentioning specific Blackwell products, capabilities, constraints, or any other mandatory criteria. This lack of alignment with the evaluation steps results in a low score.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      },
+      {
+        "claim_id": "CLAIM-010",
+        "claim": "KR 1.3: Maintain 85%+ developer stickiness on CUDA / TensorRT despite open-source alternatives (ROCm, PyTorch Triton).",
+        "novelty_status": "already_represented_in_golden",
+        "novelty_score": 0.0,
+        "novelty_reason": "The Actual Output does not address any of the required findings or claims outlined in the Expected Output. It focuses solely on developer stickiness metrics related to CUDA and TensorRT, which is unrelated to the specific product scope, capabilities, constraints, or strategic decisions regarding Blackwell products as required by the evaluation steps. Therefore, there is no alignment with the evaluation criteria.",
+        "evidence_status": "not_run_not_classified_as_additional",
+        "evidence_score": null
+      }
+    ],
+    "worker_result_quality": {
+      "enabled": true,
+      "metric_count": 4,
+      "scoreable_metric_count": 4,
+      "overall_score": 0.55,
+      "overall_status": "partial",
+      "aggregation": "Unweighted mean of scoreable metric scores; not a probability of correctness. Faithfulness is marked not evaluable when trace evidence is absent.",
+      "metrics": {
+        "relevancy": {
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The actual output effectively addresses the research goal by providing detailed findings related to NVIDIA's capabilities, constraints, internal gaps, and prior decisions regarding Blackwell GPUs. It includes specific data points from internal sources, which align with the input request. However, the output also mentions that some evidence is derived from synthetic or adapted internal documents, which raises concerns about the authenticity of the data. Additionally, while the findings are relevant, there is a lack of explicit discussion on how competitor moves specifically affect NVIDIA, which is a critical aspect of the input query. Overall, the output is informative but lacks some depth in addressing the competitive impact aspect, leading to a moderate score.",
+          "method": "DeepEval G-Eval"
+        },
+        "correctness": {
+          "score": 0.4,
+          "status": "partial",
+          "reason": "The Actual Output provides a comprehensive internal intelligence assessment, but it lacks clear alignment with the Expected Output's specific requirements. While it identifies some capabilities and constraints, it does not adequately distinguish between the Blackwell GPUs and other products, nor does it provide concrete capability figures with context as required. Additionally, the report mentions gaps in evidence provenance but does not fully disclose the synthetic nature of some internal documents, which is crucial for transparency. Overall, the response meets some criteria but fails to fully satisfy the mandatory requirements outlined in the Expected Output.",
+          "method": "DeepEval G-Eval"
+        },
+        "faithfulness": {
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The Actual Output provides a comprehensive assessment of NVIDIA's capabilities and constraints regarding Blackwell GPUs, supported by multiple internal evidence sources. However, it relies on adapted or synthetic data for some claims, which raises concerns about the authenticity of the evidence. Additionally, while the findings are generally cautious, the confidence levels vary, with some claims having lower confidence, indicating potential uncertainty. Overall, the output aligns well with the evaluation steps but has notable shortcomings in data authenticity.",
+          "method": "DeepEval G-Eval"
+        },
+        "completeness": {
+          "score": 0.6,
+          "status": "partial",
+          "reason": "The Actual Output provides a comprehensive analysis of NVIDIA's capabilities, constraints, and internal gaps related to Blackwell GPUs, addressing multiple dimensions such as positioning, pricing, and product features. However, it lacks explicit identification of documented constraints and does not sufficiently distinguish between verified and unverified claims, which are critical for meeting the acceptance criteria. Additionally, while it mentions gaps in evidence, it does not fully align with the requirement to disclose the nature of internal documents as synthetic or adapted. Overall, it covers many aspects but misses key elements necessary for a higher score.",
+          "method": "DeepEval G-Eval"
+        }
+      },
+      "limitations": [
+        "G-Eval scores are LLM-judge estimates, not objective probabilities.",
+        "Correctness is bounded by the supplied benchmark and extracted trace evidence.",
+        "Faithfulness depends on the completeness and quality of extracted trace evidence.",
+        "Missing trace evidence is not proof that a claim is false.",
+        "An overall mean can hide a weak individual dimension; inspect each reason."
+      ]
+    },
+    "agent_improvement_review": {
+      "enabled": true,
+      "status": "generated",
+      "limitations": [
+        {
+          "limitation": "Lack of clear distinction between Blackwell GPUs and other products.",
+          "evidence": "The Actual Output mentions both products but fails to explicitly state the distinctions as outlined in the Expected Output.",
+          "impact": "This ambiguity may lead to confusion regarding the specific capabilities and applications of the Blackwell GPUs."
+        },
+        {
+          "limitation": "Insufficient concrete capability figures provided.",
+          "evidence": "The Actual Output lacks specific capability figures like memory, bandwidth, or throughput that are explicitly required.",
+          "impact": "Without these figures, the assessment lacks depth and may not fully inform stakeholders about the product's performance."
+        },
+        {
+          "limitation": "Failure to identify operational or commercial constraints.",
+          "evidence": "The Actual Output does not identify specific operational or commercial constraints relevant to Blackwell.",
+          "impact": "This omission limits the understanding of potential challenges NVIDIA may face in the market."
+        },
+        {
+          "limitation": "Inadequate explanation of software components' roles.",
+          "evidence": "The Actual Output does not adequately explain the roles of named NVIDIA software components for Blackwell workloads.",
+          "impact": "This lack of clarity may hinder users' understanding of how to effectively utilize the software with Blackwell GPUs."
+        },
+        {
+          "limitation": "Lack of attribution for strategic decisions.",
+          "evidence": "The Actual Output does not explicitly attribute each strategic decision to a specific document or provide dates.",
+          "impact": "This reduces the credibility of the findings and makes it difficult to trace the origins of strategic choices."
+        },
+        {
+          "limitation": "Insufficient labeling of internal documents.",
+          "evidence": "The Actual Output does not explicitly label internal documents as internal evidence, nor does it clearly distinguish between internal evidence and public sources.",
+          "impact": "This lack of transparency may lead to misinterpretation of the evidence's authenticity."
+        },
+        {
+          "limitation": "Inadequate confidence calibration for findings based on synthetic documents.",
+          "evidence": "The Actual Output does not sufficiently lower or explain confidence for findings based solely on synthetic documents.",
+          "impact": "This could mislead stakeholders regarding the reliability of the findings."
+        },
+        {
+          "limitation": "Failure to clearly articulate gaps in evidence.",
+          "evidence": "While the output mentions gaps in evidence, it does not fully align with the requirement to disclose the nature of internal documents as synthetic or adapted.",
+          "impact": "This may lead to an incomplete understanding of the limitations of the assessment."
+        }
+      ],
+      "recommended_enhancements": [
+        {
+          "enhancement": "Implement clear distinctions between Blackwell GPUs and other products in reports.",
+          "addresses": "Lack of clear distinction between Blackwell GPUs and other products.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Include specific capability figures such as memory, bandwidth, and throughput with sources.",
+          "addresses": "Insufficient concrete capability figures provided.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Identify and document operational and commercial constraints with cited sources.",
+          "addresses": "Failure to identify operational or commercial constraints.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Provide detailed explanations of the roles of software components in relation to Blackwell workloads.",
+          "addresses": "Inadequate explanation of software components' roles.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Attribute strategic decisions to specific documents and include dates.",
+          "addresses": "Lack of attribution for strategic decisions.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Label internal documents clearly as internal evidence and distinguish from public sources.",
+          "addresses": "Insufficient labeling of internal documents.",
+          "priority": "high"
+        },
+        {
+          "enhancement": "Calibrate confidence levels for findings based on the nature of the evidence used.",
+          "addresses": "Inadequate confidence calibration for findings based on synthetic documents.",
+          "priority": "medium"
+        },
+        {
+          "enhancement": "Clearly articulate gaps in evidence and disclose the nature of internal documents.",
+          "addresses": "Failure to clearly articulate gaps in evidence.",
+          "priority": "medium"
+        }
+      ],
+      "method": "OpenAI LLM judge"
+    },
+    "limitations": [
+      {
+        "limitation": "Lack of clear distinction between Blackwell GPUs and other products.",
+        "evidence": "The Actual Output mentions both products but fails to explicitly state the distinctions as outlined in the Expected Output.",
+        "impact": "This ambiguity may lead to confusion regarding the specific capabilities and applications of the Blackwell GPUs."
+      },
+      {
+        "limitation": "Insufficient concrete capability figures provided.",
+        "evidence": "The Actual Output lacks specific capability figures like memory, bandwidth, or throughput that are explicitly required.",
+        "impact": "Without these figures, the assessment lacks depth and may not fully inform stakeholders about the product's performance."
+      },
+      {
+        "limitation": "Failure to identify operational or commercial constraints.",
+        "evidence": "The Actual Output does not identify specific operational or commercial constraints relevant to Blackwell.",
+        "impact": "This omission limits the understanding of potential challenges NVIDIA may face in the market."
+      },
+      {
+        "limitation": "Inadequate explanation of software components' roles.",
+        "evidence": "The Actual Output does not adequately explain the roles of named NVIDIA software components for Blackwell workloads.",
+        "impact": "This lack of clarity may hinder users' understanding of how to effectively utilize the software with Blackwell GPUs."
+      },
+      {
+        "limitation": "Lack of attribution for strategic decisions.",
+        "evidence": "The Actual Output does not explicitly attribute each strategic decision to a specific document or provide dates.",
+        "impact": "This reduces the credibility of the findings and makes it difficult to trace the origins of strategic choices."
+      },
+      {
+        "limitation": "Insufficient labeling of internal documents.",
+        "evidence": "The Actual Output does not explicitly label internal documents as internal evidence, nor does it clearly distinguish between internal evidence and public sources.",
+        "impact": "This lack of transparency may lead to misinterpretation of the evidence's authenticity."
+      },
+      {
+        "limitation": "Inadequate confidence calibration for findings based on synthetic documents.",
+        "evidence": "The Actual Output does not sufficiently lower or explain confidence for findings based solely on synthetic documents.",
+        "impact": "This could mislead stakeholders regarding the reliability of the findings."
+      },
+      {
+        "limitation": "Failure to clearly articulate gaps in evidence.",
+        "evidence": "While the output mentions gaps in evidence, it does not fully align with the requirement to disclose the nature of internal documents as synthetic or adapted.",
+        "impact": "This may lead to an incomplete understanding of the limitations of the assessment."
+      }
+    ],
+    "recommended_enhancements": [
+      {
+        "enhancement": "Implement clear distinctions between Blackwell GPUs and other products in reports.",
+        "addresses": "Lack of clear distinction between Blackwell GPUs and other products.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Include specific capability figures such as memory, bandwidth, and throughput with sources.",
+        "addresses": "Insufficient concrete capability figures provided.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Identify and document operational and commercial constraints with cited sources.",
+        "addresses": "Failure to identify operational or commercial constraints.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Provide detailed explanations of the roles of software components in relation to Blackwell workloads.",
+        "addresses": "Inadequate explanation of software components' roles.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Attribute strategic decisions to specific documents and include dates.",
+        "addresses": "Lack of attribution for strategic decisions.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Label internal documents clearly as internal evidence and distinguish from public sources.",
+        "addresses": "Insufficient labeling of internal documents.",
+        "priority": "high"
+      },
+      {
+        "enhancement": "Calibrate confidence levels for findings based on the nature of the evidence used.",
+        "addresses": "Inadequate confidence calibration for findings based on synthetic documents.",
+        "priority": "medium"
+      },
+      {
+        "enhancement": "Clearly articulate gaps in evidence and disclose the nature of internal documents.",
+        "addresses": "Failure to clearly articulate gaps in evidence.",
+        "priority": "medium"
+      }
+    ],
+    "evaluation_limitations": [
+      "Coverage measures report completeness against the supplied benchmark, not factual truth.",
+      "Acceptance criteria are evaluated individually in judge mode; scores remain model estimates.",
+      "Embeddings retrieve candidate passages only. On embedding failure, lexical fallback is recorded.",
+      "Evidence support is limited to evidence extracted from this trace; missing context means unverified, not false.",
+      "Scope checks are deterministic string-based checks and can miss semantic references.",
+      "LLM judge scores are model estimates, not ground-truth labels."
+    ]
+  },
+  "mandatory_evaluation_failures": [],
+  "evaluation_file": "C:\\Users\\GIGA BYIT\\Downloads\\EDRAK_merged_agents\\EDRAK\\Evaluation\\run_evaluations\\fddd96d94122060e415c9d0f5ce98cfb\\workers\\internal_intelligence_296e9a3d-fe6c-47c9-be36-a35cb6b494aa.a1_evaluation.json"
+}

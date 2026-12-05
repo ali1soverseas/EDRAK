@@ -1,0 +1,478 @@
+{
+  "task_id": "79f4cbd1-4dc1-4c8b-a7ce-f6166deda23f",
+  "worker": "market_intelligence",
+  "status": "completed",
+  "attempt": 1,
+  "findings": [
+    {
+      "finding_id": "9836b8bc-f105-4695-ab3c-5efb25158fa3",
+      "statement": "Blackwell GPU density is 2-4x higher than Hopper in terms of heat output per rack.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "69c1ec25-82ca-4d42-87b0-ffc265254ef2",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Assess demand for NVIDIA Blackwell GPUs from cloud hyperscalers and sovereign AI buildouts"
+      ]
+    },
+    {
+      "finding_id": "4a6064a3-adf8-4622-a831-a8eef71e9aa2",
+      "statement": "Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "682f984f-b2cc-4521-9ec8-4f847772428e",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Assess demand for NVIDIA Blackwell GPUs from cloud hyperscalers and sovereign AI buildouts"
+      ]
+    },
+    {
+      "finding_id": "d074f06f-0d15-432a-a167-b38f3396e06f",
+      "statement": "Ten operators control 67 percent of clustered Blackwell compute.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "b908cc15-6758-4b31-b1e1-6a5f53233733",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Assess demand for NVIDIA Blackwell GPUs from cloud hyperscalers and sovereign AI buildouts"
+      ]
+    },
+    {
+      "finding_id": "989b6e8f-5484-4d8b-b0a7-f85f8b5a6ce3",
+      "statement": "New U.S. AI GPU export rules were announced on January 15, 2025.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "c15a5876-3337-4670-a5e8-710b5fcb08ef",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules for Blackwell-class AI GPUs"
+      ]
+    },
+    {
+      "finding_id": "bf9717a0-222b-4105-890e-829248e9d66e",
+      "statement": "U.S. export rules categorize countries into three tiers based on risk and trust levels.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "8c65a019-2c2f-47fc-8e92-d3f756f23ca9",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.5,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules for Blackwell-class AI GPUs"
+      ]
+    },
+    {
+      "finding_id": "c88ede4e-8ae5-4be1-aa7d-6c2807c256e7",
+      "statement": "NVIDIA export controls coverage references a 15% revenue share.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "16eaf0a6-a885-4267-834b-ec4433516c8c",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules for Blackwell-class AI GPUs"
+      ]
+    },
+    {
+      "finding_id": "1532ec4e-5787-4129-9f0d-10fa702c99c7",
+      "statement": "MLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "6ebcb955-5f57-44cc-b9fa-2ae9786ab04d",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Evaluate Blackwell technology signals versus competing AI accelerators from AMD, Google, AWS, and Intel"
+      ]
+    },
+    {
+      "finding_id": "5eae6a88-f16e-494e-87a0-b45e6d1ca03d",
+      "statement": "NVIDIA Blackwell Ultra results are included in a technical analysis alongside AMD Instinct submissions.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "8a2ee286-1a0a-44ea-b932-8699f3d39e1b",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.65,
+      "limitations": [
+        "Derived from research task: Evaluate Blackwell technology signals versus competing AI accelerators from AMD, Google, AWS, and Intel"
+      ]
+    },
+    {
+      "finding_id": "7eca79a9-1808-40f4-9287-b30328a23d3f",
+      "statement": "AMD Instinct MI300X, MI325X, and MI355X are named accelerator submissions.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "89eb6c19-7e08-4a74-b9ac-7cff33fe2103",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Evaluate Blackwell technology signals versus competing AI accelerators from AMD, Google, AWS, and Intel"
+      ]
+    },
+    {
+      "finding_id": "7e4c3738-5acf-4dac-8d39-11a0be4bf6af",
+      "statement": "millions of NVIDIA Blackwell and Rubin GPUs",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "32e11a8e-b122-4bd7-ac39-7d0df84e8276",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.65,
+      "limitations": [
+        "Derived from research task: Track regional AI infrastructure timelines and data center construction supporting Blackwell deployment"
+      ]
+    },
+    {
+      "finding_id": "0cceabf5-d5c2-41ad-b019-ec0a64df1db2",
+      "statement": "Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "6e3f477e-07b6-4584-abdc-fa7311f6c6d4",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Monitor competitor pricing and product positioning in response to NVIDIA Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "9f114a7f-2f8c-48ea-b723-34d05756f2a4",
+      "statement": "72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "feb49682-f178-4e25-92f2-e803aa92f00e",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Monitor competitor pricing and product positioning in response to NVIDIA Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "496f3020-9f7a-4b5d-90a0-f5ab8eb3e961",
+      "statement": "The shift from gaming to AI started around 2012 with AlexNet.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "a0101d92-1d21-492f-92e5-a657a6b7becc",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Monitor competitor pricing and product positioning in response to NVIDIA Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "2e1fa533-3505-4760-97d4-8884a604c8ac",
+      "statement": "The NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "e54f0740-2fb6-472c-be7a-3582acfd3b7f",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Capture recent news and adoption announcements for Blackwell GPUs across target customer segments"
+      ]
+    },
+    {
+      "finding_id": "8e9ae074-0804-4156-9669-751121b69c4c",
+      "statement": "The GB200 NVL72 delivers 30x faster real-time trillion-parameter large language model (LLM) inference.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "508c4d44-15d1-45ec-b7ad-84a2a5d13184",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Capture recent news and adoption announcements for Blackwell GPUs across target customer segments"
+      ]
+    },
+    {
+      "finding_id": "a6874e23-d25d-4d07-8d41-f68bea03e3c5",
+      "statement": "NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "73ff183f-af10-440b-846c-3e61cc92dae4",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Capture recent news and adoption announcements for Blackwell GPUs across target customer segments"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "69c1ec25-82ca-4d42-87b0-ffc265254ef2",
+      "source_type": "web_page",
+      "source_title": "https://tenji.io/ideas/india-s-sovereign-ai-gpu-buildout-forces-nvidia-s-us-supply-chain-into-overtime-dccbc7",
+      "source_url": "https://tenji.io/ideas/india-s-sovereign-ai-gpu-buildout-forces-nvidia-s-us-supply-chain-into-overtime-dccbc7",
+      "publisher": null,
+      "extracted_fact": "The second-order effect: Blackwell GPU density is 2-4x higher than Hopper in terms of heat output per rack, requiring liquid cooling infrastructure that the market is still treating as a niche US data center upgrade story. Every sovereign AI deployment globally — India, Saudi Arabia, UAE, France — pulls through the same US-listed liquid cooling and power conversion supply chain. Companies providing direct liquid cooling (DLC) systems, cold plates, and rack-level power distribution to Nvidia's ODM partners are seeing demand that is both geographically diversifying AND extending in duration. The market is pricing these as US enterprise IT cyclicals; they are increasingly sovereign infrastructure plays with 3-5 year visibility.\nWith VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the w",
+      "excerpt": "The second-order effect: Blackwell GPU density is 2-4x higher than Hopper in terms of heat output per rack, requiring liquid cooling infrastructure that the market is still treating as a niche US data center upgrade story. Every sovereign AI deployment globally — India, Saudi Arabia, UAE, France — pulls through the same US-listed liquid cooling and power conversion supply chain. Companies providing direct liquid cooling (DLC) systems, cold plates, and rack-level power distribution to Nvidia's ODM partners are seeing demand that is both geographically diversifying AND extending in duration. The market is pricing these as US enterprise IT cyclicals; they are increasingly sovereign infrastructure plays with 3-5 year visibility.\nWith VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the week while XLI is down 4.0%, the market is rewarding software/semiconductor names but ignoring the physical infrastructure layer. This divergence creates the entry: US-listed mid-to-large-cap thermal management and power conversion companies with Nvidia Blackwell supply chain exposure are lagging the AI narrative despite having the most durable demand profile. Target: US-listed large-cap liquid cooling system manufacturers and power infrastructure suppliers with direct Nvidia ODM relationships, particularly those with non-US sovereign AI exposure.\nThe market views this as a positive data point for Nvidia's data center TAM and a bullish signal for Nvidia stock directly. Nvidia's supply chain is priced as a US/hyperscaler capex story with cyclical risk.\nStructural neglect: analysts covering liquid cooling and power conversion companies (Vertiv, Modine, nVent) are modeling their Nvidia exposure against US hyperscaler capex cycles, applying cyclical multiples to what is increasingly a sovereign infrastructure revenue stream. The sovereign AI procurement wave — India, Saudi Arabia, UAE, France — is not captured in consensus models because it shows up as 'international data center' revenu",
+      "page_text": "The second-order effect: Blackwell GPU density is 2-4x higher than Hopper in terms of heat output per rack, requiring liquid cooling infrastructure that the market is still treating as a niche US data center upgrade story. Every sovereign AI deployment globally — India, Saudi Arabia, UAE, France — pulls through the same US-listed liquid cooling and power conversion supply chain. Companies providing direct liquid cooling (DLC) systems, cold plates, and rack-level power distribution to Nvidia's ODM partners are seeing demand that is both geographically diversifying AND extending in duration. The market is pricing these as US enterprise IT cyclicals; they are increasingly sovereign infrastructure plays with 3-5 year visibility.\nWith VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the week while XLI is down 4.0%, the market is rewarding software/semiconductor names but ignoring the physical infrastructure layer. This divergence creates the entry: US-listed mid-to-large-cap thermal management and power conversion companies with Nvidia Blackwell supply chain exposure are lagging the AI narrative despite having the most durable demand profile. Target: US-listed large-cap liquid cooling system manufacturers and power infrastructure suppliers with direct Nvidia ODM relationships, particularly those with non-US sovereign AI exposure.\nThe market views this as a positive data point for Nvidia's data center TAM and a bullish signal for Nvidia stock directly. Nvidia's supply chain is priced as a US/hyperscaler capex story with cyclical risk.\nStructural neglect: analysts covering liquid cooling and power conversion companies (Vertiv, Modine, nVent) are modeling their Nvidia exposure against US hyperscaler capex cycles, applying cyclical multiples to what is increasingly a sovereign infrastructure revenue stream. The sovereign AI procurement wave — India, Saudi Arabia, UAE, France — is not captured in consensus models because it shows up as 'international data center' revenu",
+      "retrieved_at": "2026-11-30T12:04:41.209026Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "682f984f-b2cc-4521-9ec8-4f847772428e",
+      "source_type": "web_page",
+      "source_title": "https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation",
+      "source_url": "https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation",
+      "publisher": null,
+      "extracted_fact": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU ser",
+      "excerpt": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU server. The remaining 1.9 million sit in clusters of 256 or more interconnected GPUs, approximately 59 percent of total shipments.\nWhat network fabric do Blackwell GPU clusters use?\nBlackwell clusters of 256 or more GPUs use a high-bandwidth, low-latency network fabric to link GPUs across racks. Four fabrics qualify: InfiniBand (NDR and XDR generations), NVIDIA's Spectrum-X Ethernet, standards-based RoCEv2 Ethernet on merchant switch silicon (what Meta publicly discloses for its AI training clusters), and AWS's proprietary EFA over Ethernet (Project Ceiba and the P5 UltraCluster family). NVLink alone only scales to 72 GPUs inside a single NVL72 rack, so reaching the 256-GPU cluster threshold always requires four or more racks connected by one of these scale-out fabrics. InfiniBand and Spectrum-X are NVIDIA-branded networking. RoCEv2 and EFA let hyperscalers use merchant switch silicon and bypass NVIDIA on the network layer.\nWho are the largest operators of Blackwell GPU clusters?\nTen operators control 67 percent of clustered Blackwell compute. Five hyperscalers (Microsoft, Meta, Google, Amazon, Oracle) hold 49 percent and five anchor neoclouds (CoreWeave, Nscale, Lambda, Nebius, Cruso",
+      "page_text": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU server. The remaining 1.9 million sit in clusters of 256 or more interconnected GPUs, approximately 59 percent of total shipments.\nWhat network fabric do Blackwell GPU clusters use?\nBlackwell clusters of 256 or more GPUs use a high-bandwidth, low-latency network fabric to link GPUs across racks. Four fabrics qualify: InfiniBand (NDR and XDR generations), NVIDIA's Spectrum-X Ethernet, standards-based RoCEv2 Ethernet on merchant switch silicon (what Meta publicly discloses for its AI training clusters), and AWS's proprietary EFA over Ethernet (Project Ceiba and the P5 UltraCluster family). NVLink alone only scales to 72 GPUs inside a single NVL72 rack, so reaching the 256-GPU cluster threshold always requires four or more racks connected by one of these scale-out fabrics. InfiniBand and Spectrum-X are NVIDIA-branded networking. RoCEv2 and EFA let hyperscalers use merchant switch silicon and bypass NVIDIA on the network layer.\nWho are the largest operators of Blackwell GPU clusters?\nTen operators control 67 percent of clustered Blackwell compute. Five hyperscalers (Microsoft, Meta, Google, Amazon, Oracle) hold 49 percent and five anchor neoclouds (CoreWeave, Nscale, Lambda, Nebius, Cruso",
+      "retrieved_at": "2026-11-30T12:04:41.209340Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "b908cc15-6758-4b31-b1e1-6a5f53233733",
+      "source_type": "web_page",
+      "source_title": "https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation",
+      "source_url": "https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation",
+      "publisher": null,
+      "extracted_fact": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU ser",
+      "excerpt": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU server. The remaining 1.9 million sit in clusters of 256 or more interconnected GPUs, approximately 59 percent of total shipments.\nWhat network fabric do Blackwell GPU clusters use?\nBlackwell clusters of 256 or more GPUs use a high-bandwidth, low-latency network fabric to link GPUs across racks. Four fabrics qualify: InfiniBand (NDR and XDR generations), NVIDIA's Spectrum-X Ethernet, standards-based RoCEv2 Ethernet on merchant switch silicon (what Meta publicly discloses for its AI training clusters), and AWS's proprietary EFA over Ethernet (Project Ceiba and the P5 UltraCluster family). NVLink alone only scales to 72 GPUs inside a single NVL72 rack, so reaching the 256-GPU cluster threshold always requires four or more racks connected by one of these scale-out fabrics. InfiniBand and Spectrum-X are NVIDIA-branded networking. RoCEv2 and EFA let hyperscalers use merchant switch silicon and bypass NVIDIA on the network layer.\nWho are the largest operators of Blackwell GPU clusters?\nTen operators control 67 percent of clustered Blackwell compute. Five hyperscalers (Microsoft, Meta, Google, Amazon, Oracle) hold 49 percent and five anchor neoclouds (CoreWeave, Nscale, Lambda, Nebius, Cruso",
+      "page_text": "How many Blackwell GPUs are actually deployed and clustered?\nRoughly 10 percent of shipped packages sit in staging at any given time, with the 4-to-12-week deployment lag covering installation, power commissioning, and network fabric integration. Of the 2.88 million deployed packages, about a third (0.98 million) run as standalone nodes or micro-clusters rather than in 256-plus GPU clusters. Tier 2 cloud providers like RunPod, Vast.ai, and Vultr rent single 8-GPU HGX servers because one node can serve most production inference on its own. Hyperscalers place HGX nodes in secondary regions for latency-sensitive inference. Enterprise and sovereign pilots typically start at 1 to 4 DGX nodes before scaling out. Fine-tuning, evaluation, and development workloads usually fit on a single 8-GPU server. The remaining 1.9 million sit in clusters of 256 or more interconnected GPUs, approximately 59 percent of total shipments.\nWhat network fabric do Blackwell GPU clusters use?\nBlackwell clusters of 256 or more GPUs use a high-bandwidth, low-latency network fabric to link GPUs across racks. Four fabrics qualify: InfiniBand (NDR and XDR generations), NVIDIA's Spectrum-X Ethernet, standards-based RoCEv2 Ethernet on merchant switch silicon (what Meta publicly discloses for its AI training clusters), and AWS's proprietary EFA over Ethernet (Project Ceiba and the P5 UltraCluster family). NVLink alone only scales to 72 GPUs inside a single NVL72 rack, so reaching the 256-GPU cluster threshold always requires four or more racks connected by one of these scale-out fabrics. InfiniBand and Spectrum-X are NVIDIA-branded networking. RoCEv2 and EFA let hyperscalers use merchant switch silicon and bypass NVIDIA on the network layer.\nWho are the largest operators of Blackwell GPU clusters?\nTen operators control 67 percent of clustered Blackwell compute. Five hyperscalers (Microsoft, Meta, Google, Amazon, Oracle) hold 49 percent and five anchor neoclouds (CoreWeave, Nscale, Lambda, Nebius, Cruso",
+      "retrieved_at": "2026-11-30T12:04:41.209471Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "c15a5876-3337-4670-a5e8-710b5fcb08ef",
+      "source_type": "web_page",
+      "source_title": "https://www.szwecent.com/ja/how-could-u-s-ai-export-rules-affect-nvidias-global-gpu-sales",
+      "source_url": "https://www.szwecent.com/ja/how-could-u-s-ai-export-rules-affect-nvidias-global-gpu-sales",
+      "publisher": null,
+      "extracted_fact": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distr",
+      "excerpt": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distribution of advanced AI GPUs. Virtually all Nvidia GPUs for AI workloads—including DGX, HGX, MGX systems, and A100/H100 series—fall under these restrictions. Gaming-focused Blackwell GPUs are not initially affected, but future ICs, boards, or systems may require licensing. These rules categorize countries into three tiers based on risk and trust levels, from minimal restrictions in Tier 1 to near-total bans in Tier 3.",
+      "page_text": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distribution of advanced AI GPUs. Virtually all Nvidia GPUs for AI workloads—including DGX, HGX, MGX systems, and A100/H100 series—fall under these restrictions. Gaming-focused Blackwell GPUs are not initially affected, but future ICs, boards, or systems may require licensing. These rules categorize countries into three tiers based on risk and trust levels, from minimal restrictions in Tier 1 to near-total bans in Tier 3.",
+      "retrieved_at": "2026-11-30T12:04:41.209579Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "8c65a019-2c2f-47fc-8e92-d3f756f23ca9",
+      "source_type": "web_page",
+      "source_title": "https://www.szwecent.com/ja/how-could-u-s-ai-export-rules-affect-nvidias-global-gpu-sales",
+      "source_url": "https://www.szwecent.com/ja/how-could-u-s-ai-export-rules-affect-nvidias-global-gpu-sales",
+      "publisher": null,
+      "extracted_fact": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distr",
+      "excerpt": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distribution of advanced AI GPUs. Virtually all Nvidia GPUs for AI workloads—including DGX, HGX, MGX systems, and A100/H100 series—fall under these restrictions. Gaming-focused Blackwell GPUs are not initially affected, but future ICs, boards, or systems may require licensing. These rules categorize countries into three tiers based on risk and trust levels, from minimal restrictions in Tier 1 to near-total bans in Tier 3.",
+      "page_text": "How Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nHow Could U.S. AI Export Rules Affect Nvidia’s Global GPU Sales?\nPublished by  admin5 on  January 18, 2026\nThe proposed U.S. regulations restricting AI GPU exports could significantly reshape the global AI hardware market. Nvidia, as the leading AI GPU supplier, faces potential hurdles in delivering high-end GPUs to most countries, particularly China, Russia, and Tier 2 nations. Businesses and research institutions may encounter licensing requirements, while companies like WECENT work to ensure compliance and continued access to original, high-performance GPUs.\nWhat Are the Key Details of the Proposed U.S. AI GPU Export Rules?\nThe U.S. government announced new rules on January 15, 2025, aiming to limit the international distribution of advanced AI GPUs. Virtually all Nvidia GPUs for AI workloads—including DGX, HGX, MGX systems, and A100/H100 series—fall under these restrictions. Gaming-focused Blackwell GPUs are not initially affected, but future ICs, boards, or systems may require licensing. These rules categorize countries into three tiers based on risk and trust levels, from minimal restrictions in Tier 1 to near-total bans in Tier 3.",
+      "retrieved_at": "2026-11-30T12:04:41.209674Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "16eaf0a6-a885-4267-834b-ec4433516c8c",
+      "source_type": "web_page",
+      "source_title": "https://gpusmith.com/articles/en/nvidia-gpu-export-restrictions",
+      "source_url": "https://gpusmith.com/articles/en/nvidia-gpu-export-restrictions",
+      "publisher": null,
+      "extracted_fact": "NVIDIA Export Controls 2026: H200, H20 & China Rules | GPUSmith\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nWhere US export controls on NVIDIA GPUs stand in 2026: H200 China licensing, H20 rules, the Blackwell ban, the 15% revenue share and Entity List gaps.\nNVIDIA GPU Export Restrictions: Current US Chip Controls 2026\nWhich NVIDIA GPUs Are Currently Banned or Restricted in China",
+      "excerpt": "NVIDIA Export Controls 2026: H200, H20 & China Rules | GPUSmith\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nWhere US export controls on NVIDIA GPUs stand in 2026: H200 China licensing, H20 rules, the Blackwell ban, the 15% revenue share and Entity List gaps.\nNVIDIA GPU Export Restrictions: Current US Chip Controls 2026\nWhich NVIDIA GPUs Are Currently Banned or Restricted in China",
+      "page_text": "NVIDIA Export Controls 2026: H200, H20 & China Rules | GPUSmith\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nNVIDIA Export Controls 2026: H200, H20 & China Rules\nWhere US export controls on NVIDIA GPUs stand in 2026: H200 China licensing, H20 rules, the Blackwell ban, the 15% revenue share and Entity List gaps.\nNVIDIA GPU Export Restrictions: Current US Chip Controls 2026\nWhich NVIDIA GPUs Are Currently Banned or Restricted in China",
+      "retrieved_at": "2026-11-30T12:04:41.209760Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "6ebcb955-5f57-44cc-b9fa-2ae9786ab04d",
+      "source_type": "web_page",
+      "source_title": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "source_url": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "publisher": null,
+      "extracted_fact": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring perfo",
+      "excerpt": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "page_text": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "retrieved_at": "2026-11-30T12:04:41.209856Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "8a2ee286-1a0a-44ea-b932-8699f3d39e1b",
+      "source_type": "web_page",
+      "source_title": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "source_url": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "publisher": null,
+      "extracted_fact": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring perfo",
+      "excerpt": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "page_text": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "retrieved_at": "2026-11-30T12:04:41.209939Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "89eb6c19-7e08-4a74-b9ac-7cff33fe2103",
+      "source_type": "web_page",
+      "source_title": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "source_url": "https://www.storagereview.com/news/mlperf-inference-v5-1-nvidia-blackwell-ultra-vs-amd-instinct-platforms",
+      "publisher": null,
+      "extracted_fact": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring perfo",
+      "excerpt": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "page_text": "MLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms - StorageReview.com\nStorageReview.com Sweepstakes Rules and Regulations\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1: NVIDIA Blackwell Ultra vs. AMD Instinct Platforms\nMLPerf Inference v5.1 offers rigorous benchmarks for AI inference across LLMs, vision, and multimodal tasks. Here is the technical analysis on NVIDIA’s Blackwell Ultra results and AMD’s Instinct MI300X/MI325X/MI355X submissions. It includes detailed benchmark data, software optimizations, architectural strategies, and implications for hyperscalers and enterprises.\nMLPerf Inference benchmarks serve as the scoreboard for AI accelerators, providing a standardized, apples-to-apples method for measuring performance across image classification, language models, and recommendation systems. For enterprises deploying GPUs at scale, these numbers often guide massive purchasing decisions.",
+      "retrieved_at": "2026-11-30T12:04:41.210033Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "32e11a8e-b122-4bd7-ac39-7d0df84e8276",
+      "source_type": "web_page",
+      "source_title": "https://nvidianews.nvidia.com/news/meta-builds-ai-infrastructure-with-nvidia",
+      "source_url": "https://nvidianews.nvidia.com/news/meta-builds-ai-infrastructure-with-nvidia",
+      "publisher": null,
+      "extracted_fact": "Meta’s AI Roadmap Supported by Large-Scale Deployment of NVIDIA CPUs, Networking and Millions of NVIDIA Blackwell and Rubin GPUs\nMeta expands NVIDIA CPU deployment and significantly improves performance per watt in its data centers.\nMeta scales out AI workloads with NVIDIA Spectrum-X Ethernet, supporting network efficiency and throughput.\nMeta has adopted NVIDIA Confidential Computing, enabling AI capabilities while protecting user privacy.\nNVIDIA today announced a multiyear, multigenerational strategic partnership with Meta spanning on-premises, cloud and AI infrastructure.\nMeta will build hyperscale data centers optimized for both training and inference in support of the company’s long-term AI infrastructure roadmap. This partnership will enable the large-scale deployment of NVIDIA CPUs",
+      "excerpt": "Meta’s AI Roadmap Supported by Large-Scale Deployment of NVIDIA CPUs, Networking and Millions of NVIDIA Blackwell and Rubin GPUs\nMeta expands NVIDIA CPU deployment and significantly improves performance per watt in its data centers.\nMeta scales out AI workloads with NVIDIA Spectrum-X Ethernet, supporting network efficiency and throughput.\nMeta has adopted NVIDIA Confidential Computing, enabling AI capabilities while protecting user privacy.\nNVIDIA today announced a multiyear, multigenerational strategic partnership with Meta spanning on-premises, cloud and AI infrastructure.\nMeta will build hyperscale data centers optimized for both training and inference in support of the company’s long-term AI infrastructure roadmap. This partnership will enable the large-scale deployment of NVIDIA CPUs and millions of NVIDIA Blackwell and Rubin GPUs, as well as the integration of",
+      "page_text": "Meta’s AI Roadmap Supported by Large-Scale Deployment of NVIDIA CPUs, Networking and Millions of NVIDIA Blackwell and Rubin GPUs\nMeta expands NVIDIA CPU deployment and significantly improves performance per watt in its data centers.\nMeta scales out AI workloads with NVIDIA Spectrum-X Ethernet, supporting network efficiency and throughput.\nMeta has adopted NVIDIA Confidential Computing, enabling AI capabilities while protecting user privacy.\nNVIDIA today announced a multiyear, multigenerational strategic partnership with Meta spanning on-premises, cloud and AI infrastructure.\nMeta will build hyperscale data centers optimized for both training and inference in support of the company’s long-term AI infrastructure roadmap. This partnership will enable the large-scale deployment of NVIDIA CPUs and millions of NVIDIA Blackwell and Rubin GPUs, as well as the integration of",
+      "retrieved_at": "2026-11-30T12:04:41.210118Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "6e3f477e-07b6-4584-abdc-fa7311f6c6d4",
+      "source_type": "web_page",
+      "source_title": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "source_url": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "publisher": null,
+      "extracted_fact": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, Alex",
+      "excerpt": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "page_text": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "retrieved_at": "2026-11-30T12:04:41.210198Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "feb49682-f178-4e25-92f2-e803aa92f00e",
+      "source_type": "web_page",
+      "source_title": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "source_url": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "publisher": null,
+      "extracted_fact": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, Alex",
+      "excerpt": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "page_text": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "retrieved_at": "2026-11-30T12:04:41.210286Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "a0101d92-1d21-492f-92e5-a657a6b7becc",
+      "source_type": "web_page",
+      "source_title": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "source_url": "https://www.cnbc.com/2025/11/21/nvidia-gpus-google-tpus-aws-trainium-comparing-the-top-ai-chips.html",
+      "publisher": null,
+      "extracted_fact": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, Alex",
+      "excerpt": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "page_text": "Once used primarily for gaming, GPUs made Nvidia the world's most valuable public company after their use shifted toward AI workloads. Nvidia shipped some 6 million current-generation Blackwell GPUs over the past year.\nNvidia senior director of AI infrastructure Dion Harris shows CNBC's Katie Tarasov how 72 Blackwell GPUs work together as one in a GB200 NVL72 rack-scale server system for AI at Nvidia headquarters in Santa Clara, California, on November 12, 2025.\nThe shift from gaming to AI started around 2012, when Nvidia's GPUs were used by researchers to build AlexNet, what many consider to be modern AI's big bang moment. AlexNet was a tool that was entered into a prominent image recognition contest. Whereas others in the contest used central processing units for their applications, AlexNet reliance on GPUs provided incredible accuracy and obliterated its competition.\nAlexNet's creators discovered that the same parallel processing that helps GPUs render lifelike graphics was also great for training neural networks, in which a computer learns from data rather than relying on a programmer's code. AlexNet showcased the potential of GPUs.\nToday, GPUs are often paired with CPUs and sold in server rack systems to be placed in data centers, where they run AI workloads in the cloud. CPUs have a small number of powerful cores running sequential general-purpose tasks, while GPUs have thousands of smaller cores more narrowly focused on parallel math like matrix multiplication.\nBecause GPUs can perform many operations simultaneously, they're ideal for the two main phases of AI computation: training and inference. Training teaches the AI model to learn from patterns in large amounts of data, while inference uses the AI to make decisions based on new information.",
+      "retrieved_at": "2026-11-30T12:04:41.210366Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "e54f0740-2fb6-472c-be7a-3582acfd3b7f",
+      "source_type": "web_page",
+      "source_title": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "source_url": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "publisher": null,
+      "extracted_fact": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLin",
+      "excerpt": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "page_text": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "retrieved_at": "2026-11-30T12:04:41.210454Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "508c4d44-15d1-45ec-b7ad-84a2a5d13184",
+      "source_type": "web_page",
+      "source_title": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "source_url": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "publisher": null,
+      "extracted_fact": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLin",
+      "excerpt": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "page_text": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "retrieved_at": "2026-11-30T12:04:41.210540Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "73ff183f-af10-440b-846c-3e61cc92dae4",
+      "source_type": "web_page",
+      "source_title": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "source_url": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+      "publisher": null,
+      "extracted_fact": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLin",
+      "excerpt": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "page_text": "Unlocking Real-Time Trillion-Parameter Models\nThe NVIDIA GB200 NVL72 connects 36 Grace CPUs and 72 Blackwell GPUs in a rack-scale, liquid-cooled design. It boasts a 72-GPU NVIDIA NVLink™ domain that acts as a single, massive GPU and delivers 30x faster real-time trillion-parameter large language model (LLM) inference, with 10x greater performance for\nThe GB200 Grace Blackwell Superchip is a key component of the\n, connecting two high-performance NVIDIA Blackwell Tensor Core GPUs and an NVIDIA Grace™ CPU using the NVLink-C2C interconnect to the two Blackwell GPUs.\nThe Blackwell Rack-Scale Architecture for Real-Time Trillion-Parameter Inference and Training\nThe NVIDIA GB200 NVL72 is an exascale computer in a single rack. With 72 NVIDIA Blackwell GPUs interconnected by the largest NVIDIA NVLink domain ever offered, NVLink Switch System provides 130 terabytes per second (TB/s) of low-latency GPU communications for AI and high-performance computing (HPC) workloads.",
+      "retrieved_at": "2026-11-30T12:04:41.210634Z",
+      "is_synthetic": false,
+      "metadata": {}
+    }
+  ],
+  "gaps": [],
+  "conflicts": [],
+  "confidence": 0.83,
+  "started_at": "2026-11-30T11:59:10.039735Z",
+  "completed_at": "2026-11-30T12:04:41.210761Z",
+  "error": "none",
+  "metadata": {
+    "graph_prior": {
+      "findings": 5,
+      "signals": 3,
+      "gaps": 5,
+      "metrics": 0,
+      "assessments": 0,
+      "themes": 0,
+      "trends": 0,
+      "focus_hint": true
+    },
+    "research_goal": "What is the demand, regulation, and technology signal for Blackwell-class AI GPUs across the United States, Europe, Asia-Pacific, Japan, and Middle East?",
+    "research_focus": "sovereign AI buildouts, hyperscaler capital spending, export controls and trade restrictions, data center construction, and regional AI infrastructure timelines."
+  }
+}

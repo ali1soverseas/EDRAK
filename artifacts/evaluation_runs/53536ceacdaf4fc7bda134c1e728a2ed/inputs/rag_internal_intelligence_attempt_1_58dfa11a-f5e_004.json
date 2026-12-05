@@ -1,0 +1,74 @@
+{
+  "query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+  "retrieved_chunks": [
+    {
+      "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_c64c608cf444",
+      "text": "# nvidia_accelerator_portfolio_2026.md\n## Executive Portfolio Overview\n\nNVIDIA's accelerated computing architecture is built on three generations currently active across hyperscale and enterprise datacenters: **Ampere (A100)**, **Hopper (H100, H200)**, and **Blackwell (B200, GB200)**.\n\nSystems are categorized into two primary paradigms:\n1. **Discrete GPU Accelerators**: SXM5 and PCIe modular boards integrated into OEM and ODM chassis.\n2. **Integrated Rack-Scale Platforms**: Liquid-cooled and NVLink-switched clustered superchips such as the **GB200 NVL72**.",
+      "score": 0.622,
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "metadata": {
+        "is_synthetic": "false",
+        "heading": "Executive Portfolio Overview",
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "doc_type": "internal_doc",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_c64c608cf444",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.64,
+        "relevance_score": 0.622,
+        "rank": 9
+      }
+    },
+    {
+      "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_b50c9b99f04f",
+      "text": "# nvidia_accelerator_portfolio_2026.md\n## 2.4 NVIDIA GB200 NVL72 Platform (Rack-Scale Supercomputer)\n\n- **Rack Architecture**: 18 compute trays containing 36 Grace CPUs and 72 Blackwell GPUs, linked via 9 NVLink switch trays with 18 NVLink 5.0 chips.\n- **Topology**: Single unified 72-GPU NVLink domain operating as a massive virtual accelerator.\n- **Aggregate Memory**: 13.8 TB of HBM3e + 17.2 TB of LPDDR5X system memory.\n- **Aggregate NVLink Bandwidth**: 130 TB/s bisection bandwidth within the rack.\n- **Cooling Architecture**: 100% liquid-cooled chassis requiring a dedicated Coolant Distribution Unit (CDU) with warm-water inlet (25°C to 32°C).\n- **Rack Power Budget**: 120 kW to 135 kW per fully configured 42U/48U rack.\n- **Peak Performance**: 1.44 ExaFLOPS FP8 inference, 720 PetaFLOPS BF16 training.",
+      "score": 0.612,
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "metadata": {
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "doc_type": "internal_doc",
+        "heading": "2.4 NVIDIA GB200 NVL72 Platform (Rack-Scale Supercomputer)",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "is_synthetic": "false",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_b50c9b99f04f",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.64,
+        "relevance_score": 0.612,
+        "rank": 10
+      }
+    },
+    {
+      "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_55572685fb1c",
+      "text": "# nvidia_accelerator_portfolio_2026.md\n## 2.3 NVIDIA B200 Tensor Core GPU (Blackwell Architecture)\n\n- **Compute Capability**: CUDA compute 10.0\n- **Process Technology**: Dual TSMC 4NP die connected via 10 TB/s high-speed NV-HBI (High-Bandwidth Interconnect) chiplet interface (208 billion transistors aggregate)\n- **Memory Configuration**: 192GB HBM3e (8 stacks of 24GB)\n- **Memory Bandwidth**: 8.0 TB/s\n- **Interconnect**: NVLink 5.0 delivering 1.8 TB/s bidirectional bandwidth per GPU (18 links of 100 GB/s)\n- **Host Interface**: PCIe Gen6 ready (PCIe Gen5 x16 backward compatible)\n- **Thermal Design Power (TDP)**: 700W – 1000W (1000W liquid-cooled; 700W air-cooled SXM5)\n- **Blackwell Second-Generation Transformer Engine**:\n  - FP4 Tensor Core: 18,000 TFLOPS (sparse) / 9,000 TFLOPS (dense)\n  - FP8 Tensor Core: 9,000 TFLOPS (sparse) / 4,500 TFLOPS (dense)\n  - BF16/FP16 Tensor Core: 4,500 TFLOPS (sparse) / 2,250 TFLOPS (dense)\n  - FP64 Tensor Core: 80 TFLOPS\n- **Key Innovations**: Hardware decompression engine (up to 800 GB/s), confidential computing at line rate, FP4 micro-tensor scaling.",
+      "score": 0.596,
+      "source_url": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+      "metadata": {
+        "source_uri": "internal://a4ea7aa164c12c7bab3330e011edd8df/nvidia_accelerator_portfolio_2026.md",
+        "filename": "nvidia_accelerator_portfolio_2026.md",
+        "document_id": "a4ea7aa164c12c7bab3330e011edd8df",
+        "is_synthetic": "false",
+        "workspace_id": "c93a807824dbf216b592c2f6e1b1a7e0",
+        "doc_type": "internal_doc",
+        "title": "nvidia_accelerator_portfolio_2026.md",
+        "origin": "internal",
+        "heading": "2.3 NVIDIA B200 Tensor Core GPU (Blackwell Architecture)",
+        "chunk_id": "c93a807824dbf216b592c2f6e1b1a7e0_chunk_55572685fb1c",
+        "search_query": "NVIDIA Blackwell B200 and GB200 NVL72 GPU technical specifications including memory capacity, memory bandwidth, compute performance, and physical form factor",
+        "confidence_score": 0.63,
+        "relevance_score": 0.596,
+        "rank": 11
+      }
+    }
+  ],
+  "worker": "internal_intelligence",
+  "task_id": "58dfa11a-f5e0-475f-b6b9-f5758882cbb0",
+  "attempt": 1
+}

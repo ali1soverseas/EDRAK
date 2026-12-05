@@ -11,7 +11,7 @@ from typing import List, Dict, Any
 from urllib.parse import urlparse
 
 from edrak.core.action_log import log_action
-from edrak.core.llm import get_chat_model, schema_instruction
+from edrak.core.llm import DEFAULT_MAX_TOKENS, get_chat_model, schema_instruction
 from dotenv import load_dotenv
 from tavily import TavilyClient
 
@@ -158,7 +158,7 @@ def tavily():
 
 
 def llm():
-    """The shared Ollama model, used for planning, queries and synthesis."""
+    """The shared NVIDIA model, used for planning, queries and synthesis."""
     global _llm
     if _llm is None:
         _llm = get_chat_model(agent="competitor", temperature=0)
@@ -224,17 +224,14 @@ def call_structured(
     """
     Structured output via json_schema with the schema restated in the prompt.
 
-    Was method="function_calling", which returned no structured output at all
-    for every nested-list schema here, so requirement identification failed and
-    the worker raised. Measured on ResearchRequirements: function_calling 0/5,
-    json_schema with the instruction 4/5.
-
     Returns None if the model never produced a valid structured result.
     """
 
     model = llm_strong() if strong else llm()
 
-    structured = model.with_structured_output(model_class, method="json_schema")
+    structured = model.with_structured_output(
+        model_class, method="json_schema", max_tokens=DEFAULT_MAX_TOKENS
+    )
     messages = [prompt, schema_instruction(model_class)]
 
     for attempt in range(retries + 1):
@@ -1216,7 +1213,13 @@ def generate_queries_node(
 
     reqs = requirements_by_id(state)
 
-    if stage == 1:
+    if stage == 1 and state.get("requirement_coverage"):
+        # Hybrid retrieval and the coverage check ran: search only what is not covered (prior.py).
+        from .prior import coverage_targets
+
+        targets = coverage_targets(state)
+
+    elif stage == 1:
         targets = [
             {
                 "requirement_id": r["id"],
@@ -1985,6 +1988,17 @@ def check_research_requirements_node(
             if f.get("competitor") == r["competitor"] and f.get("requirement_id") == r["id"]
         ]
         reason = "No source found yet that establishes this."
+        coverage = next((c for c in state.get("requirement_coverage", [])
+                         if c.get("requirement_id") == r["id"]), None)
+        if coverage and coverage.get("status") != "covered":
+            reason = coverage.get("reason") or reason
+            if coverage.get("status") == "insufficient":
+                from .prior import resolves_insufficient_coverage
+
+                if not resolves_insufficient_coverage(state, r, found):
+                    found = []
+            else:
+                found = [f for f in found if f.get("origin") != "edrak_graph"]
         defn = get_registry().get(r.get("metric_id"))
         # A figure that must come from the company itself is not met by a third party's page.
         if found and defn and defn.check.get("official_source_required") and not any(
@@ -3177,13 +3191,13 @@ def _numeric_confidence(value: Any) -> float | None:
 def build_worker_result(
     state: CompetitorState,
 ) -> WorkerResult:
-    """The shared WorkerResult: grounded findings, the sources they cite, and the comparison.
+    """Build grounded findings and cited-source metadata for the shared worker result.
 
-    Only cited sources become evidence, and each one's fact is the passage that supports the
-    finding, not the whole page. The comparison with the user's company is returned twice: as
-    positioning findings (so verification checks them like any other claim) and as a structured
-    matrix in metadata, which the brief's "Alternatives compared" card draws.
+    Comparison generation is disabled in the graph; metadata retains an empty matrix for
+    compatibility with existing consumers.
     """
+    from .prior import prior_evidence_fields, prior_evidence_metadata
+
     verified_findings = state.get("verified_findings", [])
     search_results = state.get("search_results", [])
     unresolved = state.get("missing_information", [])
@@ -3224,7 +3238,10 @@ def build_worker_result(
                 "provider": source.get("provider", ""),
                 "published_date": source.get("published_date"),
                 "score": source.get("score"),
+                **prior_evidence_metadata(source),
             },
+            # Use a new id to avoid overwriting the original graph evidence; retain its date.
+            **prior_evidence_fields(source),
         )
         return evidence_for[key]
 

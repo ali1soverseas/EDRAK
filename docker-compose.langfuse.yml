@@ -19,6 +19,10 @@ services:
         condition: service_healthy
     ports:
       - "3000:3000"
+    # Lets the dataset "Run experiment" button call the EDRAK API on this machine
+    # (remote experiment URL http://host.docker.internal:8000/api/evaluation/langfuse/trigger).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}
@@ -26,12 +30,15 @@ services:
       SALT: ${SALT:-mysalt}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       TELEMETRY_ENABLED: "false"
+      # Langfuse blocks webhooks to private addresses; allow the EDRAK API on the host.
+      LANGFUSE_WEBHOOK_WHITELISTED_HOST: ${LANGFUSE_WEBHOOK_WHITELISTED_HOST:-host.docker.internal}
 
       # ClickHouse Analytics
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
 
       # Redis Cache & Queue
       REDIS_HOST: redis
@@ -79,6 +86,7 @@ services:
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
 
       REDIS_HOST: redis
       REDIS_PORT: 6379

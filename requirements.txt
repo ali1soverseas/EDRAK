@@ -19,6 +19,7 @@ langgraph-checkpoint-sqlite
 langchain
 langchain-core
 langchain-ollama
+langchain-openai
 ollama
 tavily-python
 requests
@@ -43,6 +44,8 @@ httpx
 
 # RAG / vector store
 chromadb
+neo4j>=5,<6
+sentence-transformers>=3.0.0
 
 # Document / web parsing
 pypdf
@@ -76,3 +79,4 @@ langfuse>=2.36.0
 pytest
 pytest-asyncio
 ruff
+deepeval

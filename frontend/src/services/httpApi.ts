@@ -158,6 +158,12 @@ export class HttpApi implements EdrakApi {
     );
   }
 
+  async deleteAnalysis(analysisId: string): Promise<void> {
+    await request<void>(`/api/analyses/${encodeURIComponent(analysisId)}`, {
+      method: "DELETE",
+    });
+  }
+
   async draftPlan(form: AnalysisForm, analysisId?: string): Promise<AnalysisDetail> {
     return await request<AnalysisDetail>("/api/analyses/draft", {
       method: "POST",
@@ -202,9 +208,10 @@ export class HttpApi implements EdrakApi {
 
   /* ------------------------------------------------------------------- brief */
 
-  async getBrief(briefId: string): Promise<Brief> {
+  async getBrief(briefId: string, version?: number): Promise<Brief> {
+    const query = version === undefined ? "" : `?version=${encodeURIComponent(version)}`;
     return await request<Brief>(
-      `/api/briefs/${encodeURIComponent(briefId)}`,
+      `/api/briefs/${encodeURIComponent(briefId)}${query}`,
       { method: "GET" },
     );
   }

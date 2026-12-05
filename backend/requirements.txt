@@ -19,12 +19,16 @@ langgraph-checkpoint-sqlite
 langchain
 langchain-core
 langchain-ollama
+langchain-openai
 ollama
 tavily-python
 requests
 
 # Structured logging
 structlog
+
+# Tracing
+deepeval>=4.3,<5
 
 # Language detection (customer trends evidence language tagging)
 langdetect
@@ -37,6 +41,7 @@ httpx
 
 # RAG / vector store
 chromadb
+neo4j>=5,<6
 
 # Document / web parsing
 pypdf

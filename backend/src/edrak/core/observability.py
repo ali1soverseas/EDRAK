@@ -7,9 +7,12 @@ and prompt versioning with zero-overhead offline fallbacks.
 from __future__ import annotations
 
 import contextvars
+import functools
+import inspect
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from contextlib import contextmanager
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from edrak.core.config import settings
 
@@ -17,8 +20,22 @@ logger = logging.getLogger(__name__)
 
 _CLIENT: Optional[Any] = None
 _CLIENT_INITIALIZED: bool = False
+# None until the server startup check runs. False means that check failed, and
+# tracing stays off for the rest of the process.
+_LANGFUSE_HEALTHY: Optional[bool] = None
+_INACTIVE_WARNED: bool = False
+_HEALTH_TIMEOUT_S = 3.0
+# One handler per public key. LangChain drops a handler it already holds only when it is the same
+# object, so a new one per model recorded every call twice (the graph's and the model's).
+_HANDLERS: Dict[str, Any] = {}
 _CURRENT_PROMPT_OBJ: contextvars.ContextVar[Optional[Any]] = contextvars.ContextVar(
     "_CURRENT_PROMPT_OBJ", default=None
+)
+_CURRENT_AGENT: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+    "_CURRENT_AGENT", default=None
+)
+_CURRENT_SESSION_ID: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+    "_CURRENT_SESSION_ID", default=None
 )
 
 
@@ -32,18 +49,143 @@ def set_current_prompt_obj(prompt_obj: Optional[Any]) -> None:
     _CURRENT_PROMPT_OBJ.set(prompt_obj)
 
 
-def is_observability_enabled() -> bool:
-    """Return True if Langfuse observability is enabled and credentials are set."""
-    if not getattr(settings, "LANGFUSE_ENABLED", False):
-        return False
+def get_current_agent() -> Optional[str]:
+    """Return the active agent identifier in the current context."""
+    return _CURRENT_AGENT.get()
+
+
+def set_current_agent(agent: Optional[str]) -> None:
+    """Set the active agent identifier in the current context."""
+    _CURRENT_AGENT.set(agent)
+
+
+def get_current_session_id() -> Optional[str]:
+    """Return the active session/request ID in the current context."""
+    return _CURRENT_SESSION_ID.get()
+
+
+def set_current_session_id(session_id: Optional[str]) -> None:
+    """Set the active session/request ID in the current context."""
+    _CURRENT_SESSION_ID.set(session_id)
+
+
+def _credentials() -> tuple[Optional[str], Optional[str], str]:
     pub_key = getattr(settings, "LANGFUSE_PUBLIC_KEY", None) or os.getenv("LANGFUSE_PUBLIC_KEY")
     sec_key = getattr(settings, "LANGFUSE_SECRET_KEY", None) or os.getenv("LANGFUSE_SECRET_KEY")
-    return bool(pub_key and sec_key)
+    host = getattr(settings, "LANGFUSE_HOST", None) or os.getenv("LANGFUSE_HOST") or "http://localhost:3000"
+    return pub_key, sec_key, str(host).rstrip("/")
+
+
+def _warn_langfuse_inactive(reason: str) -> None:
+    """Log the inactive state once per process. Later calls stay quiet."""
+    global _INACTIVE_WARNED
+    if _INACTIVE_WARNED:
+        return
+    _INACTIVE_WARNED = True
+    logger.warning("Langfuse is inactive: %s", reason)
+
+
+def _mark_langfuse_inactive(reason: str) -> None:
+    """Turn Langfuse off for this process and warn once."""
+    global _CLIENT, _CLIENT_INITIALIZED, _LANGFUSE_HEALTHY
+    _LANGFUSE_HEALTHY = False
+    _CLIENT = None
+    _CLIENT_INITIALIZED = False
+    _warn_langfuse_inactive(reason)
+
+
+def _read_http(url: str, timeout: float, headers: Optional[Dict[str, str]] = None) -> tuple[int, bytes]:
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return int(response.status), response.read(4096)
+    except urllib.error.HTTPError as exc:
+        body = exc.read(4096) if exc.fp is not None else b""
+        return int(exc.code), body
+
+
+def _probe_langfuse(host: str, public_key: str, secret_key: str, timeout: float) -> tuple[bool, str]:
+    """Reach the public health route, then confirm the keys belong to a project."""
+    import base64
+    import json
+
+    try:
+        status, _body = _read_http(f"{host}/api/public/health", timeout)
+    except Exception:
+        return False, "unreachable"
+    # Older servers have no health route. The credentials request still decides.
+    if status not in (200, 404):
+        return False, f"health check returned {status}"
+
+    token = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode("ascii")
+    try:
+        status, body = _read_http(
+            f"{host}/api/public/projects",
+            timeout,
+            {"Authorization": f"Basic {token}"},
+        )
+    except Exception:
+        return False, "unreachable"
+    if status != 200:
+        return False, f"authentication failed ({status})"
+
+    try:
+        payload = json.loads(body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return True, ""
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if isinstance(data, list) and not data:
+        return False, "no project for the configured keys"
+    return True, ""
+
+
+def check_langfuse_health() -> bool:
+    """Check Langfuse once when the server starts.
+
+    A failed check sets the active flag to false. Tracing, prompts, and score
+    mirroring then stay unused, and the process logs a single inactive warning.
+    """
+    global _LANGFUSE_HEALTHY, _CLIENT, _CLIENT_INITIALIZED
+
+    if not getattr(settings, "LANGFUSE_ENABLED", False):
+        _LANGFUSE_HEALTHY = False
+        return False
+
+    public_key, secret_key, host = _credentials()
+    if not public_key or not secret_key:
+        _mark_langfuse_inactive("credentials are not set")
+        return False
+
+    ok, reason = _probe_langfuse(host, public_key, secret_key, _HEALTH_TIMEOUT_S)
+    if not ok:
+        _mark_langfuse_inactive(reason or "health check failed")
+        return False
+
+    _LANGFUSE_HEALTHY = True
+    _CLIENT = None
+    _CLIENT_INITIALIZED = False
+    logger.info("Langfuse is active (%s)", host)
+    return True
+
+
+def is_observability_enabled() -> bool:
+    """Return True if Langfuse is configured and the startup healthcheck has not failed."""
+    if _LANGFUSE_HEALTHY is False:
+        return False
+    if not getattr(settings, "LANGFUSE_ENABLED", False):
+        return False
+    public_key, secret_key, _host = _credentials()
+    return bool(public_key and secret_key)
 
 
 def get_langfuse_client() -> Optional[Any]:
     """Get the singleton Langfuse client instance, or None if disabled/unreachable."""
     global _CLIENT, _CLIENT_INITIALIZED
+    if _LANGFUSE_HEALTHY is False:
+        return None
     if _CLIENT_INITIALIZED:
         return _CLIENT
 
@@ -55,9 +197,7 @@ def get_langfuse_client() -> Optional[Any]:
     try:
         from langfuse import Langfuse
 
-        pub_key = getattr(settings, "LANGFUSE_PUBLIC_KEY", None) or os.getenv("LANGFUSE_PUBLIC_KEY")
-        sec_key = getattr(settings, "LANGFUSE_SECRET_KEY", None) or os.getenv("LANGFUSE_SECRET_KEY")
-        host = getattr(settings, "LANGFUSE_HOST", None) or os.getenv("LANGFUSE_HOST", "http://localhost:3000")
+        pub_key, sec_key, host = _credentials()
         release = getattr(settings, "LANGFUSE_RELEASE", "edrak-2.0.0")
 
         _CLIENT = Langfuse(
@@ -68,8 +208,8 @@ def get_langfuse_client() -> Optional[Any]:
         )
         logger.info("Langfuse observability client initialized for host: %s", host)
     except Exception as exc:
-        logger.warning("Failed to initialize Langfuse client; continuing without tracing: %s", exc)
-        _CLIENT = None
+        _mark_langfuse_inactive(f"client setup failed ({type(exc).__name__})")
+        return None
 
     _CLIENT_INITIALIZED = True
     return _CLIENT
@@ -93,12 +233,58 @@ def get_langfuse_callback_handler(
     try:
         from langfuse.langchain import CallbackHandler
 
-        pub_key = getattr(settings, "LANGFUSE_PUBLIC_KEY", None) or os.getenv("LANGFUSE_PUBLIC_KEY")
-        handler = CallbackHandler(public_key=pub_key)
+        pub_key, _sec_key, _host = _credentials()
+        handler = _HANDLERS.get(pub_key)
+        if handler is None:
+            handler = _HANDLERS.setdefault(pub_key, CallbackHandler(public_key=pub_key))
         return handler
     except Exception as exc:
-        logger.warning("Failed to create Langfuse CallbackHandler: %s", exc)
+        _mark_langfuse_inactive(f"client setup failed ({type(exc).__name__})")
         return None
+
+
+@contextmanager
+def agent_scope(agent: str) -> Iterator[None]:
+    """Tag everything traced inside the block with ``agent:<name>``.
+
+    Only agents that actually run get their tag on the trace. Tracing errors never reach the caller.
+    """
+    scope = None
+    if get_langfuse_client() is not None:
+        try:
+            from langfuse import propagate_attributes
+
+            scope = propagate_attributes(tags=[f"agent:{agent}"])
+            scope.__enter__()
+        except Exception as exc:
+            logger.debug("Could not tag the trace for agent %s: %s", agent, exc)
+            scope = None
+    try:
+        yield
+    finally:
+        if scope is not None:
+            try:
+                scope.__exit__(None, None, None)
+            except Exception as exc:
+                logger.debug("Could not close the trace tag for agent %s: %s", agent, exc)
+
+
+def traced_agent(agent: str, node: Callable[..., Any]) -> Callable[..., Any]:
+    """Wrap a graph node, sync or async, in :func:`agent_scope`."""
+    if inspect.iscoroutinefunction(node):
+        @functools.wraps(node)
+        async def run_async(*args: Any, **kwargs: Any) -> Any:
+            with agent_scope(agent):
+                return await node(*args, **kwargs)
+
+        return run_async
+
+    @functools.wraps(node)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        with agent_scope(agent):
+            return node(*args, **kwargs)
+
+    return run
 
 
 def build_observability_config(
@@ -110,6 +296,19 @@ def build_observability_config(
     metadata: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Construct a LangChain/LangGraph config dict attaching callbacks and trace metadata."""
+    if not is_observability_enabled():
+        extra = {
+            key: value
+            for key, value in dict(metadata or {}).items()
+            if not str(key).startswith("langfuse")
+        }
+        return {
+            "callbacks": [],
+            "metadata": extra,
+            "tags": list(tags) if tags else [],
+            "run_name": trace_name,
+        }
+
     handler = get_langfuse_callback_handler(
         session_id=session_id,
         user_id=user_id,
@@ -188,6 +387,7 @@ def get_versioned_prompt(
                 compiled = prompt_obj.compile(**kwargs)
                 return _safe_format(compiled, **kwargs)
         except Exception as exc:
+            _CURRENT_PROMPT_OBJ.set(None)
             logger.debug("Langfuse prompt fetch for '%s' failed, using fallback: %s", prompt_name, exc)
 
     return _safe_format(fallback_template, **kwargs)

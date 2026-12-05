@@ -17,11 +17,7 @@ from edrak.agents.customer_trends.schemas.common import (
 )
 from edrak.agents.customer_trends.schemas.evidence import EvidenceItem
 from edrak.agents.customer_trends.schemas.trends import TrendSeries
-from edrak.agents.customer_trends.utils.text import (
-    content_hash,
-    detect_language,
-    evidence_id,
-)
+from edrak.agents.customer_trends.utils.text import content_hash, detect_language, evidence_id
 
 PENDING_BATCH = "pending"
 
@@ -117,7 +113,15 @@ class ProviderExhausted(ProviderError):
     def __init__(self, capability: str, failures: list[ProviderFailure]) -> None:
         self.capability = capability
         self.failures = failures
-        detail = "; ".join(f"{f.provider}: {f.error}" for f in failures) or "no provider routed"
+        detail = (
+            "; ".join(
+                f"{f.provider}: {f.error}: {f.message[:200]}"
+                if f.message != f.error
+                else f"{f.provider}: {f.error}"
+                for f in failures
+            )
+            or "no provider routed"
+        )
         super().__init__(f"{capability}: all providers failed ({detail})")
 
 

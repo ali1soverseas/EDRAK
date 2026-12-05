@@ -1,31 +1,9 @@
-"""LLM access for EDRAK.
+"""Shared chat model (NVIDIA by default; Ollama/OpenAI via LLM_PROVIDER), credential
+resolution, and structured-output helpers.
 
-One model, one client. Every component builds its chat model here, so there is
-a single place where the provider, endpoint, credential and output method are
-decided.
-
-Two things about Ollama are worth knowing before changing anything here.
-
-Auth does not go through an argument. ChatOllama has no api_key field;
-passing one is silently discarded as a pydantic extra and the request goes out
-unauthenticated, which surfaces as a 401 rather than a configuration error.
-
-Structured output goes through json_schema plus the schema restated in the
-prompt, and both halves are load-bearing. Measured on gpt-oss:120b against the
-schemas this project actually sends, first attempt, repair off:
-
-  json_schema + schema instruction   works on flat and nested schemas alike
-  function_calling                  0/5 on every nested-list schema tried
-
-Tool calling is not merely worse here, it returns nothing at all for a schema
-whose top-level field is a list of objects, which is most of them. And
-`json_schema` alone is not sufficient: without the instruction the model
-answers in prose or picks its own shape, such as returning the bare array
-instead of the object wrapping it.
-
-So `get_structured` binds json_schema and `schema_instruction` puts the schema
-in the prompt. Do not drop either, and do not copy a method from another
-worker without measuring it on that worker's own schemas.
+Merged from feat/graphRag_version (Langfuse agent tagging, OpenAI-compatible client)
+and feat/optimized_version (num_predict/timeout argument names, per-provider key helpers).
+Both argument spellings are accepted so workers from either branch call it unchanged.
 """
 
 import json
@@ -36,7 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI as EdrakChat
 
 from edrak.core.config import settings
 
@@ -50,13 +28,7 @@ _REPO_ENV = Path(__file__).resolve().parents[4] / ".env"
 if _REPO_ENV.is_file():
     load_dotenv(_REPO_ENV, override=False)
 
-# The native Ollama API lives at the bare host. The /v1 path is an
-# OpenAI-compatible shim that Ollama documents as experimental, and ChatOllama
-# does not speak it.
-NATIVE_BASE_URL = "https://ollama.com"
-
-# Every component that can call a model. Each maps to its own credential so one
-# agent exhausting its quota cannot starve the others.
+# Components that can use independently managed credentials.
 AGENTS = (
     "orchestrator",
     "competitor",
@@ -75,8 +47,7 @@ def provider_key(name: str, agent: str | None = None, *, backup: bool = True) ->
     and the backup is only reached when the primary is absent or empty.
 
     An agent only ever reads its own scoped variables and the shared fallback.
-    It never reads another agent's, which is what keeps one agent's exhausted
-    quota from affecting the rest.
+    It never reads another agent's credentials.
 
     Returns the value and the name of the variable it came from, so a caller can
     log which credential was spent without ever logging the value.
@@ -90,69 +61,249 @@ def provider_key(name: str, agent: str | None = None, *, backup: bool = True) ->
                 return value, candidate
 
     # Scoped variables only exist in the environment. The shared fallback also
-    # checks settings, because a credential renamed with an alias (LLM_API_KEY
-    # for OLLAMA_API_KEY) is resolved there and never reaches os.environ.
+    # checks settings, because API keys are Pydantic SecretStr values.
     value = os.getenv(name, "").strip()
     if value:
         return value, name
     configured = getattr(settings, name, None)
     configured = getattr(configured, "get_secret_value", lambda: configured)()
-    return str(configured or "").strip(), name
+    if configured:
+        return str(configured).strip(), name
+
+    # Legacy generic configuration remains a fallback during provider migration.
+    if name == "NVIDIA_API_KEY":
+        value = os.getenv("LLM_API_KEY", "").strip()
+        if value:
+            return value, "LLM_API_KEY"
+        configured = getattr(settings, "LLM_API_KEY", None)
+        configured = getattr(configured, "get_secret_value", lambda: configured)()
+        if configured:
+            return str(configured).strip(), "LLM_API_KEY"
+    return "", name
 
 
-def ollama_key(agent: str | None = None) -> str:
-    key, variable = provider_key("OLLAMA_API_KEY", agent)
+def provider_api_key(provider: str, agent: str | None = None) -> str:
+    key_names = {
+        "nvidia": "NVIDIA_API_KEY",
+        "ollama": "OLLAMA_API_KEY",
+        "openai": "OPENAI_API_KEY",
+    }
+    key_name = key_names.get(provider)
+    if key_name is None:
+        raise RuntimeError(
+            f"Unsupported LLM provider {provider!r}; supported providers: "
+            "nvidia, ollama, openai."
+        )
+    key, variable = provider_key(key_name, agent)
+    if not key:
+        key, variable = provider_key("LLM_API_KEY", agent)
     if not key:
         raise RuntimeError(
-            f"{variable} is not configured. Set it in the environment or .env."
+            f"{key_name} is not configured. Set {key_name} (or legacy LLM_API_KEY) "
+            "in the environment or .env."
         )
     logger.info("LLM credential resolved from %s", variable)
     return key
 
 
-# A structured reply over a real evidence pool runs long: internal synthesis
-# reached 2048 on eight items and was cut off mid-string, which surfaces as a
-# JSON parse error rather than as a truncation. This leaves room for a reply
-# several times that size. It is a ceiling, not a target; temperature and the
-# schema decide the actual length.
-DEFAULT_NUM_PREDICT = 16384
+def nvidia_key(agent: str | None = None) -> str:
+    provider = os.getenv(
+        "LLM_PROVIDER",
+        getattr(settings, "LLM_PROVIDER", "nvidia"),
+    ).strip().lower()
+    return provider_api_key(provider, agent)
+
+
+DEFAULT_MAX_TOKENS = 16384
+# optimized_version names for the same ceilings. A structured reply over a real
+# evidence pool runs long; long-form stages (decision analysis) get twice the room.
+DEFAULT_NUM_PREDICT = DEFAULT_MAX_TOKENS
+LONG_FORM_NUM_PREDICT = 32768
+NATIVE_BASE_URL = "https://ollama.com"
+
+
+def ollama_key(agent: str | None = None) -> str:
+    return provider_api_key("ollama", agent)
+
+
+def openai_key(agent: str | None = None) -> str:
+    return provider_api_key("openai", agent)
+
+
+def _float_setting(name: str, fallback: float) -> float:
+    value = os.getenv(name)
+    return float(value) if value else fallback
+
+
+def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_name: str) -> dict:
+    """Model metadata. Langfuse keys are added only while Langfuse is active."""
+    meta = {"agent": effective_agent or "default"}
+    try:
+        from edrak.core.observability import get_current_session_id, is_observability_enabled
+
+        if not is_observability_enabled():
+            return meta
+        meta["langfuse_tags"] = trace_tags
+        meta["langfuse_trace_name"] = trace_name
+        session_id = get_current_session_id()
+        if session_id:
+            meta["langfuse_session_id"] = str(session_id)
+    except Exception:
+        return meta
+    return meta
+
+
+def _with_prompt(meta: dict) -> dict:
+    """Link the active prompt when Langfuse is on. The key is omitted when it is not."""
+    try:
+        from edrak.core.observability import get_current_prompt_obj, is_observability_enabled
+
+        if not is_observability_enabled():
+            return meta
+        prompt_obj = get_current_prompt_obj()
+        if prompt_obj is not None:
+            meta["langfuse_prompt"] = prompt_obj
+    except Exception:
+        return meta
+    return meta
 
 
 def get_chat_model(
     model: Optional[str] = None,
     *,
     agent: Optional[str] = None,
+    provider: Optional[str] = None,
     temperature: Optional[float] = None,
+    timeout_seconds: Optional[float] = None,
+    max_tokens: Optional[int] = None,
     base_url: Optional[str] = None,
-    num_predict: Optional[int] = None,
     callbacks: Optional[list] = None,
-) -> ChatOllama:
+    num_predict: Optional[int] = None,
+    timeout: Optional[float] = None,
+) -> EdrakChat:
     """The chat model every component uses.
 
-    `agent` selects which credential is used. Passing it is what keeps one
-    agent's quota separate from another's.
+    `agent` selects which credential and tracing tags are used.
+    `num_predict` / `timeout` are accepted as aliases of `max_tokens` / `timeout_seconds`.
     """
-    extra_kwargs = {}
+    if max_tokens is None:
+        max_tokens = num_predict
+    if timeout_seconds is None:
+        timeout_seconds = timeout
+    provider_override = provider
+    configured_provider = os.getenv(
+        "LLM_PROVIDER",
+        getattr(settings, "LLM_PROVIDER", "nvidia"),
+    ).strip().lower()
+    provider = (provider_override or configured_provider).strip().lower()
+    if provider not in ("nvidia", "ollama", "openai"):
+        raise RuntimeError(
+            f"Unsupported LLM_PROVIDER {provider!r}; supported providers: nvidia, ollama, openai."
+        )
+
+    # Resolve effective agent from parameter or ambient contextvar
+    effective_agent = agent
+    try:
+        from edrak.core.observability import get_current_agent
+        if not effective_agent:
+            effective_agent = get_current_agent()
+    except Exception:
+        pass
+
+    agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
+    trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
+    trace_tags = [agent_tag]
+    trace_metadata = _tracing_metadata(effective_agent, trace_tags, trace_name)
+
+    extra_kwargs = {
+        "tags": trace_tags,
+        "metadata": trace_metadata,
+    }
     if callbacks is not None:
-        extra_kwargs["callbacks"] = callbacks
-    return ChatOllama(
-        model=model or settings.OLLAMA_MODEL,
-        base_url=base_url or NATIVE_BASE_URL,
-        temperature=settings.OLLAMA_TEMPERATURE if temperature is None else temperature,
-        num_predict=num_predict or DEFAULT_NUM_PREDICT,
-        client_kwargs={"headers": {"Authorization": f"Bearer {ollama_key(agent)}"}},
+        extra_kwargs["callbacks"] = list(callbacks)
+    else:
+        try:
+            from edrak.core.observability import get_langfuse_callback_handler, is_observability_enabled
+
+            if is_observability_enabled():
+                handler = get_langfuse_callback_handler(tags=trace_tags, trace_name=trace_name)
+                if handler is not None:
+                    extra_kwargs["callbacks"] = [handler]
+        except Exception:
+            pass
+
+    prefix = {
+        "nvidia": "NVIDIA",
+        "ollama": "OLLAMA",
+        "openai": "OPENAI",
+    }[provider]
+    configured_temperature = _float_setting(
+        f"{prefix}_TEMPERATURE",
+        _float_setting("LLM_TEMPERATURE", getattr(settings, f"{prefix}_TEMPERATURE", 0.2)),
+    )
+    configured_timeout = _float_setting(
+        f"{prefix}_TIMEOUT_S", getattr(settings, f"{prefix}_TIMEOUT_S", 60.0)
+    )
+    configured_model = (
+        os.getenv(f"{prefix}_MODEL")
+        or os.getenv("LLM_MODEL")
+        or getattr(settings, f"{prefix}_MODEL", None)
+        or getattr(settings, "LLM_MODEL", "gpt-oss:120b")
+    )
+    default_base_url = (
+        "https://api.openai.com/v1"
+        if provider == "openai"
+        else "https://ollama.com/v1"
+    )
+    if provider_override is None:
+        configured_base_url = (
+            base_url
+            or os.getenv(f"{prefix}_BASE_URL")
+            or os.getenv("LLM_BASE_URL")
+            or getattr(settings, f"{prefix}_BASE_URL", None)
+            or getattr(settings, "LLM_BASE_URL", default_base_url)
+        )
+    else:
+        configured_base_url = (
+            base_url
+            or os.getenv(f"{prefix}_BASE_URL")
+            or getattr(settings, f"{prefix}_BASE_URL", None)
+            or default_base_url
+        )
+    if configured_base_url and not configured_base_url.rstrip("/").endswith("/v1") and "api.openai.com" not in configured_base_url:
+        configured_base_url = configured_base_url.rstrip("/") + "/v1"
+    return EdrakChat(
+        model=model or configured_model,
+        base_url=configured_base_url,
+        api_key=provider_api_key(provider, agent),
+        temperature=configured_temperature if temperature is None else temperature,
+        max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
+        timeout=timeout_seconds if timeout_seconds is not None else configured_timeout,
+        max_retries=2,
         **extra_kwargs,
     )
 
 
-def schema_instruction(schema: type) -> dict:
-    """Restate `schema` in the prompt as the shape to answer with.
+def message_text(message: object) -> str:
+    """Extract text from a LangChain message, including provider content blocks."""
+    content = getattr(message, "content", message)
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_blocks = [
+            block["text"]
+            for block in content
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        ]
+        if text_blocks:
+            return "".join(text_blocks)
+    return str(content)
 
-    Every structured call needs this. json_schema alone does not hard-constrain
-    the decoder, so without it the model answers in prose or picks its own
-    shape. Measured on the cross-signal schema: 0/5 without this message, 5/5
-    with it.
-    """
+
+def schema_instruction(schema: type) -> dict:
+    """Restate the expected output shape in a user-facing prompt message."""
     return {
         "role": "user",
         "content": (
@@ -170,30 +321,34 @@ def get_structured(
     agent: Optional[str] = None,
     temperature: Optional[float] = None,
     method: str = "json_schema",
+    timeout: Optional[float] = None,
+    provider: Optional[str] = None,
+    max_tokens: Optional[int] = None,
 ):
     """A model bound to `schema` for structured output.
 
-    Defaults to `json_schema`, with the schema restated in the prompt by
-    `schema_instruction`. Measured, not preferred: `function_calling`, the
-    previous default, returned no structured output at all on every
-    nested-list schema tried here. Pass `method` only with a measurement
-    behind it, and never without the instruction.
-
-    json_schema steers the reply rather than hard-constraining the decoder, so
-    still validate: a prose reply or a wrong top-level shape does slip
-    through when the instruction is omitted.
+    The schema is also restated in the prompt to keep the requested object
+    shape explicit for NVIDIA's OpenAI-compatible endpoint.
     """
-    runnable = get_chat_model(
-        model, agent=agent, temperature=temperature
-    ).with_structured_output(schema, method=method)
+    effective_agent = agent
     try:
-        from edrak.core.observability import get_current_prompt_obj
-        prompt_obj = get_current_prompt_obj()
-        if prompt_obj is not None:
-            return runnable.with_config(metadata={"langfuse_prompt": prompt_obj})
+        from edrak.core.observability import get_current_agent
+        if not effective_agent:
+            effective_agent = get_current_agent()
     except Exception:
         pass
-    return runnable
+
+    agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
+    trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
+    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
+
+    runnable = get_chat_model(
+        model, agent=effective_agent, temperature=temperature,
+        timeout_seconds=timeout, provider=provider,
+    ).with_structured_output(
+        schema, method=method, max_tokens=max_tokens or DEFAULT_MAX_TOKENS
+    )
+    return runnable.with_config(metadata=trace_meta, tags=[agent_tag])
 
 
 def get_json_object(
@@ -210,16 +365,27 @@ def get_json_object(
     For callers whose reply shape is large, optional or still evolving, where
     pinning a pydantic schema would be more churn than the guarantee is worth.
     """
+    effective_agent = agent
     try:
-        from edrak.core.observability import get_current_prompt_obj
-        prompt_obj = get_current_prompt_obj()
-        cfg = {"metadata": {"langfuse_prompt": prompt_obj}} if prompt_obj is not None else None
+        from edrak.core.observability import get_current_agent
+        if not effective_agent:
+            effective_agent = get_current_agent()
     except Exception:
-        cfg = None
+        pass
+
+    agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
+    trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
+    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
+
+    cfg = {"metadata": trace_meta, "tags": [agent_tag]}
     message = get_chat_model(
-        model, agent=agent, temperature=temperature, callbacks=callbacks
-    ).invoke([{"role": "system", "content": system}, {"role": "user", "content": user}], config=cfg)
-    text = str(message.content).strip()
+        model, agent=effective_agent, temperature=temperature, callbacks=callbacks
+    ).invoke(
+        [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        config=cfg,
+        max_tokens=DEFAULT_MAX_TOKENS,
+    )
+    text = message_text(message).strip()
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
         raise ValueError(f"model reply contained no JSON object: {text[:200]!r}")

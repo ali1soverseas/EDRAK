@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 SCHEMA_V3_PATH = Path(__file__).with_name("schema_v3.sql")
+SCHEMA_V4_PATH = Path(__file__).with_name("schema_v4.sql")
+SCHEMA_V5_PATH = Path(__file__).with_name("schema_v5.sql")
 SCHEMA_VERSION = 2
 
 _ready: set[str] = set()
@@ -74,11 +76,13 @@ def _prepare_file(path: Path) -> None:
 
 
 def _apply_additions(path: Path) -> None:
-    """Tables added after v0.2 (brief v2, company research) and the seed rows they need. Idempotent, so it runs on every start."""
+    """Apply later tables and migrations to new and existing databases. Idempotent, so it runs on every start."""
     conn = sqlite3.connect(path)
     try:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(SCHEMA_V3_PATH.read_text(encoding="utf-8"))
+        conn.executescript(SCHEMA_V4_PATH.read_text(encoding="utf-8"))
+        conn.executescript(SCHEMA_V5_PATH.read_text(encoding="utf-8"))
         cols = {r[1] for r in conn.execute("PRAGMA table_info(metrics)")}
         dcols = {r[1] for r in conn.execute("PRAGMA table_info(decisions)")}
         if dcols and "action_plan_id" not in dcols:
@@ -93,6 +97,8 @@ def _apply_additions(path: Path) -> None:
         tcols = {r[1] for r in conn.execute("PRAGMA table_info(chat_threads)")}
         if tcols and "card_key" not in tcols:
             conn.execute("ALTER TABLE chat_threads ADD COLUMN card_key text")
+        if tcols and "signal_id" not in tcols:
+            conn.execute("ALTER TABLE chat_threads ADD COLUMN signal_id text")
         if "label" not in cols:  # databases created by an earlier build of this file
             conn.execute("ALTER TABLE metrics ADD COLUMN label text")
         ecols = {r[1] for r in conn.execute("PRAGMA table_info(evidence)")}

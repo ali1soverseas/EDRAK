@@ -95,6 +95,11 @@ def validate_extraction(extraction: ProfileExtraction, sources: Sequence[SourceR
         "aliases": clean_list(raw.aliases, max_items=max_items, max_chars=max_chars, exclude=[name]),
         "notes": clean_text(raw.notes, settings.PROFILE_IMPORT_MAX_NOTES_CHARS) or None,
         "products": clean_list(raw.products, max_items=max_items, max_chars=max_chars),
+        "target_customers": clean_list(
+            raw.target_customers,
+            max_items=max_items,
+            max_chars=max_chars,
+        ),
         "industry": map_industry(raw.industry),
         "markets": clean_list(raw.markets, max_items=max_items, max_chars=max_chars),
         "goals": clean_list(raw.goals, max_items=max_items, max_chars=max_chars),

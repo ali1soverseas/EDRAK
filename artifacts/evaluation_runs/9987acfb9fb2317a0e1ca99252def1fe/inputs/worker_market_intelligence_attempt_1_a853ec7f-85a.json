@@ -1,0 +1,478 @@
+{
+  "task_id": "a853ec7f-85a5-4696-9d47-c3710a528ce6",
+  "worker": "market_intelligence",
+  "status": "completed",
+  "attempt": 1,
+  "findings": [
+    {
+      "finding_id": "69c8cacd-3712-41a7-9c2c-1349adac5c71",
+      "statement": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "0b3268e8-4fc4-4f21-ac06-6e4a39552010",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Assess hyperscaler capital spending and data center AI factory demand for Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "d47e1c53-c83e-4a09-affc-8b29d54a16f8",
+      "statement": "AWS, Google, Meta and Microsoft accounted for 44% of Q1 data center capital investments.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "cb2ed1b8-4ec8-4b78-8205-4b79af6ba1ae",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Assess hyperscaler capital spending and data center AI factory demand for Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "90542c37-b6d6-4ca1-badb-95c2cff70603",
+      "statement": "NVIDIA generated $39.1 billion in data center market revenues in Q1 fiscal 2026, a 73% year-over-year increase.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "7ea64b69-2b27-4499-9c2e-db7e35ae990e",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.75,
+      "limitations": [
+        "Derived from research task: Assess hyperscaler capital spending and data center AI factory demand for Blackwell GPUs"
+      ]
+    },
+    {
+      "finding_id": "2eec2871-f44a-4996-8fe5-5e7408bb860b",
+      "statement": "On January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "09a528b0-c308-49d7-82a4-ce1b3f0c13a0",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules affecting Blackwell GPU shipments"
+      ]
+    },
+    {
+      "finding_id": "96639865-8c49-4ac7-b262-7917bb89028f",
+      "statement": "President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "da467815-516b-40f6-89f0-7953dce7a969",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules affecting Blackwell GPU shipments"
+      ]
+    },
+    {
+      "finding_id": "966c5fce-3703-4aa5-84f8-ed261aa3de7f",
+      "statement": "Exports are capped at 50% of the comparable volume sold domestically in the US.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "143d4692-f614-4f25-a1f8-37011b992b03",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Map export controls, trade restrictions, and licensing rules affecting Blackwell GPU shipments"
+      ]
+    },
+    {
+      "finding_id": "a226375c-7627-4e35-b353-f54d5d682832",
+      "statement": "ConnectX-8 provides 800 Gb/s total throughput via 2×400 G and PCIe Gen6 for NVIDIA Blackwell systems.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "cb6191b4-ed08-408c-86e0-b5e94b933a94",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Benchmark competitors including AMD, Google, AWS, Intel, Broadcom, and Cisco against Blackwell"
+      ]
+    },
+    {
+      "finding_id": "3c1cd57a-4450-43fd-9830-23a327abac2d",
+      "statement": "UEC 1.0 was published in 2024 and defines Ultra Ethernet Transport that avoids PFC entirely.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "abe0d157-7b04-4437-8c4b-9135664d8fd5",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Benchmark competitors including AMD, Google, AWS, Intel, Broadcom, and Cisco against Blackwell"
+      ]
+    },
+    {
+      "finding_id": "b4658059-0d8f-407c-abba-1dabda95c67d",
+      "statement": "UALink 1.0 supports 200 Gbps per lane as an open alternative to NVLink for AMD, Intel, and other non-NVIDIA accelerators.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "22d9d10b-66a3-473f-acc6-bd237c0bd227",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Benchmark competitors including AMD, Google, AWS, Intel, Broadcom, and Cisco against Blackwell"
+      ]
+    },
+    {
+      "finding_id": "42d6bd53-4574-4ab6-8d20-427c18d24810",
+      "statement": "B200 starting list price is $4.00 per GPU-hour with Limited Availability label",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "22bba2ba-fd08-40e1-88e1-21735ad50906",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Track Blackwell GPU pricing and regional availability signals"
+      ]
+    },
+    {
+      "finding_id": "4eef0a96-e0a2-4223-9c76-2d30d9b8a7d9",
+      "statement": "AWS cut H100 on-demand prices by roughly 44 percent in June 2025",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "59388ee9-1a62-4805-a2b1-10acc7bc278c",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Track Blackwell GPU pricing and regional availability signals"
+      ]
+    },
+    {
+      "finding_id": "6b91ecdc-8c52-4b61-9534-735a1dcffc19",
+      "statement": "Specialist neoclouds undercut hyperscaler on-demand rates by 40 to 70 percent for the same chip",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "fee28970-c07c-4832-bdfd-16c7717efef2",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Track Blackwell GPU pricing and regional availability signals"
+      ]
+    },
+    {
+      "finding_id": "ee7e1803-20af-4e92-8378-71a8dce45da0",
+      "statement": "Blackwell international shipments may be delayed beyond Q1 2027",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "45319384-7eb2-4e58-82ca-cffada5f0497",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Monitor sovereign AI build-out initiatives and enterprise AI startup demand"
+      ]
+    },
+    {
+      "finding_id": "0ffc71bf-26c6-4384-8e3f-95879c2c0e03",
+      "statement": "NVIDIA unveiled the Blackwell graphics processing unit (GPU) at its annual GTC conference in San Jose, Calif.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "be997b78-c001-4efa-a718-23b5bec49b5a",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.65,
+      "limitations": [
+        "Derived from research task: Track recent news and adoption announcements for Blackwell GPUs and NVIDIA software stack"
+      ]
+    },
+    {
+      "finding_id": "aa851658-9f78-417f-b48d-3f8eb0d6f806",
+      "statement": "The company reported data center revenue of $18.4 billion.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "db9e174c-a112-497b-b807-8691ffef2283",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.8,
+      "limitations": [
+        "Derived from research task: Track recent news and adoption announcements for Blackwell GPUs and NVIDIA software stack"
+      ]
+    },
+    {
+      "finding_id": "d4c0053e-d4f0-4c2a-842d-3bb10cba0c39",
+      "statement": "The Blackwell B200 GPU architecture is manufactured with two GPU dies connected by a 10 TB-per-second chip-to-chip link.",
+      "category": "market_signal",
+      "evidence_refs": [
+        {
+          "evidence_id": "7731ac33-2f2b-4a48-b874-8d9e3d74d35d",
+          "relation": "supports"
+        }
+      ],
+      "confidence": 0.9,
+      "limitations": [
+        "Derived from research task: Track recent news and adoption announcements for Blackwell GPUs and NVIDIA software stack"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "0b3268e8-4fc4-4f21-ac06-6e4a39552010",
+      "source_type": "web_page",
+      "source_title": "https://www.ciodive.com/news/cloud-ai-data-center-first-quarter-spending-spike/751199/",
+      "source_url": "https://www.ciodive.com/news/cloud-ai-data-center-first-quarter-spending-spike/751199/",
+      "publisher": null,
+      "extracted_fact": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung",
+      "excerpt": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung said in the report. “Enterprises, facing tighter budgets and tariff-related risks, are more cautious, prompting slight downward revisions to their CapEx forecasts.”\nAn ongoing data center building boom sparked by generative AI adoption showed no signs of an early-year slowdown as hyperscalers raced to add compute capacity.\nAmazon reported $24.3 billion in Q1 capital expenditures, primarily to expand AWS’ AI cloud infrastructure. Microsoft and Google weren’t far behind, reporting",
+      "page_text": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung said in the report. “Enterprises, facing tighter budgets and tariff-related risks, are more cautious, prompting slight downward revisions to their CapEx forecasts.”\nAn ongoing data center building boom sparked by generative AI adoption showed no signs of an early-year slowdown as hyperscalers raced to add compute capacity.\nAmazon reported $24.3 billion in Q1 capital expenditures, primarily to expand AWS’ AI cloud infrastructure. Microsoft and Google weren’t far behind, reporting",
+      "retrieved_at": "2026-11-30T02:01:03.465926Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "cb2ed1b8-4ec8-4b78-8205-4b79af6ba1ae",
+      "source_type": "web_page",
+      "source_title": "https://www.ciodive.com/news/cloud-ai-data-center-first-quarter-spending-spike/751199/",
+      "source_url": "https://www.ciodive.com/news/cloud-ai-data-center-first-quarter-spending-spike/751199/",
+      "publisher": null,
+      "extracted_fact": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung",
+      "excerpt": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung said in the report. “Enterprises, facing tighter budgets and tariff-related risks, are more cautious, prompting slight downward revisions to their CapEx forecasts.”\nAn ongoing data center building boom sparked by generative AI adoption showed no signs of an early-year slowdown as hyperscalers raced to add compute capacity.\nAmazon reported $24.3 billion in Q1 capital expenditures, primarily to expand AWS’ AI cloud infrastructure. Microsoft and Google weren’t far behind, reporting",
+      "page_text": "Data center capital expenditures increased 53% year over year to $134 billion during the first three months of 2025, according to\npublished Tuesday. The spike was driven by a surge in hyperscaler spending on AI infrastructure, particularly Nvidia Blackwell GPUs and custom accelerators, the research firm said.\nThe four companies with the largest cloud footprints — AWS, Google, Meta and Microsoft — accounted for 44% of Q1 data center capital investments. Enterprise infrastructure spending — the second biggest category — accounted for one-third of the total, according to Dell’Oro.\n“Despite some project cancellations by U.S. cloud providers, overall CapEx remains on track, with hyperscalers adjusting capacity rather than cutting investments,” Dell’Oro Group Senior Research Director Baron Fung said in the report. “Enterprises, facing tighter budgets and tariff-related risks, are more cautious, prompting slight downward revisions to their CapEx forecasts.”\nAn ongoing data center building boom sparked by generative AI adoption showed no signs of an early-year slowdown as hyperscalers raced to add compute capacity.\nAmazon reported $24.3 billion in Q1 capital expenditures, primarily to expand AWS’ AI cloud infrastructure. Microsoft and Google weren’t far behind, reporting",
+      "retrieved_at": "2026-11-30T02:01:03.466164Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "7ea64b69-2b27-4499-9c2e-db7e35ae990e",
+      "source_type": "web_page",
+      "source_title": "https://finance.yahoo.com/news/nvidia-leads-data-center-gpu-123100144.html",
+      "source_url": "https://finance.yahoo.com/news/nvidia-leads-data-center-gpu-123100144.html",
+      "publisher": null,
+      "extracted_fact": "NVIDIA Leads in Data Center GPU Market: Will Blackwell Keep It Ahead?\nNVDA continues to dominate the data center market, driven by its latest Blackwell graphics processing unit (GPU) architecture. In the first quarter of fiscal 2026, the company generated $39.1 billion in revenues from the data center market, representing a 73% year-over-year increase. On the last-quarter earnings call, NVDA stated that Blackwell now contributes nearly 70% of the data center segment's compute revenues, with demand led by artificial intelligence (AI) factories and the rise of advanced reasoning models.\nNVIDIA's Blackwell platform, particularly the GB200, is built for large-scale AI inference. On the last earnings call, management stated that major cloud players are rapidly deploying Blackwell GPUs, nearly 7",
+      "excerpt": "NVIDIA Leads in Data Center GPU Market: Will Blackwell Keep It Ahead?\nNVDA continues to dominate the data center market, driven by its latest Blackwell graphics processing unit (GPU) architecture. In the first quarter of fiscal 2026, the company generated $39.1 billion in revenues from the data center market, representing a 73% year-over-year increase. On the last-quarter earnings call, NVDA stated that Blackwell now contributes nearly 70% of the data center segment's compute revenues, with demand led by artificial intelligence (AI) factories and the rise of advanced reasoning models.\nNVIDIA's Blackwell platform, particularly the GB200, is built for large-scale AI inference. On the last earnings call, management stated that major cloud players are rapidly deploying Blackwell GPUs, nearly 72,000 GPUs per week by each hyperscaler. With stronger manufacturing yields and expanded availability, Blackwell has become NVIDIA's fastest product ramp in history.\nNVIDIA is also preparing to ship its next-gen GB300 during the calendar third quarter of 2025. With increased high-bandwidth memory and an efficient drop-in design, the GB300 chip promises a 50% performance boost over GB200. Early sampling has already begun at major cloud service providers.\nIt's not only hardware that has contributed to Blackwell's success. NVIDIA's software ecosystem, including CUDA, NeMo and its inference microservices, allows developers to fully utilize Blackwell's potential. This deep integration makes switching away from NVIDIA harder for customers.\nAs the AI wave grows and more companies build AI factories globally, NVIDIA's lead could strengthen. If Blackwell maintains its current pace and NVIDIA continues to support it with a strong ecosystem, the company's leadership in data centers is likely to continue. Our model estimates indicate that the company's revenues from the data center end-market will witness a CAGR of 30.3% through fiscal 2025 to fiscal 2028.",
+      "page_text": "NVIDIA Leads in Data Center GPU Market: Will Blackwell Keep It Ahead?\nNVDA continues to dominate the data center market, driven by its latest Blackwell graphics processing unit (GPU) architecture. In the first quarter of fiscal 2026, the company generated $39.1 billion in revenues from the data center market, representing a 73% year-over-year increase. On the last-quarter earnings call, NVDA stated that Blackwell now contributes nearly 70% of the data center segment's compute revenues, with demand led by artificial intelligence (AI) factories and the rise of advanced reasoning models.\nNVIDIA's Blackwell platform, particularly the GB200, is built for large-scale AI inference. On the last earnings call, management stated that major cloud players are rapidly deploying Blackwell GPUs, nearly 72,000 GPUs per week by each hyperscaler. With stronger manufacturing yields and expanded availability, Blackwell has become NVIDIA's fastest product ramp in history.\nNVIDIA is also preparing to ship its next-gen GB300 during the calendar third quarter of 2025. With increased high-bandwidth memory and an efficient drop-in design, the GB300 chip promises a 50% performance boost over GB200. Early sampling has already begun at major cloud service providers.\nIt's not only hardware that has contributed to Blackwell's success. NVIDIA's software ecosystem, including CUDA, NeMo and its inference microservices, allows developers to fully utilize Blackwell's potential. This deep integration makes switching away from NVIDIA harder for customers.\nAs the AI wave grows and more companies build AI factories globally, NVIDIA's lead could strengthen. If Blackwell maintains its current pace and NVIDIA continues to support it with a strong ecosystem, the company's leadership in data centers is likely to continue. Our model estimates indicate that the company's revenues from the data center end-market will witness a CAGR of 30.3% through fiscal 2025 to fiscal 2028.",
+      "retrieved_at": "2026-11-30T02:01:03.466203Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "09a528b0-c308-49d7-82a4-ce1b3f0c13a0",
+      "source_type": "web_page",
+      "source_title": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "source_url": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "publisher": null,
+      "extracted_fact": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on thos",
+      "excerpt": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "page_text": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "retrieved_at": "2026-11-30T02:01:03.466232Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "da467815-516b-40f6-89f0-7953dce7a969",
+      "source_type": "web_page",
+      "source_title": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "source_url": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "publisher": null,
+      "extracted_fact": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on thos",
+      "excerpt": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "page_text": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "retrieved_at": "2026-11-30T02:01:03.466260Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "143d4692-f614-4f25-a1f8-37011b992b03",
+      "source_type": "web_page",
+      "source_title": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "source_url": "https://www.spheron.network/blog/gpu-export-controls-2026-cloud-pricing",
+      "publisher": null,
+      "extracted_fact": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on thos",
+      "excerpt": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "page_text": "runs the crossover math for workloads that stay on a managed API instead of renting Hopper or Blackwell hardware directly.\nExport controls are reallocating Hopper and Blackwell supply in real time, and where your provider sources chips from matters more than it did a year ago. Spheron aggregates capacity from data center partners across multiple regions, so no single jurisdiction's policy shift becomes your outage.\nWhat changed in US AI chip export policy in 2026?\nOn January 15, 2026, the Bureau of Industry and Security moved Nvidia H200 and AMD MI325X export licenses for China from presumption of denial to case-by-case review, provided the chips fall under a 21,000 TPP and 6,500 GB/s DRAM bandwidth threshold. A day earlier, President Trump signed a proclamation adding a 25% tariff on those chips, with the US government taking 25% of the China-bound revenue. Exports are also capped at 50% of the comparable volume sold domestically in the US.\nDoes the H200 export policy actually affect GPU cloud pricing outside China?\nYes, indirectly. The licensing conditions require exporters to prove a sale won't reduce chip supply available to US customers, and the volume cap limits China-bound shipments to roughly half of domestic US volume. That reallocates a meaningful slice of Hopper and Blackwell production toward US, EU, and Gulf buyers, and the compliance overhead (KYC screening, third-party testing, foundry capacity attestations) is a fixed cost that flows into what every buyer pays, not just the China-bound units.",
+      "retrieved_at": "2026-11-30T02:01:03.466286Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "cb6191b4-ed08-408c-86e0-b5e94b933a94",
+      "source_type": "web_page",
+      "source_title": "https://www.nvidia.com/en-us/networking/spectrumx/",
+      "source_url": "https://www.nvidia.com/en-us/networking/spectrumx/",
+      "publisher": null,
+      "extracted_fact": "What SuperNICs are supported on the Spectrum-X platform, and how do they differ?\nThe Spectrum-X Ethernet platform supports three SuperNICs across generations: the BlueField™-3 (for NVIDIA Hopper-era systems, optimized for RDMA/RoCE and multi-tenant isolation), the ConnectX™-8 (800 Gb/s total throughput via 2×400 G, PCIe Gen6, for NVIDIA Blackwell systems), and the ConnectX-9 (1,600 Gb/s per GPU via 4×200 G SerDes, PCIe Gen6, for NVIDIA Vera Rubin NVL72 systems). All SuperNICs offload collective communications and provide telemetry for adaptive routing.\nHow does NVIDIA ensure network observability and ease of deployment at scale?\nNVIDIA Minerva provides end-to-end network observability by ingesting telemetry from infrastructure and AI workloads to deliver actionable intelligence that maximi",
+      "excerpt": "What SuperNICs are supported on the Spectrum-X platform, and how do they differ?\nThe Spectrum-X Ethernet platform supports three SuperNICs across generations: the BlueField™-3 (for NVIDIA Hopper-era systems, optimized for RDMA/RoCE and multi-tenant isolation), the ConnectX™-8 (800 Gb/s total throughput via 2×400 G, PCIe Gen6, for NVIDIA Blackwell systems), and the ConnectX-9 (1,600 Gb/s per GPU via 4×200 G SerDes, PCIe Gen6, for NVIDIA Vera Rubin NVL72 systems). All SuperNICs offload collective communications and provide telemetry for adaptive routing.\nHow does NVIDIA ensure network observability and ease of deployment at scale?\nNVIDIA Minerva provides end-to-end network observability by ingesting telemetry from infrastructure and AI workloads to deliver actionable intelligence that maximizes AI factory yield, including GPU hours, cluster uptime, and token production. For deployment, NVIDIA DSX Air simulates a full AI factory and ecosystem, allowing customers to validate hardware and partner offerings to accelerate time-to-first-token and ensure day-one performance at scale.\nSign up to receive the latest news from NVIDIA.\n(googleCookiePolicyLink)YouTube sets performance, advertising, and other optional cookies(/googleCookiePolicyLink) when you watch embedded videos. To watch this video, you need to turn on optional cookies for the site. By clicking “Accept and Play Video,” you will automatically turn on advertising and other optional cookies for the site and accept our (nvidiaTermsOfServiceLink)Terms of Service(/nvidiaTermsOfServiceLink) (which contains important waivers). Please see our (nvidiaPrivacyPolicyLink)Privacy Policy(/nvidiaPrivacyPolicyLink) and (nvidiaCookiePolicyLink)Cookie Policy(/nvidiaCookiePolicyLink) for more information.",
+      "page_text": "What SuperNICs are supported on the Spectrum-X platform, and how do they differ?\nThe Spectrum-X Ethernet platform supports three SuperNICs across generations: the BlueField™-3 (for NVIDIA Hopper-era systems, optimized for RDMA/RoCE and multi-tenant isolation), the ConnectX™-8 (800 Gb/s total throughput via 2×400 G, PCIe Gen6, for NVIDIA Blackwell systems), and the ConnectX-9 (1,600 Gb/s per GPU via 4×200 G SerDes, PCIe Gen6, for NVIDIA Vera Rubin NVL72 systems). All SuperNICs offload collective communications and provide telemetry for adaptive routing.\nHow does NVIDIA ensure network observability and ease of deployment at scale?\nNVIDIA Minerva provides end-to-end network observability by ingesting telemetry from infrastructure and AI workloads to deliver actionable intelligence that maximizes AI factory yield, including GPU hours, cluster uptime, and token production. For deployment, NVIDIA DSX Air simulates a full AI factory and ecosystem, allowing customers to validate hardware and partner offerings to accelerate time-to-first-token and ensure day-one performance at scale.\nSign up to receive the latest news from NVIDIA.\n(googleCookiePolicyLink)YouTube sets performance, advertising, and other optional cookies(/googleCookiePolicyLink) when you watch embedded videos. To watch this video, you need to turn on optional cookies for the site. By clicking “Accept and Play Video,” you will automatically turn on advertising and other optional cookies for the site and accept our (nvidiaTermsOfServiceLink)Terms of Service(/nvidiaTermsOfServiceLink) (which contains important waivers). Please see our (nvidiaPrivacyPolicyLink)Privacy Policy(/nvidiaPrivacyPolicyLink) and (nvidiaCookiePolicyLink)Cookie Policy(/nvidiaCookiePolicyLink) for more information.",
+      "retrieved_at": "2026-11-30T02:01:03.466316Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "abe0d157-7b04-4437-8c4b-9135664d8fd5",
+      "source_type": "web_page",
+      "source_title": "https://www.spheron.network/blog/gpu-networking-infiniband-roce-spectrum-x-guide/",
+      "source_url": "https://www.spheron.network/blog/gpu-networking-infiniband-roce-spectrum-x-guide/",
+      "publisher": null,
+      "extracted_fact": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking prob",
+      "excerpt": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking problem that makes RoCEv2 hard to operate at scale.\nUEC 1.0 also specifies hardware-offloaded collectives at the NIC level, not the switch level. Broadcom's Tomahawk-UEC silicon targeting UEC 1.0 is expected in 2026-2027. Until products ship, Spectrum-X is the best Ethernet option if you need better-than-vanilla-RoCE performance today.\nA separate standard targeting intra-rack, scale-up GPU-to-GPU communication. UALink 1.0 supports 200 Gbps per lane and positions as an open alternative to NVLink for AMD, Intel, and other non-NVIDIA accelerators. The May 2024 Promoter Group includes AMD, Broadcom, Cisco, Google, HPE, Intel, Meta, and Microsoft. UALink is explicitly for intra-node and intra-rack connectivity, not inter-rack or cross-datacenter. UEC is the inter-node standard; UALink is the intra-node standard.",
+      "page_text": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking problem that makes RoCEv2 hard to operate at scale.\nUEC 1.0 also specifies hardware-offloaded collectives at the NIC level, not the switch level. Broadcom's Tomahawk-UEC silicon targeting UEC 1.0 is expected in 2026-2027. Until products ship, Spectrum-X is the best Ethernet option if you need better-than-vanilla-RoCE performance today.\nA separate standard targeting intra-rack, scale-up GPU-to-GPU communication. UALink 1.0 supports 200 Gbps per lane and positions as an open alternative to NVLink for AMD, Intel, and other non-NVIDIA accelerators. The May 2024 Promoter Group includes AMD, Broadcom, Cisco, Google, HPE, Intel, Meta, and Microsoft. UALink is explicitly for intra-node and intra-rack connectivity, not inter-rack or cross-datacenter. UEC is the inter-node standard; UALink is the intra-node standard.",
+      "retrieved_at": "2026-11-30T02:01:03.466344Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "22d9d10b-66a3-473f-acc6-bd237c0bd227",
+      "source_type": "web_page",
+      "source_title": "https://www.spheron.network/blog/gpu-networking-infiniband-roce-spectrum-x-guide/",
+      "source_url": "https://www.spheron.network/blog/gpu-networking-infiniband-roce-spectrum-x-guide/",
+      "publisher": null,
+      "extracted_fact": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking prob",
+      "excerpt": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking problem that makes RoCEv2 hard to operate at scale.\nUEC 1.0 also specifies hardware-offloaded collectives at the NIC level, not the switch level. Broadcom's Tomahawk-UEC silicon targeting UEC 1.0 is expected in 2026-2027. Until products ship, Spectrum-X is the best Ethernet option if you need better-than-vanilla-RoCE performance today.\nA separate standard targeting intra-rack, scale-up GPU-to-GPU communication. UALink 1.0 supports 200 Gbps per lane and positions as an open alternative to NVLink for AMD, Intel, and other non-NVIDIA accelerators. The May 2024 Promoter Group includes AMD, Broadcom, Cisco, Google, HPE, Intel, Meta, and Microsoft. UALink is explicitly for intra-node and intra-rack connectivity, not inter-rack or cross-datacenter. UEC is the inter-node standard; UALink is the intra-node standard.",
+      "page_text": "to compare spot vs on-demand rates. For a broader analysis of GPU infrastructure tradeoffs and total cost of ownership, the\nEmerging Standards: UALink and the Ultra Ethernet Consortium\nTwo open standards are trying to reduce NVIDIA's fabric lock-in. Neither is shipping today, but both will matter over the next 2-3 years.\nFormed in 2023, with AMD, Intel, HPE, Broadcom, Cisco, Meta, and Microsoft among the founding members. The goal is an open Ethernet RDMA fabric for AI that matches InfiniBand latency without proprietary components. UEC 1.0 published in 2024 defines a transport protocol (Ultra Ethernet Transport) that avoids PFC entirely, using a credit-based reliability layer implemented in NIC firmware rather than relying on switch-level pause frames. This eliminates the HoL blocking problem that makes RoCEv2 hard to operate at scale.\nUEC 1.0 also specifies hardware-offloaded collectives at the NIC level, not the switch level. Broadcom's Tomahawk-UEC silicon targeting UEC 1.0 is expected in 2026-2027. Until products ship, Spectrum-X is the best Ethernet option if you need better-than-vanilla-RoCE performance today.\nA separate standard targeting intra-rack, scale-up GPU-to-GPU communication. UALink 1.0 supports 200 Gbps per lane and positions as an open alternative to NVLink for AMD, Intel, and other non-NVIDIA accelerators. The May 2024 Promoter Group includes AMD, Broadcom, Cisco, Google, HPE, Intel, Meta, and Microsoft. UALink is explicitly for intra-node and intra-rack connectivity, not inter-rack or cross-datacenter. UEC is the inter-node standard; UALink is the intra-node standard.",
+      "retrieved_at": "2026-11-30T02:01:03.466369Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "22bba2ba-fd08-40e1-88e1-21735ad50906",
+      "source_type": "web_page",
+      "source_title": "https://www.gmicloud.ai/en/blog/b200-cloud-price-per-hour-availability",
+      "source_url": "https://www.gmicloud.ai/en/blog/b200-cloud-price-per-hour-availability",
+      "publisher": null,
+      "extracted_fact": "That ladder does not by itself prove B200 is worth it; it frames the premium you pay for Blackwell memory and bandwidth versus staying on Hopper. Stay on H100 or H200 when the model and batch plan already clear your latency and throughput targets, when depth of stock this week matters more than peak chip performance, or when your stack is tuned on Hopper and migration cost dominates chip savings. Move toward B200 when you are memory- or bandwidth-bound on H200 for the target model size, when utilization will be high enough that throughput-per-dollar absorbs the higher sticker rate, or when you need a vendor that will discuss limited B200 allocation honestly instead of advertising infinite supply.\nGetting a production B200 path without guessing inventory\nOnce the rate band and filters are c",
+      "excerpt": "That ladder does not by itself prove B200 is worth it; it frames the premium you pay for Blackwell memory and bandwidth versus staying on Hopper. Stay on H100 or H200 when the model and batch plan already clear your latency and throughput targets, when depth of stock this week matters more than peak chip performance, or when your stack is tuned on Hopper and migration cost dominates chip savings. Move toward B200 when you are memory- or bandwidth-bound on H200 for the target model size, when utilization will be high enough that throughput-per-dollar absorbs the higher sticker rate, or when you need a vendor that will discuss limited B200 allocation honestly instead of advertising infinite supply.\nGetting a production B200 path without guessing inventory\nOnce the rate band and filters are clear, the remaining work is operational: turn a candidate SKU into an endpoint or cluster you can schedule against. Fix the commercial shape first (on-demand trial hours versus a reserved baseline for production), prove stock in writing (region, GPU count, form factor, earliest deliverable date), then match the product surface to the job.\nWe are an AI-native inference and GPU cloud that sells dedicated NVIDIA GPU infrastructure with public list pricing and a reserved inference path for production traffic. For this B200 question specifically, use our pricing (https://www.gmicloud.ai/en/pricing) and GPU infrastructure (https://www.gmicloud.ai/en/gpus) to verify the B200 from $4.00 per GPU-hour starting list and Limited Availability label before you model spend. Use our Prime Inference (https://www.gmicloud.ai/en/models/prime-inference) when the goal is reserved, single-tenant serving on H100, H200, or Blackwell rather than only spinning up a cold training box. Start capacity conversations in our console (https://console.gmicloud.ai) or contact our sales team when you need allocation against limited B200 stock.\nLock price and stock in the same conversation\nIf you only bookmark the low",
+      "page_text": "That ladder does not by itself prove B200 is worth it; it frames the premium you pay for Blackwell memory and bandwidth versus staying on Hopper. Stay on H100 or H200 when the model and batch plan already clear your latency and throughput targets, when depth of stock this week matters more than peak chip performance, or when your stack is tuned on Hopper and migration cost dominates chip savings. Move toward B200 when you are memory- or bandwidth-bound on H200 for the target model size, when utilization will be high enough that throughput-per-dollar absorbs the higher sticker rate, or when you need a vendor that will discuss limited B200 allocation honestly instead of advertising infinite supply.\nGetting a production B200 path without guessing inventory\nOnce the rate band and filters are clear, the remaining work is operational: turn a candidate SKU into an endpoint or cluster you can schedule against. Fix the commercial shape first (on-demand trial hours versus a reserved baseline for production), prove stock in writing (region, GPU count, form factor, earliest deliverable date), then match the product surface to the job.\nWe are an AI-native inference and GPU cloud that sells dedicated NVIDIA GPU infrastructure with public list pricing and a reserved inference path for production traffic. For this B200 question specifically, use our pricing (https://www.gmicloud.ai/en/pricing) and GPU infrastructure (https://www.gmicloud.ai/en/gpus) to verify the B200 from $4.00 per GPU-hour starting list and Limited Availability label before you model spend. Use our Prime Inference (https://www.gmicloud.ai/en/models/prime-inference) when the goal is reserved, single-tenant serving on H100, H200, or Blackwell rather than only spinning up a cold training box. Start capacity conversations in our console (https://console.gmicloud.ai) or contact our sales team when you need allocation against limited B200 stock.\nLock price and stock in the same conversation\nIf you only bookmark the low",
+      "retrieved_at": "2026-11-30T02:01:03.466393Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "59388ee9-1a62-4805-a2b1-10acc7bc278c",
+      "source_type": "web_page",
+      "source_title": "https://intuitionlabs.ai/articles/data-center-gpu-pricing-2026",
+      "source_url": "https://intuitionlabs.ai/articles/data-center-gpu-pricing-2026",
+      "publisher": null,
+      "extracted_fact": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless i",
+      "excerpt": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless in a market moving this fast.\nThis report is written for technology and operations leaders evaluating AI infrastructure budgets, including teams in regulated, data-intensive fields such as life sciences, where GPU-backed workloads now span genomic sequence modeling, molecular simulation, and clinical natural-language processing pipelines that were not economically feasible on general-purpose compute even three years ago.\nThe Cloud GPU Rental Market in 2026: Pricing by Provider and GPU Model\nCloud GPU pricing in 2026 sorts cleanly into four provider tiers, and the gap between the cheapest and most expensive tier is the single largest lever available to a buyer, larger than the choice between GPU generations. Hyperscalers (AWS, Azure, Google Cloud, Oracle) charge the most because their on-demand rate bundles a broad managed-services ecosystem, global compliance certifications, and enterprise support that many AI workloads do not strictly require, while specialist \"neoclouds\" that run leaner software stacks and price aggressively for reserved-capacity deals routinely undercut hyperscaler on-demand rates by 40 to 70 percent for the same chip (\ncollects published H100 rate snapshots from",
+      "page_text": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless in a market moving this fast.\nThis report is written for technology and operations leaders evaluating AI infrastructure budgets, including teams in regulated, data-intensive fields such as life sciences, where GPU-backed workloads now span genomic sequence modeling, molecular simulation, and clinical natural-language processing pipelines that were not economically feasible on general-purpose compute even three years ago.\nThe Cloud GPU Rental Market in 2026: Pricing by Provider and GPU Model\nCloud GPU pricing in 2026 sorts cleanly into four provider tiers, and the gap between the cheapest and most expensive tier is the single largest lever available to a buyer, larger than the choice between GPU generations. Hyperscalers (AWS, Azure, Google Cloud, Oracle) charge the most because their on-demand rate bundles a broad managed-services ecosystem, global compliance certifications, and enterprise support that many AI workloads do not strictly require, while specialist \"neoclouds\" that run leaner software stacks and price aggressively for reserved-capacity deals routinely undercut hyperscaler on-demand rates by 40 to 70 percent for the same chip (\ncollects published H100 rate snapshots from",
+      "retrieved_at": "2026-11-30T02:01:03.466414Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "fee28970-c07c-4832-bdfd-16c7717efef2",
+      "source_type": "web_page",
+      "source_title": "https://intuitionlabs.ai/articles/data-center-gpu-pricing-2026",
+      "source_url": "https://intuitionlabs.ai/articles/data-center-gpu-pricing-2026",
+      "publisher": null,
+      "extracted_fact": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless i",
+      "excerpt": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless in a market moving this fast.\nThis report is written for technology and operations leaders evaluating AI infrastructure budgets, including teams in regulated, data-intensive fields such as life sciences, where GPU-backed workloads now span genomic sequence modeling, molecular simulation, and clinical natural-language processing pipelines that were not economically feasible on general-purpose compute even three years ago.\nThe Cloud GPU Rental Market in 2026: Pricing by Provider and GPU Model\nCloud GPU pricing in 2026 sorts cleanly into four provider tiers, and the gap between the cheapest and most expensive tier is the single largest lever available to a buyer, larger than the choice between GPU generations. Hyperscalers (AWS, Azure, Google Cloud, Oracle) charge the most because their on-demand rate bundles a broad managed-services ecosystem, global compliance certifications, and enterprise support that many AI workloads do not strictly require, while specialist \"neoclouds\" that run leaner software stacks and price aggressively for reserved-capacity deals routinely undercut hyperscaler on-demand rates by 40 to 70 percent for the same chip (\ncollects published H100 rate snapshots from",
+      "page_text": "NVIDIA does not publish an official price list for its data center chips, which is precisely why third-party price discovery matters and why this report leans on verified, dated vendor quotes rather than manufacturer suggested pricing. Pricing is also unusually volatile in 2026: on-demand H100 rates fell sharply through 2025 as AWS cut prices by roughly 44 percent that June and competition from specialist clouds intensified, then reversed course as a fresh supply squeeze, driven by high-bandwidth memory (HBM) shortages rather than GPU die availability, pushed contract pricing back up through the first half of 2026 (\n). Every figure in this report is anchored to a specific measurement date, generally between March and July 2026, because a rate quoted without a date is close to meaningless in a market moving this fast.\nThis report is written for technology and operations leaders evaluating AI infrastructure budgets, including teams in regulated, data-intensive fields such as life sciences, where GPU-backed workloads now span genomic sequence modeling, molecular simulation, and clinical natural-language processing pipelines that were not economically feasible on general-purpose compute even three years ago.\nThe Cloud GPU Rental Market in 2026: Pricing by Provider and GPU Model\nCloud GPU pricing in 2026 sorts cleanly into four provider tiers, and the gap between the cheapest and most expensive tier is the single largest lever available to a buyer, larger than the choice between GPU generations. Hyperscalers (AWS, Azure, Google Cloud, Oracle) charge the most because their on-demand rate bundles a broad managed-services ecosystem, global compliance certifications, and enterprise support that many AI workloads do not strictly require, while specialist \"neoclouds\" that run leaner software stacks and price aggressively for reserved-capacity deals routinely undercut hyperscaler on-demand rates by 40 to 70 percent for the same chip (\ncollects published H100 rate snapshots from",
+      "retrieved_at": "2026-11-30T02:01:03.466900Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "45319384-7eb2-4e58-82ca-cffada5f0497",
+      "source_type": "web_page",
+      "source_title": "https://tenji.io/ideas/india-s-sovereign-ai-gpu-buildout-forces-nvidia-s-us-supply-chain-into-overtime-dccbc7",
+      "source_url": "https://tenji.io/ideas/india-s-sovereign-ai-gpu-buildout-forces-nvidia-s-us-supply-chain-into-overtime-dccbc7",
+      "publisher": null,
+      "extracted_fact": "With VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the week while XLI is down 4.0%, the market is rewarding software/semiconductor names but ignoring the physical infrastructure layer. This divergence creates the entry: US-listed mid-to-large-cap thermal management and power conversion companies with Nvidia Blackwell supply chain exposure are lagging the AI narrative despite having the most durable demand profile. Target: US-listed large-cap liquid cooling system manufacturers and power infrastructure suppliers with direct Nvidia ODM relationships, particularly those with non-US sovereign AI exposure.\nThe market views this as a positive data point for Nvidia's data center TAM and a bullish signal for Nvidia stock directly. Nvidia's supply chain is priced as a US/hyperscaler capex",
+      "excerpt": "With VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the week while XLI is down 4.0%, the market is rewarding software/semiconductor names but ignoring the physical infrastructure layer. This divergence creates the entry: US-listed mid-to-large-cap thermal management and power conversion companies with Nvidia Blackwell supply chain exposure are lagging the AI narrative despite having the most durable demand profile. Target: US-listed large-cap liquid cooling system manufacturers and power infrastructure suppliers with direct Nvidia ODM relationships, particularly those with non-US sovereign AI exposure.\nThe market views this as a positive data point for Nvidia's data center TAM and a bullish signal for Nvidia stock directly. Nvidia's supply chain is priced as a US/hyperscaler capex story with cyclical risk.\nStructural neglect: analysts covering liquid cooling and power conversion companies (Vertiv, Modine, nVent) are modeling their Nvidia exposure against US hyperscaler capex cycles, applying cyclical multiples to what is increasingly a sovereign infrastructure revenue stream. The sovereign AI procurement wave — India, Saudi Arabia, UAE, France — is not captured in consensus models because it shows up as 'international data center' revenue with no visibility into the government-contract nature of the demand. The market is applying the wrong discount rate to a revenue stream that has defense-contract-level durability.\nIf Nvidia announces Blackwell supply constraints that prevent fulfillment of sovereign contracts, the pull-through demand thesis collapses. Observable signal: Nvidia guidance revision citing supply allocation prioritization toward US hyperscalers over international sovereign customers, or a delay announcement on Blackwell international shipments beyond Q1 2027.\nThe strongest counter-argument: India's sovereign AI contracts are politically motivated announcements that historically suffer from implementation delays, budget reallocation, and executi",
+      "page_text": "With VIX at 15.4 (moderate, not fearful) and XLK up 0.9% on the week while XLI is down 4.0%, the market is rewarding software/semiconductor names but ignoring the physical infrastructure layer. This divergence creates the entry: US-listed mid-to-large-cap thermal management and power conversion companies with Nvidia Blackwell supply chain exposure are lagging the AI narrative despite having the most durable demand profile. Target: US-listed large-cap liquid cooling system manufacturers and power infrastructure suppliers with direct Nvidia ODM relationships, particularly those with non-US sovereign AI exposure.\nThe market views this as a positive data point for Nvidia's data center TAM and a bullish signal for Nvidia stock directly. Nvidia's supply chain is priced as a US/hyperscaler capex story with cyclical risk.\nStructural neglect: analysts covering liquid cooling and power conversion companies (Vertiv, Modine, nVent) are modeling their Nvidia exposure against US hyperscaler capex cycles, applying cyclical multiples to what is increasingly a sovereign infrastructure revenue stream. The sovereign AI procurement wave — India, Saudi Arabia, UAE, France — is not captured in consensus models because it shows up as 'international data center' revenue with no visibility into the government-contract nature of the demand. The market is applying the wrong discount rate to a revenue stream that has defense-contract-level durability.\nIf Nvidia announces Blackwell supply constraints that prevent fulfillment of sovereign contracts, the pull-through demand thesis collapses. Observable signal: Nvidia guidance revision citing supply allocation prioritization toward US hyperscalers over international sovereign customers, or a delay announcement on Blackwell international shipments beyond Q1 2027.\nThe strongest counter-argument: India's sovereign AI contracts are politically motivated announcements that historically suffer from implementation delays, budget reallocation, and executi",
+      "retrieved_at": "2026-11-30T02:01:03.466936Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "be997b78-c001-4efa-a718-23b5bec49b5a",
+      "source_type": "web_page",
+      "source_title": "https://finance.yahoo.com/news/nvidia-debuts-next-generation-blackwell-ai-chip-at-gtc-2024-205825161.html",
+      "source_url": "https://finance.yahoo.com/news/nvidia-debuts-next-generation-blackwell-ai-chip-at-gtc-2024-205825161.html",
+      "publisher": null,
+      "extracted_fact": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a s",
+      "excerpt": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a statement.\n\"Generative AI is the defining technology of our time. Blackwell GPUs are the engine to power this new industrial revolution. Working with the most dynamic companies in the world, we will realize the promise of AI for every industry.\"\nLike its prior Hopper GPUs, the Blackwell GPU will be available as a standalone GPU, or two Blackwell GPUs can be combined and paired with Nvidia's Grace central processing unit to create what it calls its GB200 Superchip.",
+      "page_text": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a statement.\n\"Generative AI is the defining technology of our time. Blackwell GPUs are the engine to power this new industrial revolution. Working with the most dynamic companies in the world, we will realize the promise of AI for every industry.\"\nLike its prior Hopper GPUs, the Blackwell GPU will be available as a standalone GPU, or two Blackwell GPUs can be combined and paired with Nvidia's Grace central processing unit to create what it calls its GB200 Superchip.",
+      "retrieved_at": "2026-11-30T02:01:03.466962Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "db9e174c-a112-497b-b807-8691ffef2283",
+      "source_type": "web_page",
+      "source_title": "https://finance.yahoo.com/news/nvidia-debuts-next-generation-blackwell-ai-chip-at-gtc-2024-205825161.html",
+      "source_url": "https://finance.yahoo.com/news/nvidia-debuts-next-generation-blackwell-ai-chip-at-gtc-2024-205825161.html",
+      "publisher": null,
+      "extracted_fact": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a s",
+      "excerpt": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a statement.\n\"Generative AI is the defining technology of our time. Blackwell GPUs are the engine to power this new industrial revolution. Working with the most dynamic companies in the world, we will realize the promise of AI for every industry.\"\nLike its prior Hopper GPUs, the Blackwell GPU will be available as a standalone GPU, or two Blackwell GPUs can be combined and paired with Nvidia's Grace central processing unit to create what it calls its GB200 Superchip.",
+      "page_text": ") CEO Jensen Huang took the wraps off of the company's highly anticipated Blackwell graphics processing unit (GPU) at the company's annual GTC conference in San Jose, Calif.\nThe Blackwell is the successor to Nvidia's already highly coveted H100 and H200 GPUs, and according to the company, it is the world's most powerful chip. The H100 and H200 chips have become the go-to GPUs for AI applications, helping to rocket Nvidia's data center revenue over the last few quarters.\n, the company reported data center revenue of $18.4 billion. To put the segment's growth into perspective, Nvidia reported annual revenue of $27 billion for all of 2022.\n\"For three decades we've pursued accelerated computing with the goal of enabling transformative breakthroughs like deep learning and AI,\" Huang said in a statement.\n\"Generative AI is the defining technology of our time. Blackwell GPUs are the engine to power this new industrial revolution. Working with the most dynamic companies in the world, we will realize the promise of AI for every industry.\"\nLike its prior Hopper GPUs, the Blackwell GPU will be available as a standalone GPU, or two Blackwell GPUs can be combined and paired with Nvidia's Grace central processing unit to create what it calls its GB200 Superchip.",
+      "retrieved_at": "2026-11-30T02:01:03.466985Z",
+      "is_synthetic": false,
+      "metadata": {}
+    },
+    {
+      "evidence_id": "7731ac33-2f2b-4a48-b874-8d9e3d74d35d",
+      "source_type": "web_page",
+      "source_title": "https://www.techtarget.com/news/Nvidia-unveils-new-AI-Blackwell-chip-microservices-and-more/834868/",
+      "source_url": "https://www.techtarget.com/news/Nvidia-unveils-new-AI-Blackwell-chip-microservices-and-more/834868/",
+      "publisher": null,
+      "extracted_fact": "The company released a raft of products during its annual GTC AI developer conference, focused on bolstering its dominance in the exploding GenAI market. Nvidia touted a list of major cloud and AI application providers that will use its latest AI chips.\nAs expected, the vendor introduced its new generation of Blackwell GPUs, the next version of its AI platform Nvidia AI Enterprise 5.0, with the newly introduced Nvidia microservices and other industry-specific applications for its Nvidia Omniverse platform.\nThe new Blackwell B200 GPU architecture includes six technologies for\n. It is manufactured with two GPU dies connected by a 10 TB-per-second chip-to-chip link, according to Nvidia.\n\"Hopper is fantastic, but we need bigger GPUs,\" Nvidia CEO Jensen Huang said during his keynote.\nNvidia GB2",
+      "excerpt": "The company released a raft of products during its annual GTC AI developer conference, focused on bolstering its dominance in the exploding GenAI market. Nvidia touted a list of major cloud and AI application providers that will use its latest AI chips.\nAs expected, the vendor introduced its new generation of Blackwell GPUs, the next version of its AI platform Nvidia AI Enterprise 5.0, with the newly introduced Nvidia microservices and other industry-specific applications for its Nvidia Omniverse platform.\nThe new Blackwell B200 GPU architecture includes six technologies for\n. It is manufactured with two GPU dies connected by a 10 TB-per-second chip-to-chip link, according to Nvidia.\n\"Hopper is fantastic, but we need bigger GPUs,\" Nvidia CEO Jensen Huang said during his keynote.\nNvidia GB200 Grace Blackwell Superchip connects two Nvidia B200 Tensor Core GPUs to the Nvidia CPU through an NVLink. It is built to support more compute and model sizes with new inference capabilities.",
+      "page_text": "The company released a raft of products during its annual GTC AI developer conference, focused on bolstering its dominance in the exploding GenAI market. Nvidia touted a list of major cloud and AI application providers that will use its latest AI chips.\nAs expected, the vendor introduced its new generation of Blackwell GPUs, the next version of its AI platform Nvidia AI Enterprise 5.0, with the newly introduced Nvidia microservices and other industry-specific applications for its Nvidia Omniverse platform.\nThe new Blackwell B200 GPU architecture includes six technologies for\n. It is manufactured with two GPU dies connected by a 10 TB-per-second chip-to-chip link, according to Nvidia.\n\"Hopper is fantastic, but we need bigger GPUs,\" Nvidia CEO Jensen Huang said during his keynote.\nNvidia GB200 Grace Blackwell Superchip connects two Nvidia B200 Tensor Core GPUs to the Nvidia CPU through an NVLink. It is built to support more compute and model sizes with new inference capabilities.",
+      "retrieved_at": "2026-11-30T02:01:03.467015Z",
+      "is_synthetic": false,
+      "metadata": {}
+    }
+  ],
+  "gaps": [],
+  "conflicts": [],
+  "confidence": 0.85,
+  "started_at": "2026-11-30T01:52:26.956341Z",
+  "completed_at": "2026-11-30T02:01:03.467055Z",
+  "error": "none",
+  "metadata": {
+    "graph_prior": {
+      "findings": 5,
+      "signals": 3,
+      "gaps": 5,
+      "metrics": 0,
+      "assessments": 0,
+      "themes": 0,
+      "trends": 0,
+      "focus_hint": true
+    },
+    "research_goal": "What is the market context, demand, regulation, and technology signal for Blackwell-class AI GPUs across the United States, Europe, Asia-Pacific, Japan, and Middle East?",
+    "research_focus": "sovereign AI build-out, hyperscaler capital spending, export controls and trade restrictions, data center and AI factory demand, regional availability and pricing signals."
+  }
+}

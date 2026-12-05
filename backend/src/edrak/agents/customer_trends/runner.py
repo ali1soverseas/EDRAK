@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from deepeval.tracing import observe, update_current_span
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import RunnableConfig
 from structlog.contextvars import bound_contextvars
@@ -27,19 +28,19 @@ from edrak.agents.customer_trends.providers.breaker import CircuitBreaker
 from edrak.agents.customer_trends.providers.budget import BudgetTracker
 from edrak.agents.customer_trends.providers.cache import DiskCache
 from edrak.agents.customer_trends.providers.registry import ProviderRegistry
-from edrak.agents.customer_trends.schemas.findings import (
-    CustomerTrendsResult,
-    to_worker_result,
-)
-from edrak.agents.customer_trends.schemas.task import (
-    QueryPlan,
-    TaskBrief,
-    brief_from_task,
-)
+from edrak.agents.customer_trends.relevance.pipeline import filtered_types, min_relevant
+from edrak.agents.customer_trends.schemas.findings import CustomerTrendsResult, to_worker_result
+from edrak.agents.customer_trends.schemas.task import QueryPlan, TaskBrief, brief_from_task
 from edrak.agents.customer_trends.settings import Settings, get_settings
 from edrak.agents.customer_trends.state import initial_state
 from edrak.agents.customer_trends.store.evidence_store import EvidenceStore
 from edrak.agents.customer_trends.store.sink import LocalSink, ResultSink
+from edrak.agents.customer_trends.tracing import (
+    bind_trace_context,
+    reset_trace_context,
+    save_customer_span,
+    write_trace,
+)
 from edrak.agents.customer_trends.usecases import load_use_cases
 from edrak.contracts import ResearchTask, WorkerResult, WorkerStatus, WorkerType
 
@@ -73,6 +74,7 @@ def make_deps(
     sink: ResultSink | None,
     providers: ProviderRegistry | None,
     llm: LlmSource,
+    parent_request_id: str | None = None,
 ) -> WorkerDeps:
     """The dependencies of one run. Given providers bring their own budget and breaker."""
     if providers is None:
@@ -90,7 +92,12 @@ def make_deps(
         providers=providers,
         budget=providers.budget,
         breaker=providers.breaker,
-        sink=sink or LocalSink(store, settings.artifacts_dir),
+        sink=sink
+        or LocalSink(
+            store,
+            settings.artifacts_dir,
+            parent_request_id=parent_request_id or brief.parent_request_id or brief.run_id,
+        ),
         llm=_llm_factory(llm, settings, brief),
         bus=EventBus(brief.run_id, brief.task_id),
         use_cases=load_use_cases(),
@@ -103,9 +110,10 @@ def _run_gaps(deps: WorkerDeps, brief: TaskBrief, values: dict[str, Any], extra:
     gaps = find_gaps(
         brief,
         deps.use_cases.for_use_case(brief.use_case),
-        coverage_of(deps.store, brief.run_id),
+        coverage_of(deps.store, brief.run_id, filtered_types=filtered_types(deps)),
         review_targets_planned=bool(plan and QueryPlan.model_validate(plan).review_targets),
         branch_errors=values.get("branch_errors", {}),
+        min_relevant_comments=min_relevant(deps),
     )
     return [*gaps, extra]
 
@@ -185,6 +193,14 @@ async def _execute(brief: TaskBrief, deps: WorkerDeps) -> CustomerTrendsResult:
     return result
 
 
+async def _run(brief: TaskBrief, deps: WorkerDeps) -> CustomerTrendsResult:
+    """`_execute`, then the evaluation trace when the settings ask for it."""
+    result = await _execute(brief, deps)
+    if deps.settings.eval_trace_enabled:
+        write_trace(result, deps.store, deps.settings.artifacts_dir)
+    return result
+
+
 def _finished(deps: WorkerDeps, result: CustomerTrendsResult) -> None:
     deps.bus.emit(
         {
@@ -204,19 +220,41 @@ async def _session(
     llm: LlmSource,
     settings: Settings,
     listener: Listener | None = None,
+    request_id: str | None = None,
 ) -> AsyncIterator[WorkerDeps]:
     """The dependencies of one run, with the store and any providers built here closed after."""
-    store = EvidenceStore.from_settings(settings)
-    deps = make_deps(brief, store=store, settings=settings, sink=sink, providers=providers, llm=llm)
-    if listener is not None:
-        deps.bus.subscribe(listener)
+    trace_token = bind_trace_context(
+        brief,
+        request_id=request_id or brief.parent_request_id,
+        artifacts_dir=settings.artifacts_dir,
+    )
+    store: EvidenceStore | None = None
+    deps: WorkerDeps | None = None
     try:
+        store = EvidenceStore.from_settings(settings)
+        deps = make_deps(
+            brief,
+            store=store,
+            settings=settings,
+            parent_request_id=request_id or brief.parent_request_id or brief.run_id,
+            sink=sink,
+            providers=providers,
+            llm=llm,
+        )
+        if listener is not None:
+            deps.bus.subscribe(listener)
         with bound_contextvars(run_id=brief.run_id, task_id=brief.task_id):
             yield deps
     finally:
-        if providers is None:
-            await deps.providers.aclose()
-        store.close()
+        try:
+            if providers is None and deps is not None:
+                await deps.providers.aclose()
+        finally:
+            try:
+                if store is not None:
+                    store.close()
+            finally:
+                reset_trace_context(trace_token)
 
 
 async def run_task(
@@ -230,7 +268,7 @@ async def run_task(
     """Run a brief to completion. `providers` and `llm` let tests and the UI inject fixtures and
     the scripted model; `llm` is one model for every role or a function from role to model."""
     async with _session(brief, sink, providers, llm, settings or get_settings()) as deps:
-        return await _execute(brief, deps)
+        return await _run(brief, deps)
 
 
 async def stream_task(
@@ -253,7 +291,7 @@ async def stream_task(
         async with _session(
             brief, sink, providers, llm, settings or get_settings(), listener
         ) as deps:
-            return await _execute(brief, deps)
+            return await _run(brief, deps)
 
     task = asyncio.create_task(go())
     task.add_done_callback(lambda _: queue.put_nowait(None))
@@ -267,6 +305,7 @@ async def stream_task(
         await asyncio.gather(task, return_exceptions=True)
 
 
+@observe(type="agent", name="customer_trends.run_worker")
 async def arun_worker(
     task: ResearchTask,
     *,
@@ -280,13 +319,24 @@ async def arun_worker(
     Never raises. A task that cannot be run, or a run that crashes before it has a result, comes
     back as a `failed` result with the reason; the full artifact stays with the sink and the store.
     """
+    update_current_span(
+        input={"task": task.model_dump(mode="json")},
+        metadata={"task_id": task.task_id, "worker": task.worker.value},
+    )
     settings = settings or get_settings()
     try:
         brief = brief_from_task(task)
-        async with _session(brief, sink, providers, llm, settings) as deps:
-            result = await _execute(brief, deps)
+        async with _session(
+            brief,
+            sink,
+            providers,
+            llm,
+            settings,
+            request_id=task.parent_request_id,
+        ) as deps:
+            result = await _run(brief, deps)
             cited = list(dict.fromkeys(i for f in result.findings for i in f.evidence_ids))
-            return to_worker_result(
+            worker_result = to_worker_result(
                 result,
                 deps.store.get_items(brief.run_id, cited),
                 task=task,
@@ -311,17 +361,27 @@ async def arun_worker(
                     "stance_counts": deps.store.stance_counts(brief.run_id),
                 },
             )
+            update_current_span(output=worker_result.model_dump(mode="json"))
+            save_customer_span(
+                "customer_trends.run_worker",
+                input={"task": task.model_dump(mode="json")},
+                output=worker_result.model_dump(mode="json"),
+                metadata={"task_id": task.task_id, "worker": task.worker.value},
+            )
+            return worker_result
     except Exception as exc:
         log.error(
             "worker_failed", task_id=task.task_id, error=type(exc).__name__, detail=str(exc)[:200]
         )
-        return WorkerResult(
+        worker_result = WorkerResult(
             task_id=task.task_id,
             worker=WorkerType.CUSTOMER_TRENDS,
             status=WorkerStatus.FAILED,
             attempt=task.attempt,
             error=f"{type(exc).__name__}: {str(exc)[:300]}",
         )
+        update_current_span(output=worker_result.model_dump(mode="json"))
+        return worker_result
 
 
 def run_worker(

@@ -1,5 +1,5 @@
 /** Typed calls to the product endpoints beyond the MVP screens. Same cookie session as httpApi. */
-import type { ActionPlanDoc, ActionPlanRow, ChallengeResult } from "../types/brief3";
+import type { ActionPlanDoc, ActionPlanRow, BriefRevision, ChallengeResult } from "../types/brief3";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
@@ -46,8 +46,226 @@ export interface Profile {
   onboarding_step: number; completed: boolean; completed_at?: string | null; updated_at?: string | null;
 }
 export interface Onboarding { step: number; total_steps: number; completed: boolean; missing: string[]; profile: Profile }
+export type CandidatePricingStatus = "public_price_available" | "quote_required" | "not_found";
+export type CandidatePricingFindingStatus =
+  | "official_public_price" | "reseller_price" | "reported_price"
+  | "estimated_price" | "quote_required" | "undisclosed";
+export interface CandidatePricingSource {
+  url: string;
+  title: string;
+  provider: string[];
+  published_date: string | null;
+  source_host: string;
+  official_domain_match: boolean;
+}
+export interface CandidatePricing {
+  product_or_service: string;
+  pricing_model: "per_unit" | "per_user" | "per_core" | "per_device" | "subscription" | "usage_based" | "tiered" | "custom_quote" | "one_time" | "unknown";
+  price: string | null;
+  currency: string | null;
+  billing_period: string | null;
+  unit: string | null;
+  pricing_status: CandidatePricingFindingStatus;
+  conditions: string | null;
+  evidence_quote: string;
+  source: CandidatePricingSource;
+}
+export interface CandidatePricingResearch {
+  research_complete: boolean;
+  research_status: "complete" | "incomplete_after_retry_limit" | "failed";
+  rounds_attempted: number;
+  max_rounds: number;
+  queries_attempted: { round: number; query?: string; providers_with_results?: string[]; result_count?: number; extraction_error?: string }[];
+  unresolved_items: string[];
+  note?: string | null;
+}
 export interface Candidate {
-  name: string; website: string | null; reason: string; confidence: number; links: Link[]; evidence_urls: string[]; already_tracked: boolean;
+  name: string; website: string | null; reason: string; confidence: number; links: Link[]; evidence_urls: string[];
+  pricing_status: CandidatePricingStatus; pricing: CandidatePricing[];
+  pricing_research?: CandidatePricingResearch | null; already_tracked: boolean;
+}
+export type KbStatus = "missing" | "queued" | "building" | "ready" | "partial" | "failed";
+export interface CompetitorKb {
+  entity_id: string;
+  name: string;
+  website_domain: string | null;
+  status: KbStatus;
+  stage: string | null;
+  progress: number;
+  error_message: string | null;
+  page_count: number;
+  chunk_count: number;
+  built_at: string | null;
+  updated_at: string | null;
+}
+export interface Provenance {
+  quote: string;
+  source_url: string;
+  status: "verified" | "third_party_only";
+  as_of: string | null;
+  relevance?: "in_scope" | "outside_scope" | "company_wide";
+  domain?: string | null;
+}
+export interface SourcedField extends Provenance {
+  value: string;
+}
+export type PolicyTopic = "delivery" | "returns" | "warranty" | "payment" | "support" | "other";
+export interface KbOffering {
+  official_name: string;
+  category: string;
+  doc_url: string;
+  quote: string;
+  as_of: string | null;
+  status?: "verified" | "third_party_only";
+  summary?: string | null;
+  features?: string[];
+  price?: string | null;
+  for_whom?: string | null;
+  relevance?: "in_scope" | "outside_scope";
+  domain?: string | null;
+}
+export interface KbPlan extends Provenance {
+  name: string;
+  price: string | null;
+  period: string | null;
+  includes: string[];
+  conflict?: string | null;
+}
+export interface KbPolicy extends Provenance {
+  topic: PolicyTopic;
+  summary: string;
+  conflict?: string | null;
+}
+export interface KbConflict {
+  about: string;
+  claims: { value: string; source_url?: string | null; official?: boolean }[];
+}
+export type KbTermsCoverageStatus = "official" | "reported" | "partial" | "quote_required" | "not_found";
+export type KbTermsCoverageKey = "pricing" | "delivery" | "returns" | "warranty";
+export interface KbNews extends Provenance {
+  date: string | null;
+  headline: string;
+  summary: string;
+  publisher: string;
+}
+export interface KbAspectItem {
+  id: string;
+  label: string;
+}
+export interface KbAspectFact extends Omit<Provenance, "status"> {
+  status: Provenance["status"] | "mock";
+  mock?: boolean;
+  item: string;
+  statement: string;
+  date: string | null;
+}
+export interface KbAspect {
+  label: string;
+  items: KbAspectItem[];
+  facts: KbAspectFact[];
+  coverage: Record<string, "official" | "reported" | "not_found">;
+  searches: number;
+  pages_read: number;
+}
+export interface KbScope {
+  key: string;
+  target: string;
+  domains: { name: string; keywords: string[] }[];
+}
+export interface KbTermsPage {
+  url: string;
+  title: string;
+  page_type: string;
+}
+export interface KbProfile {
+  name?: string;
+  website: string | null;
+  official_domains?: string[];
+  markets?: string[];
+  description: SourcedField | null;
+  tagline?: SourcedField | null;
+  key_facts?: {
+    founded?: SourcedField | null;
+    headquarters?: SourcedField | null;
+    employees?: SourcedField | null;
+    ceo?: SourcedField | null;
+  };
+  ownership?: SourcedField | null;
+  parent_company: SourcedField | null;
+  offerings: KbOffering[];
+  pricing_model: SourcedField | null;
+  pricing_status?: "public_price_available" | "quote_required" | "not_found";
+  terms_coverage?: Partial<Record<KbTermsCoverageKey, KbTermsCoverageStatus>>;
+  terms_research?: Partial<Record<KbTermsCoverageKey, { searches: number }>>;
+  conflicts?: KbConflict[];
+  plans?: KbPlan[];
+  policies?: KbPolicy[];
+  customer_segments: SourcedField[];
+  markets_served: SourcedField[];
+  channels?: SourcedField[];
+  partners?: SourcedField[];
+  claims?: (Provenance & { claim: string; relevance?: "in_scope" | "outside_scope"; domain?: string | null })[];
+  recent_news?: KbNews[];
+  aspects?: Record<string, KbAspect>;
+  ai_accelerator_intelligence?: Record<string, unknown>;
+  aspects_by_scope?: Record<string, Record<string, KbAspect>>;
+  scope?: KbScope;
+  scopes?: Record<string, KbScope>;
+  terms_pages_read?: KbTermsPage[];
+  evidence_surfaces: Record<string, string[]>;
+  profile_basis?: "official" | "mixed" | "third_party";
+  fetch_issues?: Record<string, string>;
+  known_gaps?: string[];
+  build_notes?: string[];
+  curated_keys?: string[];
+  data_quality_notes?: string[];
+  quarantined_mock_facts?: KbAspectFact[];
+  seed_sources?: string[];
+  not_public?: { aspect: string; item: string; note: string }[];
+  socials: { platform: string; url: string }[];
+  built_at: string | null;
+}
+export type CompetitorProfile = KbProfile;
+export interface KbSource {
+  source_url: string;
+  title: string | null;
+  source_type: string;
+  page_type: string | null;
+  fetched_at: string | null;
+  chunks: number;
+}
+export interface CompetitorKnowledge {
+  kb_key: string;
+  name: string;
+  website_domain: string | null;
+  markets: string[];
+  status: KbStatus;
+  profile: KbProfile;
+  page_count: number;
+  chunk_count: number;
+  error_message: string | null;
+  built_at: string | null;
+  sources: KbSource[];
+}
+export interface KbPassage {
+  id: string;
+  chunk_index: number;
+  content: string;
+  page_type: string | null;
+  source_type: string;
+  market: string | null;
+  language: string | null;
+  fetched_at: string | null;
+}
+export interface KbHit {
+  text: string;
+  score: number | null;
+  source_url: string | null;
+  title: string | null;
+  source_type: string | null;
+  page_type: string | null;
+  market: string | null;
+  fetched_at: string | null;
 }
 export interface Doc {
   document_id: string; filename: string; status: string; kind: string; size: { unit: string; value: number } | null;
@@ -65,6 +283,7 @@ export interface Preview {
 export interface ProfileDraft {
   profile: {
     name: string | null; aliases: string[]; notes: string | null; products: string[];
+    target_customers: string[];
     industry: string | null; markets: string[]; goals: string[];
   };
   links: { platform: string; url: string }[];
@@ -101,7 +320,32 @@ export interface FactsGrouped { total: number; categories: FactCategory[] }
 export interface FactsFilter { status?: FactStatus[]; category?: string[]; source_tier?: FactTier[] }
 export type Dict = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export interface StreamEvent { type: "step" | "answer" | "error"; data: Dict }
+export interface StreamEvent { type: "step" | "delta" | "answer" | "error"; data: Dict }
+
+/* ---------------------------------------------------------------- Ask Edrak */
+
+/** Where an answer comes from. Decided by the server from what the answer cites, not by the model. */
+export type ChatLabel = "brief" | "workspace" | "company" | "documents" | "web_unverified" | "conversation" | "not_covered" | "declined";
+export type ChatSourceKind = "brief" | "workspace" | "company" | "documents" | "web";
+/** One cited source. `tag` is what the answer text shows in brackets: E12, B3:E4, P, CF2, D1, W1, C1, A1. */
+export interface ChatSource {
+  tag: string; kind: ChatSourceKind; title: string; excerpt: string; url?: string | null;
+  brief_id?: string | null; brief_no?: number | null; display_no?: number | null;
+}
+export interface ChatAnswer {
+  message_id?: string; answer: string; label: ChatLabel; kinds: ChatSourceKind[]; cited: number[]; metric_uids: string[];
+  sources: ChatSource[]; notes: string[]; proposal: string | null; follow_ups: string[]; steps?: { tool: string; input: string }[];
+  latency_ms?: number;
+}
+export interface ChatThreadRow {
+  id: string; scope: string; brief_id: string | null; card_key: string | null; signal_id: string | null; title: string | null;
+  created_at: string; updated_at: string; message_count: number; last_question: string | null;
+}
+export interface ChatMessageRow {
+  id: string; role: "user" | "assistant"; content: string; created_at: string; rating: "up" | "down" | null;
+  label: ChatLabel | null; kinds: ChatSourceKind[]; sources: ChatSource[]; follow_ups: string[]; notes: string[]; proposal: string | null;
+}
+export interface NewThread { scope: "workspace" | "brief" | "card" | "signal"; brief_id?: string; card_key?: string; signal_id?: string }
 
 /* ---------------------------------------------------------------- endpoints */
 
@@ -110,12 +354,26 @@ export const edrak = {
   saveOnboarding: (patch: Dict) => req<Onboarding>("PUT", "/onboarding", patch),
   completeOnboarding: () => req<Onboarding>("POST", "/onboarding/complete"),
   discover: (limit = 5) => req<Candidate[]>("POST", "/entities/discover", { limit }),
+  buildCompetitorKb: (entityIds?: string[], force = false) =>
+    req<CompetitorKb[]>("POST", "/competitor-kb/build", { entity_ids: entityIds, force }),
+  competitorKbStatus: () => req<CompetitorKb[]>("GET", "/competitor-kb/status"),
+  competitorKnowledge: (entityId: string) =>
+    req<CompetitorKnowledge>("GET", `/competitor-kb/${encodeURIComponent(entityId)}`),
+  competitorKbPassages: (entityId: string, sourceUrl: string) =>
+    req<KbPassage[]>("GET", `/competitor-kb/${encodeURIComponent(entityId)}/passages?url=${encodeURIComponent(sourceUrl)}`),
+  competitorKbSearch: (entityId: string, query: string, k = 8) =>
+    req<KbHit[]>("GET", `/competitor-kb/${encodeURIComponent(entityId)}/search?q=${encodeURIComponent(query)}&k=${k}`),
 
   importFromUrl: (url: string) => req<ProfileDraft>("POST", "/company/profile/import/url", { url }),
   importFromPdf: (file: File) => {
     const fd = new FormData();
     fd.append("file", file);
     return req<ProfileDraft>("POST", "/company/profile/import/pdf", fd);
+  },
+  importFromJson: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return req<ProfileDraft>("POST", "/company/profile/import/json", fd);
   },
 
   researchRuns: (limit = 1) => req<ResearchRun[]>("GET", `/company/research/runs?limit=${limit}`),
@@ -175,7 +433,9 @@ export const edrak = {
   notifyInstead: (id: string) => req("POST", `/analyses/${id}/notify-instead`),
 
   quality: (briefId: string) => req<Dict>("GET", `/briefs/${briefId}/quality`),
-  exportUrl: (briefId: string, format: string) => apiUrl(`/briefs/${briefId}/export?format=${format}`),
+  briefRevisions: (briefId: string) => req<BriefRevision[]>("GET", `/briefs/${briefId}/revisions`),
+  exportUrl: (briefId: string, format: string, version?: number) =>
+    apiUrl(`/briefs/${briefId}/export?format=${format}${version === undefined ? "" : `&version=${version}`}`),
   reviewBrief: (briefId: string, action: string, note?: string) => req<Dict>("POST", `/briefs/${briefId}/review`, { action, note }),
   recordDecision: (briefId: string, body: Dict) => req<Dict>("POST", `/briefs/${briefId}/decision`, body),
   undoDecision: (briefId: string) => req("DELETE", `/briefs/${briefId}/decision`),
@@ -196,10 +456,15 @@ export const edrak = {
   challengeCard: (briefId: string, cardKey: string, body: { source: "user" | "web"; text: string; url?: string; title?: string; entity?: string }) =>
     req<ChallengeResult>("POST", `/briefs/${briefId}/cards/${encodeURIComponent(cardKey)}/challenge`, body),
 
-  /** Streams an answer about a brief: `step` events while tools run, then one `answer`. */
-  streamAsk: async (thread: string, content: string, onEvent: (e: StreamEvent) => void): Promise<void> => {
+  /**
+   * Streams an answer in any scope: `step` events while tools run, `delta` chunks of the checked answer, then one
+   * `answer` (or one `error`). Pass an AbortSignal to stop; a stopped answer is not stored.
+   */
+  streamAsk: async (thread: string, content: string, onEvent: (e: StreamEvent) => void,
+                    opts: { signal?: AbortSignal; regenerate?: boolean } = {}): Promise<void> => {
     const res = await fetch(apiUrl(`/chat/threads/${thread}/stream`), {
-      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
+      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content, regenerate: !!opts.regenerate }), signal: opts.signal,
     });
     if (!res.ok || !res.body) {
       let detail: unknown = res.statusText;
@@ -227,7 +492,22 @@ export const edrak = {
     }
   },
 
-  newThread: (scope: Dict) => req<{ thread_id: string }>("POST", "/chat/threads", scope),
-  messages: (thread: string) => req<Dict[]>("GET", `/chat/threads/${thread}/messages`),
-  ask: (thread: string, content: string) => req<Dict>("POST", `/chat/threads/${thread}/messages`, { content }),
+  newThread: (scope: NewThread) => req<{ thread_id: string }>("POST", "/chat/threads", scope),
+  /** The person's conversations: `scope: "workspace"` for the global panel, `briefId` for one brief's chats. */
+  threads: (opts: { scope?: "workspace" | "brief"; briefId?: string; limit?: number } = {}) => {
+    const q = new URLSearchParams();
+    if (opts.scope) q.set("scope", opts.scope);
+    if (opts.briefId) q.set("brief_id", opts.briefId);
+    if (opts.limit) q.set("limit", String(opts.limit));
+    return req<ChatThreadRow[]>("GET", `/chat/threads${q.size ? `?${q}` : ""}`);
+  },
+  messages: (thread: string) =>
+    req<{ thread: { id: string; scope: string; brief_id: string | null; card_key: string | null; signal_id: string | null; title: string | null }; messages: ChatMessageRow[] }>(
+      "GET", `/chat/threads/${thread}/messages`),
+  /** One answer without streaming (same pipeline as streamAsk). */
+  ask: (thread: string, content: string) => req<ChatAnswer & { content: string }>("POST", `/chat/threads/${thread}/messages`, { content }),
+  renameThread: (thread: string, title: string) => req<{ thread_id: string; title: string }>("PATCH", `/chat/threads/${thread}`, { title }),
+  deleteThread: (thread: string) => req<void>("DELETE", `/chat/threads/${thread}`),
+  rateAnswer: (messageId: string, rating: "up" | "down", reason?: string) =>
+    req<{ message_id: string; rating: string }>("POST", `/chat/messages/${messageId}/feedback`, { rating, reason }),
 };

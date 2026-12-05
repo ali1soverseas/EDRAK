@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "analysis_id": "53536ceacdaf4fc7bda134c1e728a2ed",
+  "status": "running",
+  "started_at_utc": "2026-11-30T00:46:54.721615+00:00",
+  "stages": [
+    {
+      "node": "plan",
+      "completed_at_utc": "2026-11-30T00:46:58.967629+00:00",
+      "artifacts": [
+        "context/plan.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T00:47:25.129806+00:00",
+      "artifacts": [
+        "inputs\\worker_customer_trends_attempt_1_c42b066f-dd5.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T00:55:27.262535+00:00",
+      "artifacts": [
+        "inputs\\worker_market_intelligence_attempt_1_67e8e48f-290.json"
+      ]
+    },
+    {
+      "node": "dispatch",
+      "completed_at_utc": "2026-11-30T00:57:56.633167+00:00",
+      "artifacts": [
+        "inputs\\worker_internal_intelligence_attempt_1_58dfa11a-f5e.json",
+        "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_001.json",
+        "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_002.json",
+        "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_003.json",
+        "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_004.json"
+      ]
+    }
+  ],
+  "artifacts": {
+    "initial_input": "inputs\\initial_input.json",
+    "plan": "context\\plan.json",
+    "worker:c42b066f-dd54-4fa6-a0cf-acdb3c522886:1": "inputs\\worker_customer_trends_attempt_1_c42b066f-dd5.json",
+    "worker:67e8e48f-2902-4f0a-8fc0-306590472713:1": "inputs\\worker_market_intelligence_attempt_1_67e8e48f-290.json",
+    "worker:58dfa11a-f5e0-475f-b6b9-f5758882cbb0:1": "inputs\\worker_internal_intelligence_attempt_1_58dfa11a-f5e.json",
+    "rag:58dfa11a-f5e0-475f-b6b9-f5758882cbb0:1:1": "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_001.json",
+    "rag:58dfa11a-f5e0-475f-b6b9-f5758882cbb0:1:2": "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_002.json",
+    "rag:58dfa11a-f5e0-475f-b6b9-f5758882cbb0:1:3": "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_003.json",
+    "rag:58dfa11a-f5e0-475f-b6b9-f5758882cbb0:1:4": "inputs\\rag_internal_intelligence_attempt_1_58dfa11a-f5e_004.json"
+  },
+  "warnings": [],
+  "updated_at_utc": "2026-11-30T00:57:56.685492+00:00"
+}

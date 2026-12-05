@@ -10,7 +10,6 @@ import httpx
 from pydantic import ValidationError
 from structlog.contextvars import bound_contextvars
 
-from edrak.core.llm import provider_key
 from edrak.agents.customer_trends.logging import get_logger
 from edrak.agents.customer_trends.providers.apify import ApifyProvider
 from edrak.agents.customer_trends.providers.base import (
@@ -19,25 +18,26 @@ from edrak.agents.customer_trends.providers.base import (
     ProviderError,
     ProviderExhausted,
     ProviderFailure,
+    ProviderNotConfigured,
+    ProviderQuotaExceeded,
+    ProviderRateLimited,
     ProviderResult,
+    ProviderUnavailable,
     parse_capability,
 )
 from edrak.agents.customer_trends.providers.breaker import CircuitBreaker
 from edrak.agents.customer_trends.providers.budget import BudgetTracker
 from edrak.agents.customer_trends.providers.cache import DiskCache
-from edrak.agents.customer_trends.providers.config import (
-    ProvidersConfig,
-    load_providers_config,
-)
+from edrak.agents.customer_trends.providers.config import ProvidersConfig, load_providers_config
 from edrak.agents.customer_trends.providers.direct_http import DirectHttpProvider
 from edrak.agents.customer_trends.providers.gdelt import GdeltProvider
-from edrak.agents.customer_trends.providers.google_trends_api import (
-    GoogleTrendsApiProvider,
-)
+from edrak.agents.customer_trends.providers.google_trends_api import GoogleTrendsApiProvider
 from edrak.agents.customer_trends.providers.http import make_client
 from edrak.agents.customer_trends.providers.serper import SerperProvider
 from edrak.agents.customer_trends.providers.socialcrawl import SocialCrawlProvider
+from edrak.agents.customer_trends.providers.tavily import TavilyProvider
 from edrak.agents.customer_trends.providers.youtube import YouTubeProvider, YouTubeQuota
+from edrak.core.llm import provider_key
 
 if TYPE_CHECKING:
     from edrak.agents.customer_trends.settings import Settings
@@ -112,6 +112,9 @@ class ProviderRegistry:
         http_client = registry._client = client or make_client(CLIENT_TIMEOUT_S)
         skipped: list[tuple[str, str]] = []
         serper_key, serper_variable = provider_key("SERPER_API_KEY", "customer_trends")
+        own_serper = getattr(settings, "serper_api_key", None)
+        if not serper_key and own_serper is not None:
+            serper_key = own_serper.get_secret_value().strip()  # a key given to this worker
         if serper_key:
             registry.register(
                 SerperProvider(
@@ -123,6 +126,17 @@ class ProviderRegistry:
             )
         else:
             skipped.append(("serper", f"{serper_variable} not set"))
+        tavily_key, tavily_variable = provider_key("TAVILY_API_KEY", "customer_trends")
+        if tavily_key:
+            registry.register(
+                TavilyProvider(
+                    http_client,
+                    tavily_key,
+                    config.providers["tavily"],
+                )
+            )
+        else:
+            skipped.append(("tavily", f"{tavily_variable} not set"))
         registry.register(GdeltProvider(http_client, config.providers["gdelt"], clock=clock))
         registry.register(
             DirectHttpProvider(http_client, config.providers["direct_http"], clock=clock)
@@ -287,18 +301,33 @@ class ProviderRegistry:
                     result = await provider.call(capability, params)
             except ProviderError as exc:
                 failure = ProviderFailure(name, type(exc).__name__, str(exc))
+                should_record_failure = isinstance(
+                    exc,
+                    (
+                        ProviderNotConfigured,
+                        ProviderQuotaExceeded,
+                        ProviderRateLimited,
+                        ProviderUnavailable,
+                    ),
+                )
             except (ValidationError, KeyError, TypeError, ValueError) as exc:
                 bad = ProviderBadResponse(f"{name}: unexpected {type(exc).__name__}: {exc}")
                 failure = ProviderFailure(name, type(bad).__name__, str(bad))
+                should_record_failure = False
             else:
                 self._breaker.record_success(name)
                 if self._cache:
                     self._cache.put(name, capability, params, result)
                 return self._tag(result, name, position)
-            self._breaker.record_failure(name)
+            if should_record_failure:
+                self._breaker.record_failure(name)
             failures.append(failure)
             log.warning(
-                "provider_failed", capability=capability, provider=name, error=failure.error
+                "provider_failed",
+                capability=capability,
+                provider=name,
+                error=failure.error,
+                detail=failure.message[:200],
             )
         raise ProviderExhausted(capability, failures)
 

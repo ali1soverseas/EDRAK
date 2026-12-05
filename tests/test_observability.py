@@ -1,5 +1,7 @@
 """Tests for EDRAK Langfuse observability, tracing, and prompt versioning."""
 
+import json
+import logging
 from unittest.mock import patch
 
 import pytest
@@ -7,9 +9,12 @@ from langchain_core.callbacks.base import BaseCallbackHandler
 
 from edrak.core.config import settings
 from edrak.core.llm import get_chat_model
+from edrak.core import observability
 from edrak.core.observability import (
+    _probe_langfuse,
     _safe_format,
     build_observability_config,
+    check_langfuse_health,
     flush_observability,
     get_langfuse_callback_handler,
     get_langfuse_client,
@@ -34,16 +39,21 @@ def test_safe_format_mustache_and_python():
 def test_observability_disabled_behavior(monkeypatch):
     """When disabled, observability functions return None and don't fail."""
     monkeypatch.setattr(settings, "LANGFUSE_ENABLED", False)
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", None)
 
     assert not is_observability_enabled()
-    cfg = build_observability_config("test-trace")
+    cfg = build_observability_config("test-trace", metadata={"langfuse_trace_name": "hidden", "step": "plan"})
     assert cfg["callbacks"] == []
     assert cfg["run_name"] == "test-trace"
-    assert "langfuse_trace_name" in cfg["metadata"]
+    assert "langfuse_trace_name" not in cfg["metadata"]
+    assert cfg["metadata"]["step"] == "plan"
 
 
 def test_observability_enabled_config_generation(monkeypatch):
     """When enabled and configured, config attaches metadata and callback handler."""
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", None)
+    monkeypatch.setattr(observability, "_CLIENT", None)
+    monkeypatch.setattr(observability, "_CLIENT_INITIALIZED", False)
     monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
     monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-lf-mock-1234")
     monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk-lf-mock-5678")
@@ -86,12 +96,13 @@ def test_orchestration_versioned_prompts():
     assert "You turn a user's business query into a structured EDRAK research request" in builder_prompt
 
 
-def test_get_chat_model_accepts_callbacks():
+def test_get_chat_model_accepts_callbacks(monkeypatch):
     """Verify get_chat_model accepts callbacks parameter without error."""
     class DummyHandler(BaseCallbackHandler):
         pass
 
     handler = DummyHandler()
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-token")
     model = get_chat_model(callbacks=[handler])
     assert model is not None
     assert handler in model.callbacks
@@ -100,3 +111,245 @@ def test_get_chat_model_accepts_callbacks():
 def test_flush_observability_fail_open():
     """Verify flush_observability never raises errors even when client is unconfigured or fails."""
     flush_observability()
+
+
+class _HttpResult:
+    def __init__(self, status: int, body: bytes = b"") -> None:
+        self.status = status
+        self.body = body
+
+
+def _scripted_http(responses: dict[str, _HttpResult]):
+    def read(url: str, timeout: float, headers: dict | None = None) -> tuple[int, bytes]:
+        del timeout, headers
+        for suffix, result in responses.items():
+            if url.endswith(suffix):
+                return result.status, result.body
+        raise AssertionError(url)
+
+    return read
+
+
+def test_probe_reports_unreachable(monkeypatch):
+    def down(url: str, timeout: float, headers: dict | None = None) -> tuple[int, bytes]:
+        del url, timeout, headers
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(observability, "_read_http", down)
+    ok, reason = _probe_langfuse("http://localhost:3000", "pk", "sk", 1)
+    assert ok is False
+    assert reason == "unreachable"
+
+
+def test_probe_stops_on_failed_health(monkeypatch):
+    calls = []
+
+    def read(url: str, timeout: float, headers: dict | None = None) -> tuple[int, bytes]:
+        del timeout, headers
+        calls.append(url)
+        return 503, b""
+
+    monkeypatch.setattr(observability, "_read_http", read)
+    ok, reason = _probe_langfuse("http://localhost:3000", "pk", "sk", 1)
+    assert ok is False
+    assert reason == "health check returned 503"
+    assert calls == ["http://localhost:3000/api/public/health"]
+
+
+def test_probe_accepts_project_credentials(monkeypatch):
+    seen = {}
+
+    def read(url: str, timeout: float, headers: dict | None = None) -> tuple[int, bytes]:
+        del timeout
+        seen[url] = headers
+        if url.endswith("/health"):
+            return 200, b'{"status":"OK"}'
+        return 200, json.dumps({"data": [{"id": "project"}]}).encode()
+
+    monkeypatch.setattr(observability, "_read_http", read)
+    ok, reason = _probe_langfuse("http://localhost:3000", "pk", "sk", 1)
+    assert ok is True
+    assert reason == ""
+    assert seen["http://localhost:3000/api/public/projects"]["Authorization"].startswith("Basic ")
+
+
+def test_probe_rejects_empty_project_list(monkeypatch):
+    monkeypatch.setattr(
+        observability,
+        "_read_http",
+        _scripted_http({
+            "/api/public/health": _HttpResult(404, b""),
+            "/api/public/projects": _HttpResult(200, b'{"data":[]}'),
+        }),
+    )
+    ok, reason = _probe_langfuse("http://localhost:3000", "pk", "sk", 1)
+    assert ok is False
+    assert reason == "no project for the configured keys"
+
+
+def test_probe_rejects_bad_credentials(monkeypatch):
+    monkeypatch.setattr(
+        observability,
+        "_read_http",
+        _scripted_http({
+            "/api/public/health": _HttpResult(200, b'{"status":"OK"}'),
+            "/api/public/projects": _HttpResult(401, b""),
+        }),
+    )
+    ok, reason = _probe_langfuse("http://localhost:3000", "pk", "sk", 1)
+    assert ok is False
+    assert reason == "authentication failed (401)"
+
+
+def _quiet_langfuse_state(monkeypatch) -> None:
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", None)
+    monkeypatch.setattr(observability, "_INACTIVE_WARNED", False)
+    monkeypatch.setattr(observability, "_CLIENT", None)
+    monkeypatch.setattr(observability, "_CLIENT_INITIALIZED", False)
+
+
+def test_healthcheck_failure_disables_langfuse_and_warns_once(monkeypatch, caplog):
+    _quiet_langfuse_state(monkeypatch)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-token")
+    monkeypatch.setattr(observability, "_probe_langfuse", lambda *args, **kwargs: (False, "unreachable"))
+
+    with caplog.at_level(logging.DEBUG, logger="edrak.core.observability"):
+        assert check_langfuse_health() is False
+        assert check_langfuse_health() is False
+        assert observability._LANGFUSE_HEALTHY is False
+        assert not is_observability_enabled()
+        assert get_langfuse_client() is None
+
+        warned = [record.getMessage() for record in caplog.records]
+        assert warned.count("Langfuse is inactive: unreachable") == 1
+
+        marked = len(caplog.records)
+        cfg = build_observability_config("later-trace")
+        flush_observability()
+        rendered = get_versioned_prompt("unused", "Hello {name}", name="Ada")
+        model = get_chat_model()
+
+    assert cfg["callbacks"] == []
+    assert "langfuse_trace_name" not in cfg["metadata"]
+    assert rendered == "Hello Ada"
+    assert not any(str(key).startswith("langfuse") for key in (model.metadata or {}))
+    follow_up = [record.getMessage() for record in caplog.records[marked:]]
+    assert not any("langfuse" in message.lower() for message in follow_up)
+
+
+def test_healthcheck_skipped_when_disabled(monkeypatch, caplog):
+    _quiet_langfuse_state(monkeypatch)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", False)
+    called = []
+    monkeypatch.setattr(
+        observability,
+        "_probe_langfuse",
+        lambda *args, **kwargs: called.append(True) or (True, ""),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="edrak.core.observability"):
+        assert check_langfuse_health() is False
+
+    assert called == []
+    assert observability._LANGFUSE_HEALTHY is False
+    assert not any("Langfuse" in record.getMessage() for record in caplog.records)
+
+
+def test_healthcheck_missing_credentials_warns_once(monkeypatch, caplog):
+    _quiet_langfuse_state(monkeypatch)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", None)
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", None)
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+
+    with caplog.at_level(logging.WARNING, logger="edrak.core.observability"):
+        assert check_langfuse_health() is False
+        assert check_langfuse_health() is False
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert messages.count("Langfuse is inactive: credentials are not set") == 1
+    assert observability._LANGFUSE_HEALTHY is False
+
+
+def test_healthcheck_success_marks_langfuse_active(monkeypatch, caplog):
+    _quiet_langfuse_state(monkeypatch)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk")
+    monkeypatch.setattr(observability, "_probe_langfuse", lambda *args, **kwargs: (True, ""))
+
+    with caplog.at_level(logging.INFO, logger="edrak.core.observability"):
+        assert check_langfuse_health() is True
+
+    assert observability._LANGFUSE_HEALTHY is True
+    assert is_observability_enabled()
+    assert any(record.getMessage().startswith("Langfuse is active") for record in caplog.records)
+    assert not any("inactive" in record.getMessage() for record in caplog.records)
+
+
+def test_chat_model_includes_langfuse_metadata_when_active(monkeypatch):
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", True)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-token")
+    monkeypatch.setattr(observability, "get_langfuse_callback_handler", lambda **kwargs: None)
+
+    model = get_chat_model()
+
+    assert model.metadata["langfuse_trace_name"] == "agent-default"
+    assert model.metadata["langfuse_tags"] == ["agent:default"]
+
+
+def test_model_call_is_traced_once_and_only_agents_that_ran_are_tagged(monkeypatch):
+    """The graph and the model both carry the handler: one generation, tagged with the agent that ran."""
+    import asyncio
+    from typing import TypedDict
+
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from langfuse import Langfuse
+    from langgraph.graph import END, StateGraph
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from edrak.core import observability
+
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-lf-once-test")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk-lf-once-test")
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", None)
+    exporter = InMemorySpanExporter()
+    client = Langfuse(public_key="pk-lf-once-test", secret_key="sk-lf-once-test", span_exporter=exporter)
+    monkeypatch.setattr(observability, "_CLIENT", client)
+    monkeypatch.setattr(observability, "_CLIENT_INITIALIZED", True)
+
+    class State(TypedDict, total=False):
+        out: str
+
+    def model():
+        return FakeListChatModel(responses=["ok"], callbacks=[get_langfuse_callback_handler()])
+
+    def sync_node(state):
+        return {"out": model().invoke("sync question").content}
+
+    async def async_node(state):
+        return {"out": (await model().ainvoke("async question")).content}
+
+    graph = StateGraph(State)
+    graph.add_node("a", observability.traced_agent("market", sync_node))
+    graph.add_node("b", observability.traced_agent("cross_signal", async_node))
+    graph.set_entry_point("a")
+    graph.add_edge("a", "b")
+    graph.add_edge("b", END)
+    asyncio.run(graph.compile().ainvoke({}, build_observability_config("run", tags=["orchestration"])))
+    client.flush()
+
+    spans = exporter.get_finished_spans()
+    calls = [s for s in spans if s.attributes.get("langfuse.observation.type") == "generation"]
+    assert len(calls) == 2
+    assert len({s.context.trace_id for s in spans}) == 1
+    tags = {tag for s in spans for tag in s.attributes.get("langfuse.trace.tags", ())}
+    assert tags == {"orchestration", "agent:market", "agent:cross_signal"}
