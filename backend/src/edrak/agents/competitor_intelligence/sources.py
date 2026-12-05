@@ -80,6 +80,27 @@ def _matches(host: str, domain: str) -> bool:
     return bool(domain) and (host == domain or host.endswith("." + domain))
 
 
+_BRACKETED = re.compile(r"^(?P<full>.+?)\s*\((?P<short>[A-Za-z0-9&.\-]{2,8})\)$")
+
+
+def split_abbreviation(name: str) -> tuple[str, str]:
+    """("Advanced Micro Devices", "AMD") for "Advanced Micro Devices (AMD)", else (name, "").
+
+    The bracketed part counts only when its letters come from the name, in order and starting
+    with the first one, so "Apple (US)" or "Foo (Beta)" do not become aliases.
+    """
+    name = (name or "").strip()
+    match = _BRACKETED.match(name)
+    if not match:
+        return name, ""
+    full, short = match["full"], match["short"]
+    letters = compact(short)
+    remaining = iter(compact(full))
+    if not letters or compact(full)[:1] != letters[0] or not all(c in remaining for c in letters):
+        return name, ""
+    return full, short
+
+
 def register_official_domains(competitor: str, domains: Iterable[str]) -> None:
     """Remember a competitor's official domains for this process (same name, same company)."""
     clean = {domain_of(d) for d in domains if d}
@@ -107,11 +128,12 @@ def is_official(url: str, competitor: str) -> bool:
     domains = official_domains(competitor)
     if domains:
         return any(_matches(host, d) for d in domains)
-    name = compact(competitor)
-    if len(name) < 4:
-        return False
+    full, short = split_abbreviation(competitor)
+    names = {compact(n) for n in (competitor, full) if len(compact(n)) >= 4}
+    if len(compact(short)) >= 3:
+        names.add(compact(short))
     labels = host.split(".")
-    return any(label == name for label in labels[:-1])
+    return any(label in names for label in labels[:-1])
 
 
 def _names(competitor: str, aliases: Iterable[str] = ()) -> list[str]:
@@ -128,7 +150,11 @@ def mentions(text: str, competitor: str, aliases: Iterable[str] = ()) -> bool:
     """The text names the competitor (any alias, ignoring case, spacing and punctuation)."""
     lowered = (text or "").lower()
     squashed = compact(text)
-    for name in _names(competitor, aliases):
+    full, short = split_abbreviation(competitor)
+    # A short abbreviation must be a whole word: "arm" is not in "farm".
+    if short and re.search(rf"(?<![a-z0-9]){re.escape(short.lower())}(?![a-z0-9])", lowered):
+        return True
+    for name in _names(full, aliases):
         if name.lower() in lowered:
             return True
         c = compact(name)
