@@ -74,9 +74,9 @@ def task_router(state: MarketAgentState) -> str:
 
 def build_graph():
     """
-    Sequential graph:
+    Graph:
       task_planner
-        -> task_executor  (loops via task_router until all tasks processed)
+        -> task_executor  (a batch of tasks, then loops until the list is done)
         -> fill_gaps once, when gaps remain, then task_executor again
         -> conclude
         -> output_node
