@@ -66,6 +66,183 @@ def test_task_router_loops_until_tasks_are_consumed():
     assert task_router(done) == "conclude"
 
 
+def test_a_batch_leaves_later_tasks_for_the_router(monkeypatch):
+    from edrak.agents.market_intelligence import nodes
+
+    def fake(task, _goal, _context, _prior_gaps, _pages):
+        done = dict(task)
+        done["status"] = "done"
+        return {
+            "task": done,
+            "findings": [{
+                "task": task["description"],
+                "claim": task["description"],
+                "quote": "",
+                "confidence": 1,
+                "evidence": [],
+                "limitations": [],
+            }],
+            "gaps": [],
+        }
+
+    monkeypatch.setattr(nodes, "_execute_task", fake)
+    monkeypatch.setattr(nodes, "TASK_BATCH", 3)
+    state = empty_market_state("r1", "goal", "context")
+    state["task_list"] = [
+        {"id": i, "description": f"Task {i}", "tool_hint": "tool_serper", "status": "pending"}
+        for i in range(1, 5)
+    ]
+    update = nodes.task_executor(state)
+
+    assert update["current_task_idx"] == 3
+    assert [task["status"] for task in update["task_list"]] == ["done", "done", "done", "pending"]
+    assert [item["claim"] for item in update["market_findings"]] == ["Task 1", "Task 2", "Task 3"]
+    assert task_router({**state, **update}) == "task_executor"
+
+
+def test_gap_retries_run_together_and_leave_finished_tasks(monkeypatch):
+    from edrak.agents.market_intelligence import nodes
+
+    seen = []
+
+    def fake(task, _goal, _context, _prior_gaps, pages):
+        seen.append((task["description"], pages))
+        done = dict(task)
+        done["status"] = "done"
+        return {
+            "task": done,
+            "findings": [{
+                "task": task["description"],
+                "claim": task["description"],
+                "quote": "",
+                "confidence": 1,
+                "evidence": [],
+                "limitations": [],
+            }],
+            "gaps": [],
+        }
+
+    monkeypatch.setattr(nodes, "_execute_task", fake)
+    monkeypatch.setattr(nodes, "TASK_BATCH", 3)
+    state = empty_market_state("r1", "goal", "context")
+    state["page_cache"] = {"https://example.com/kept": "already fetched"}
+    state["task_list"] = [
+        {"id": 1, "description": "Kept", "tool_hint": "tool_serper", "status": "done"},
+        {"id": 2, "description": "Gap A", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 3, "description": "Kept too", "tool_hint": "tool_serper", "status": "done"},
+        {"id": 4, "description": "Gap B", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 5, "description": "Gap C", "tool_hint": "tool_serper", "status": "pending"},
+        {"id": 6, "description": "Gap D", "tool_hint": "tool_serper", "status": "pending"},
+    ]
+    state["current_task_idx"] = 1
+    update = nodes.task_executor(state)
+
+    assert sorted(item[0] for item in seen) == ["Gap A", "Gap B", "Gap C"]
+    assert len({id(item[1]) for item in seen}) == 1
+    assert seen[0][1].store["https://example.com/kept"] == "already fetched"
+    assert [task["status"] for task in update["task_list"]] == [
+        "done", "done", "done", "done", "done", "pending",
+    ]
+    assert [item["claim"] for item in update["market_findings"]] == ["Gap A", "Gap B", "Gap C"]
+    assert update["current_task_idx"] == 5
+    assert update["page_cache"]["https://example.com/kept"] == "already fetched"
+    assert task_router({**state, **update}) == "task_executor"
+
+
+_SHARED_PAGE = (
+    "US cloud providers are buying accelerators for new data center clusters. "
+    "AWS and Azure announced fresh capacity for AI training this quarter. "
+    "China cloud providers ordered a separate batch of accelerators for inference."
+)
+_US_CLAIM = "US cloud providers are buying accelerators for new data center clusters."
+_CHINA_CLAIM = "China cloud providers ordered a separate batch of accelerators for inference."
+
+
+def _two_market_tasks() -> dict:
+    state = empty_market_state(
+        "r1",
+        "What is the market momentum for AI accelerators?",
+        "Company: NVIDIA Corporation\nMarkets: United States, China",
+    )
+    search = {"gl": "us", "language": "en", "hl": "en", "place": "united states", "recency": "year"}
+    state["task_list"] = [
+        {
+            "id": 1,
+            "description": "Identify adoption of AI accelerators in the United States",
+            "tool_hint": "tool_serper",
+            "status": "pending",
+            "queries": [{"q": "US accelerators", "language": "en"}],
+            "search": search,
+        },
+        {
+            "id": 2,
+            "description": "Identify China demand for AI accelerators",
+            "tool_hint": "tool_serper",
+            "status": "pending",
+            "queries": [{"q": "China accelerators", "language": "en"}],
+            "search": {**search, "gl": "cn", "place": "china"},
+        },
+    ]
+    return state
+
+
+def _script_market_calls(monkeypatch, fetches: list[str]):
+    from edrak.agents.market_intelligence import nodes
+
+    monkeypatch.setattr(nodes, "MAX_RETRIES", 1)
+    monkeypatch.setattr(nodes, "MAX_TOOL_FALLBACK", 1)
+    monkeypatch.setitem(nodes.TOOL_MAP, "tool_serper", _UsAcceleratorTool())
+
+    def scrape(url):
+        fetches.append(url)
+        return _SHARED_PAGE
+
+    monkeypatch.setattr(nodes, "scrape_url_content", scrape)
+    judged: list[str] = []
+
+    def model(schema, prompt, **_kwargs):
+        if schema is nodes.PageVerdicts:
+            judged.append(prompt)
+            return nodes.PageVerdicts(pages=[{"index": 1, "useful": True, "reason": "about accelerators"}])
+        if schema is nodes.AnalysisReply:
+            claim = _CHINA_CLAIM if "China demand" in prompt else _US_CLAIM
+            return nodes.AnalysisReply(claims=[AnalysisClaim(claim=claim, quote=claim)])
+        raise AssertionError(f"unexpected model call: {schema}")
+
+    monkeypatch.setattr(nodes, "call_structured", model)
+    return judged
+
+
+def _run_market_tasks(batch: int, monkeypatch) -> tuple[list[str], list[str], list[str], list[str]]:
+    from edrak.agents.market_intelligence import nodes
+
+    fetches: list[str] = []
+    judged = _script_market_calls(monkeypatch, fetches)
+    monkeypatch.setattr(nodes, "TASK_BATCH", batch)
+    state = _two_market_tasks()
+    while state["current_task_idx"] < len(state["task_list"]):
+        state = {**state, **nodes.task_executor(state)}
+    claims = [item["claim"] for item in state["market_findings"]]
+    statuses = [task["status"] for task in state["task_list"]]
+    return claims, statuses, fetches, judged
+
+
+def test_a_batch_matches_tasks_run_one_by_one(monkeypatch):
+    alone = _run_market_tasks(1, monkeypatch)
+    together = _run_market_tasks(3, monkeypatch)
+
+    assert together[0] == alone[0] == [_US_CLAIM, _CHINA_CLAIM]
+    assert together[1] == alone[1] == ["done", "done"]
+
+
+def test_a_repeated_url_is_fetched_once_and_judged_for_each_task(monkeypatch):
+    _claims, _statuses, fetches, judged = _run_market_tasks(3, monkeypatch)
+
+    assert fetches == ["https://example.com/us-accelerators"]
+    assert any("United States" in prompt for prompt in judged)
+    assert any("China demand" in prompt for prompt in judged)
+
+
 def test_task_planner_falls_back_when_llm_returns_invalid_json(monkeypatch):
     from edrak.agents.market_intelligence import nodes
 

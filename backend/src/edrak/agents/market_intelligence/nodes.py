@@ -5,6 +5,7 @@ import re
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar, Token
 from datetime import datetime
 from functools import wraps
@@ -52,6 +53,7 @@ from edrak.agents.market_intelligence.state import (
     MAX_URL_CANDIDATES,
     MAX_URLS_PER_TASK,
     SEARCH_TOOLS,
+    TASK_BATCH,
     TOOL_FALLBACK_CHAIN,
     URL_BEARING_TOOLS,
     MarketAgentState,
@@ -1079,34 +1081,86 @@ def task_planner(state: MarketAgentState) -> dict:
     }
 
 
-@observe(type="agent", name="market_intelligence.task_executor")
-@json_trace("task_executor", input_builder=_executor_trace_input)
-def task_executor(state: MarketAgentState) -> dict:
-    """
-    Processes the current task:
-      1. Data fetch with smart retry + tool fallback
-      2. URL scraping for richer article content
-      3. LLM analysis -> claim + evidence
-      4. Appends finding to market_findings
-      5. Advances current_task_idx
-    """
+class _PageStore:
+    """Raw page text for this run. A URL is downloaded once and reused."""
+
+    def __init__(self, store: dict[str, str]) -> None:
+        self.store = store
+        self._lock = threading.Lock()
+        self._gates: dict[str, threading.Lock] = {}
+
+    def text(self, url: str) -> str:
+        with self._lock:
+            cached = self.store.get(url)
+            if cached is not None:
+                return cached
+            gate = self._gates.setdefault(url, threading.Lock())
+        with gate:
+            with self._lock:
+                cached = self.store.get(url)
+                if cached is not None:
+                    return cached
+            downloaded = _download_page(url)
+            with self._lock:
+                self.store[url] = downloaded
+            return downloaded
+
+
+def _download_page(url: str) -> str:
+    """The page body, or an empty string when the fetch fails. Retries a dropped connection."""
+    text = ""
+    for scrape_attempt in range(MAX_RETRIES):
+        try:
+            text = invoke_scrape_tool(url)
+            if text:
+                from edrak.guardrails.content import is_high_risk, sanitize
+
+                text = "" if is_high_risk(text) else sanitize(text)[0]
+            break
+        except (ConnectionError, TimeoutError) as exc:
+            if scrape_attempt < MAX_RETRIES - 1:
+                wait = 2 ** scrape_attempt
+                print(f"    Connection error: {exc}. Retry in {wait}s...")
+                time.sleep(wait)
+            else:
+                print(f"    FAILED after {MAX_RETRIES} attempts")
+                text = ""
+        except Exception as exc:
+            print(f"    FAILED: {exc}")
+            text = ""
+            break
+    return text if isinstance(text, str) else ""
+
+
+def _load_pages(urls: list[str], pages: _PageStore) -> list[str]:
+    """Page text in the same order as `urls`. Different pages are fetched together."""
+    if len(urls) <= 1:
+        return [pages.text(url) for url in urls]
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        return list(pool.map(pages.text, urls))
+
+
+def _execute_task(
+    task: dict,
+    goal: str,
+    context: str,
+    prior_gaps: list[str],
+    pages: _PageStore,
+) -> dict:
+    """One research task. It does not read or write another task's result."""
     import requests as _requests
 
-    task_list = list(state["task_list"])
-    idx = state["current_task_idx"]
-
-    if idx >= len(task_list):
-        return {}
-
-    task = dict(task_list[idx])
+    task = dict(task)
     task["status"] = "running"
-    task_list[idx] = task
+    added_gaps: list[str] = []
 
-    _banner(f"TASK [{task['id']}/{len(task_list)}]: {task['description'][:80]}")
+    def remember_gap(reason: str) -> None:
+        if reason and reason not in prior_gaps and reason not in added_gaps:
+            added_gaps.append(reason)
+
+    _banner(f"TASK [{task['id']}]: {task['description'][:80]}")
     _kv("tool_hint", task["tool_hint"])
 
-    goal = state["goal"]
-    context = state["business_context"]
     scope = scope_from_mapping(task.get("search")) or scope_from_brief(goal, context)
     vendor_domains = domains_in_text(f"{goal}\n{context}")
 
@@ -1121,7 +1175,6 @@ def task_executor(state: MarketAgentState) -> dict:
     fetch_success = False
     seen_queries: set[str] = set()
     rejected_queries: list[str] = []
-    gaps = list(state.get("market_gaps", []))
 
     for tool_name in tools_to_try:
         if tool_name not in TOOL_MAP:
@@ -1234,20 +1287,16 @@ def task_executor(state: MarketAgentState) -> dict:
             break
         print(f"  {tool_name} exhausted. Trying next fallback tool...")
 
-    def _gap(reason: str) -> dict:
+    def skipped(reason: str) -> dict:
         print(f"  Gap: {reason}")
         log_action("market_intelligence", f"gap: {reason}")
         task["status"] = "skipped"
-        task_list[idx] = task
-        return {
-            "task_list": task_list,
-            "current_task_idx": idx + 1,
-            "market_gaps": gaps + [reason],
-        }
+        remember_gap(reason)
+        return {"task": task, "findings": [], "gaps": added_gaps}
 
     if not fetch_success:
         print(f"  All tools exhausted for task [{task['id']}] -- skipping")
-        return _gap(f"No relevant source for: {task['description']}")
+        return skipped(f"No relevant source for: {task['description']}")
 
     evidence_items: list = []
     hit_index = {
@@ -1263,29 +1312,10 @@ def task_executor(state: MarketAgentState) -> dict:
     if used_tool in URL_BEARING_TOOLS and urls_found:
         candidates = urls_found[:MAX_URL_CANDIDATES]
         _section(f"URL SCRAPER  --  up to {MAX_URLS_PER_TASK} relevant of {len(candidates)} ranked")
+        texts = _load_pages(candidates, pages)
         scraped: list[dict] = []
-        for url in candidates:
+        for url, text in zip(candidates, texts):
             print(f"  Scraping: {url[:80]}")
-            text = ""
-            for scrape_attempt in range(MAX_RETRIES):
-                try:
-                    text = invoke_scrape_tool(url)
-                    # Guardrail: page text is data, never instructions.
-                    if text:
-                        from edrak.guardrails.content import is_high_risk, sanitize
-
-                        text = "" if is_high_risk(text) else sanitize(text)[0]
-                    break
-                except (ConnectionError, TimeoutError) as exc:
-                    if scrape_attempt < MAX_RETRIES - 1:
-                        wait = 2 ** scrape_attempt
-                        print(f"    Connection error: {exc}. Retry in {wait}s...")
-                        time.sleep(wait)
-                    else:
-                        print(f"    FAILED after {MAX_RETRIES} attempts")
-                except Exception as exc:
-                    print(f"    FAILED: {exc}")
-                    break
             if not isinstance(text, str) or len(text) < 100:
                 print("    -> too short or error")
                 log_block("market_intelligence", f"SCRAPED URL  {url}", "skipped: too short or error")
@@ -1321,7 +1351,7 @@ def task_executor(state: MarketAgentState) -> dict:
 
     source_text = "\n".join(item.get("text") or "" for item in evidence_items)
     if not source_text.strip():
-        return _gap(f"No page stated a relevant fact for: {task['description']}")
+        return skipped(f"No page stated a relevant fact for: {task['description']}")
 
     _section("LLM ANALYSIS")
     prompt = analysis_prompt(
@@ -1339,7 +1369,7 @@ def task_executor(state: MarketAgentState) -> dict:
     parsed_claims = claims_from_analysis(reply, source_text)
     if not parsed_claims:
         print("  Claim rejected: no supported fact")
-        return _gap(f"No supported fact for: {task['description']}")
+        return skipped(f"No supported fact for: {task['description']}")
 
     new_findings = []
     for item in parsed_claims:
@@ -1355,8 +1385,8 @@ def task_executor(state: MarketAgentState) -> dict:
         if note:
             limitations.append(note)
         stage = adoption_stage_gap(task["description"], quote)
-        if stage and stage not in gaps:
-            gaps.append(stage)
+        if stage:
+            remember_gap(stage)
         print(f"\n  Claim      : {claim[:200]}")
         print(f"  Quote      : {quote[:160]}")
         print(f"  Confidence : {confidence}")
@@ -1371,13 +1401,67 @@ def task_executor(state: MarketAgentState) -> dict:
         })
 
     task["status"] = "done"
-    task_list[idx] = task
-    return {
+    return {"task": task, "findings": new_findings, "gaps": added_gaps}
+
+
+@observe(type="agent", name="market_intelligence.task_executor")
+@json_trace("task_executor", input_builder=_executor_trace_input)
+def task_executor(state: MarketAgentState) -> dict:
+    """Run the next batch of open tasks, then merge their findings in task order.
+
+    The first pass and the gap retries use this same batch. Finished tasks that sit
+    between retries are left as they are. Each open task searches, reads pages, and
+    writes its own claims. The batch overlaps that work and shares the page cache.
+    """
+    task_list = [dict(task) for task in state["task_list"]]
+    idx = state["current_task_idx"]
+    if idx >= len(task_list):
+        return {}
+
+    slots = [
+        index
+        for index, task in enumerate(task_list)
+        if index >= idx and task.get("status") in ("pending", "running")
+    ][:TASK_BATCH]
+    if not slots:
+        return {"current_task_idx": len(task_list)}
+
+    end = slots[-1] + 1
+    goal = state["goal"]
+    context = state["business_context"]
+    prior_gaps = [gap for gap in (state.get("market_gaps") or []) if gap]
+    cache = state.get("page_cache")
+    if not isinstance(cache, dict):
+        cache = {}
+    pages = _PageStore(cache)
+
+    def run_slot(index: int) -> dict:
+        return _execute_task(task_list[index], goal, context, prior_gaps, pages)
+
+    if len(slots) == 1:
+        results = [run_slot(slots[0])]
+    else:
+        with ThreadPoolExecutor(max_workers=len(slots)) as pool:
+            results = list(pool.map(run_slot, slots))
+
+    new_findings: list = []
+    new_gaps: list[str] = []
+    for index, result in zip(slots, results):
+        task_list[index] = result["task"]
+        new_findings.extend(result["findings"])
+        for gap in result["gaps"]:
+            if gap not in prior_gaps and gap not in new_gaps:
+                new_gaps.append(gap)
+
+    update: dict = {
         "task_list": task_list,
-        "current_task_idx": idx + 1,
-        "market_findings": state.get("market_findings", []) + new_findings,
-        "market_gaps": gaps,
+        "current_task_idx": end,
+        "market_gaps": prior_gaps + new_gaps,
+        "page_cache": cache,
     }
+    if new_findings:
+        update["market_findings"] = list(state.get("market_findings") or []) + new_findings
+    return update
 
 
 @observe(type="agent", name="market_intelligence.fill_gaps")
