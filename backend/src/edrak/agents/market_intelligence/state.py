@@ -19,6 +19,7 @@ class MarketAgentState(TypedDict):
 
     # Tasks that produced no supported fact
     market_gaps: list
+    market_gaps_ar: list
 
     # One extra search pass has already been queued for the gaps
     gap_fill_done: bool
@@ -67,6 +68,7 @@ def empty_market_state(
         "current_task_idx": 0,
         "market_findings": [],
         "market_gaps": [],
+        "market_gaps_ar": [],
         "gap_fill_done": False,
         "final_report": {},
         "page_cache": {},

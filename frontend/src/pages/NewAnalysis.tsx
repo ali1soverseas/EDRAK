@@ -45,7 +45,7 @@ function asUseCase(value: string | null): UseCase | null {
 }
 
 export function NewAnalysis() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const draftId = params.get("draft");
@@ -161,6 +161,17 @@ export function NewAnalysis() {
     "query_too_long",
   ]);
 
+  /** The guardrail's reason in Arabic. The backend sends English. */
+  const GUARDRAIL_AR: Record<string, string> = {
+    prompt_injection: "يحتوي هذا السؤال على تعليمات موجّهة إلى الذكاء الاصطناعي وليس سؤالًا تجاريًا. أعد صياغته كقرار تواجهه.",
+    prompt_injection_semantic: "يحتوي هذا السؤال على تعليمات موجّهة إلى الذكاء الاصطناعي وليس سؤالًا تجاريًا. أعد صياغته كقرار تواجهه.",
+    harmful_request: "لا يستطيع إدراك المساعدة في هذا الطلب.",
+    harmful_request_semantic: "لا يستطيع إدراك المساعدة في هذا الطلب.",
+    off_topic: "يبحث إدراك في المنافسين والأسواق والعملاء لدعم القرارات التجارية. اسأل عن قرار تواجهه شركتك.",
+    query_too_short: "صِف القرار أو السؤال في جملة.",
+    query_too_long: "اختصر السؤال، وأرفق المستندات للتفاصيل.",
+  };
+
   const steps: TKey[] = ["form.next.1", "form.next.2", "form.next.3"];
 
   return (
@@ -230,7 +241,7 @@ export function NewAnalysis() {
               {error && (
                 <div className="form-error" role="alert">
                   <Icon name="warning" size={16} />
-                  <span>{error.message || t("form.draftError")}</span>
+                  <span>{(lang === "ar" && GUARDRAIL_AR[error.code]) || error.message || t("form.draftError")}</span>
                   {GUARDRAIL_BLOCKS.has(error.code) && (
                     <span className="mono" style={{ direction: "ltr", unicodeBidi: "embed" }}> {error.code}</span>
                   )}

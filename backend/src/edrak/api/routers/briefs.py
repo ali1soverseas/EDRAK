@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Optional
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from edrak.api.deps import get_current_session, get_db_conn
 from edrak.api.schemas import SessionOut
@@ -25,6 +26,7 @@ router = APIRouter(prefix="/briefs", tags=["briefs"])
 async def get_brief(
     brief_id: str,
     version: int | None = Query(default=None, ge=1),
+    request: Request,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> dict[str, Any]:
@@ -48,14 +50,21 @@ async def get_brief(
     document["decision"] = await _current_decision(db, row["id"])
     if row["revision"]["version"] >= row["latest_revision_version"]:
         await merge_live(db, row["id"], document)
+    from edrak.briefing.deck import build_deck, omit_internal_gaps
+
+    omit_internal_gaps(document)
     if document.get("cards") is not None and not document.get("deck"):
-        from edrak.briefing.deck import build_deck
 
         try:  # briefs frozen before the five-slide deck existed get one built from their own content
             document["deck"] = build_deck(document)
         except Exception:  # noqa: BLE001 - the frontend falls back to the document's own fields
             pass
-    return document
+    from edrak.i18n.localize import localize_display, localize_excerpts, localize_generated, ui_language
+
+    lang = ui_language(request)
+    document = await localize_generated(db, document, lang, await_model=True)
+    document = await localize_excerpts(db, document, lang)
+    return await localize_display(db, document, lang, keys={"source_title"})
 
 
 async def _current_decision(db: aiosqlite.Connection, brief_id: str) -> dict[str, Any] | None:
@@ -194,6 +203,32 @@ async def brief_quality(
     }
 
 
+@router.delete("/{brief_id}")
+async def delete_brief(
+    brief_id: str,
+    session: SessionOut = Depends(get_current_session),
+    db: aiosqlite.Connection = Depends(get_db_conn),
+) -> dict[str, str]:
+    """Delete a brief. The analysis, its run and its sources stay.
+
+    A brief with a recorded decision cannot be deleted: the decision's evidence snapshot is kept.
+    """
+    outcome = await briefs_repo.delete_brief(db, brief_id, session.workspace.workspace_id)
+    if outcome == "missing":
+        raise HTTPException(status_code=404, detail="not_found")
+    if outcome == "locked":
+        raise HTTPException(status_code=409, detail="brief_has_decision")
+    from edrak.briefing.index import drop_vector_index
+    from edrak.db.repositories import audit as audit_repo
+
+    await asyncio.to_thread(drop_vector_index, brief_id)
+    await audit_repo.record(
+        db, workspace_id=session.workspace.workspace_id, action="brief.deleted",
+        target_type="brief", target_id=brief_id, actor_id=session.user.user_id,
+    )
+    return {"status": "deleted"}
+
+
 # ------------------------------------------------------------------ export, review, decision
 
 from datetime import date as _date  # noqa: E402
@@ -226,6 +261,7 @@ async def _brief(db, session, brief_id, version: int | None = None):
 @router.get("/{brief_id}/export")
 async def export_brief(
     brief_id: str,
+    request: Request,
     format: str = "pdf",
     version: int | None = Query(default=None, ge=1),
     sources: Optional[bool] = None,
@@ -242,6 +278,9 @@ async def export_brief(
     defaults = await _fetch_one(db, "SELECT * FROM workspace_settings WHERE workspace_id = ?", (session.workspace.workspace_id,)) or {}
     inc_sources = bool(defaults.get("export_include_sources", 1)) if sources is None else sources
     inc_limits = bool(defaults.get("export_include_limitations", 1)) if limitations is None else limitations
+    from edrak.i18n.localize import localize_display, localize_excerpts, localize_generated, ui_language
+
+    lang = ui_language(request)
     doc = {
         **(await effective_document(db, row)),
         "brief_no": row["number"],
@@ -257,13 +296,17 @@ async def export_brief(
         if plans:
             doc["action_plan"] = plans[0]["document"]
             doc["action_plan_status"] = plans[0]["status"]
+    doc = await localize_generated(db, doc, lang, await_model=True)
+    doc = await localize_excerpts(db, doc, lang)
+    doc = await localize_display(db, doc, lang, keys={"source_title"})
+    doc["language"] = lang
     try:
         if fmt == "pdf":
-            body = await exporter.to_pdf(doc, include_sources=inc_sources, include_limitations=inc_limits)
+            body = await exporter.to_pdf(doc, include_sources=inc_sources, include_limitations=inc_limits, lang=lang)
         elif fmt == "docx":
-            body = exporter.to_docx(doc, include_sources=inc_sources, include_limitations=inc_limits)
+            body = exporter.to_docx(doc, include_sources=inc_sources, include_limitations=inc_limits, lang=lang)
         else:
-            body = exporter.to_markdown(doc, include_sources=inc_sources, include_limitations=inc_limits)
+            body = exporter.to_markdown(doc, include_sources=inc_sources, include_limitations=inc_limits, lang=lang)
     except exporter.ExportUnavailable as exc:
         raise HTTPException(status_code=501, detail={"code": "pdf_unavailable", "message": str(exc)})
     await db.execute(
@@ -428,6 +471,7 @@ async def undo_decision(
 @router.get("/{brief_id}/evidence")
 async def brief_evidence(
     brief_id: str,
+    request: Request,
     worker: Optional[str] = None,
     origin: Optional[str] = None,
     session: SessionOut = Depends(get_current_session),
@@ -455,7 +499,11 @@ async def brief_evidence(
                    ON f.task_id = fe.task_id AND f.attempt = fe.attempt AND f.finding_id = fe.finding_id
                    WHERE fe.task_id = ? AND fe.attempt = ? AND fe.evidence_id = ?""",
             (r["task_id"], r["attempt"], r["evidence_id"]))
-    return rows
+    from edrak.i18n.localize import localize_excerpts, localize_generated, ui_language
+
+    lang = ui_language(request)
+    rows = await localize_generated(db, rows, lang, keys={"extracted_fact", "statement"}, await_model=True)
+    return await localize_excerpts(db, rows, lang)
 
 
 class AnnotationIn(BaseModel):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from edrak.core.llm import OUTPUT_LANG
 from edrak.contracts import (
     BusinessRequest,
     Evidence,
@@ -228,16 +229,19 @@ def build_brief(
     # Build gaps
     gaps: list[dict[str, Any]] = []
     seen_gaps: set[str] = set()
+    from edrak.briefing.deck import internal_gap
 
     for w_val in workers:
         wr = result_by_worker.get(w_val)
         if wr:
-            for g in wr.gaps:
+            arabic = list(wr.gaps_ar or [])
+            for index, g in enumerate(wr.gaps):
                 clean = g.strip()
                 norm = clean.lower()
-                if norm and norm not in seen_gaps:
+                twin = arabic[index].strip() if index < len(arabic) and isinstance(arabic[index], str) else ""
+                if norm and norm not in seen_gaps and not internal_gap(clean):
                     seen_gaps.add(norm)
-                    gaps.append({"text": clean, "reported_by": w_val})
+                    gaps.append({"text": clean, "text_ar": twin, "reported_by": w_val})
 
     if verification and verification.control_summary:
         for missing in verification.control_summary.missing_information:
@@ -297,24 +301,40 @@ def build_brief(
     synthesis = None
     if cross_signal:
         raw_summary = cross_signal.get("summary")
-        patterns = themes = impacts = []
+        patterns: list[str] = []
+        themes: list[str] = []
+        impacts: list[str] = []
         statement = ""
+        signals = cross_signal.get("signals") or []
+        signal_lines = [str(s.get("signal")).strip() for s in signals if isinstance(s, dict) and str(s.get("signal") or "").strip()]
         if isinstance(raw_summary, dict):
             patterns = [str(p) for p in (raw_summary.get("dominant_patterns") or []) if str(p).strip()]
             themes = [str(p) for p in (raw_summary.get("strategic_themes") or []) if str(p).strip()]
             impacts = [str(p) for p in (raw_summary.get("business_impacts") or []) if str(p).strip()]
-            statement = " ".join(patterns or themes or impacts)
+            statement = " ".join(patterns or signal_lines or themes or impacts)
         elif isinstance(raw_summary, str):
             statement = raw_summary
-        signals = cross_signal.get("signals") or []
         if statement or signals:
+            shown = []
+            for s in signals[:4] if isinstance(signals, list) else []:
+                if isinstance(s, dict):
+                    shown.append({k: v for k, v in s.items() if k != "implications"})
+                else:
+                    shown.append(s)
+            n_signals = len(signals)
+            fallback = not statement and bool(signals)
             synthesis = {
-                "statement": statement or f"{len(signals)} pattern(s) connect findings across workers.",
+                "statement": statement or f"{n_signals} signal(s) connect findings across workers.",
                 "highlight": signals[0].get("title", "") if signals and isinstance(signals[0], dict) else "",
                 "support": f"From {len(evidence_list)} sources.",
+                "support_key": "brief.fromSources",
+                "support_params": {"n": len(evidence_list)},
                 "patterns": patterns, "themes": themes, "impacts": impacts,
-                "signals": signals[:4] if isinstance(signals, list) else [],
+                "signals": shown,
             }
+            if fallback:
+                synthesis["statement_key"] = "brief.signalsConnect.one" if n_signals == 1 else "brief.signalsConnect.other"
+                synthesis["statement_params"] = {"n": n_signals}
 
     # Card 3: the comparison matrix from the competitor worker, with E-numbers for its evidence.
     comparison = None
@@ -344,21 +364,43 @@ def build_brief(
     total_n = sum(len(l["findings"]) for l in lenses)
     # What was found, in the workers' verified words. The decision analysis's directions are advice, not findings.
     top = [item["finding"]["statement"] for l in lenses for item in l["findings"] if item.get("status") == "verified"][:3]
-    exec_summary = " ".join(top) or (da.get("executive_summary") or "").strip() or "The workers did not establish verified findings for this question."
+    exec_summary = " ".join(top) or (da.get("executive_summary") or "").strip()
+    if exec_summary:
+        found_segments = [{"t": "text", "text": exec_summary}]
+    else:
+        found_segments = [{"t": "text", "text": "The workers did not establish verified findings for this question.", "text_key": "brief.noVerifiedFindings"}]
     matters = [str(i) for i in (synthesis or {}).get("impacts", [])][:3]
-    found_segments = [{"t": "text", "text": exec_summary}]
     matters_segments = [{"t": "text", "text": " ".join(matters)}] if matters else []
-    options_segments = (
-        [{"t": "text", "text": f"{len(options)} option(s) are laid out with the evidence for each. They are not ranked; the decision stays with you."}]
-        if options else [{"t": "text", "text": "No options were drafted for this run. The findings and gaps below are the basis for a decision."}]
-    )
+    if options:
+        options_segments = [{
+            "t": "text",
+            "text": f"{len(options)} option(s) are laid out with the evidence for each. They are not ranked; the decision stays with you.",
+            "text_key": "brief.optionsLaidOut.one" if len(options) == 1 else "brief.optionsLaidOut.other",
+            "text_params": {"n": len(options)},
+        }]
+    else:
+        options_segments = [{
+            "t": "text",
+            "text": "No options were drafted for this run. The findings and gaps below are the basis for a decision.",
+            "text_key": "brief.noOptions",
+        }]
     limits = None
+    limits_key = None
+    limits_params: dict[str, int] = {}
     n_conflicts = len((v3 or {}).get("conflicts") or [])
     if gaps or n_conflicts:
         bits = [f"{len(gaps)} information gap(s) remain"] if gaps else []
         bits += [f"{n_conflicts} figure(s) where sources disagree"] if n_conflicts else []
         limits = "; ".join(bits) + ". Both are listed under Evidence and gaps."
-    summary = {"found": found_segments, "matters": matters_segments, "options": options_segments, "limits": limits}
+        if gaps and n_conflicts:
+            limits_key = "brief.limits.both"
+        elif gaps:
+            limits_key = "brief.limits.gaps"
+        else:
+            limits_key = "brief.limits.conflicts"
+        limits_params = {"gaps": len(gaps), "conflicts": n_conflicts}
+    summary = {"found": found_segments, "matters": matters_segments, "options": options_segments, "limits": limits,
+               "limits_key": limits_key, "limits_params": limits_params}
 
     next_steps = list(verification.control_summary.next_research_targets) if verification else []
     next_steps += [str(q) for q in (da.get("additional_information_needed") or [])]
@@ -382,11 +424,13 @@ def build_brief(
         "title": title or request.goal,
         "question": request.goal,
         "use_case": use_case,
+        "language": OUTPUT_LANG.get(),
         "created_at": created_at,
         "requested_by": requested_by,
         "partial": is_partial,
         "evidence_status": evidence_status,
         "summary_text": exec_summary,
+        "headline": exec_summary,
         "counts": {"findings": total_n, "verified": verified_n, "sources": len(evidence_list), "workers": len(workers)},
         "request": request.model_dump(mode="json"),
         "orchestration": orchestration.model_dump(mode="json"),
@@ -410,6 +454,8 @@ def build_brief(
         _link_options(options, v3)
         # Typed half of the brief: headline, KPI strip, coverage, cards. The old keys stay so v2 readers still work.
         document.update(v3)
+        if not document.get("headline"):
+            document["headline"] = exec_summary
         document["summary_text"] = v3.get("headline") or document["summary_text"]
         from edrak.briefing.deck import build_deck
 

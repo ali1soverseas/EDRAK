@@ -1501,6 +1501,7 @@ def _execute_task(
         new_findings.append({
             "task": task["description"],
             "claim": claim,
+            "claim_ar": (item.claim_ar or "").strip(),
             "quote": quote,
             "confidence": confidence,
             "evidence": cited,
@@ -1667,7 +1668,7 @@ def _claims_support_link(findings: list[dict]) -> bool:
     return has_size and has_usage
 
 
-def _close_finding(kind: str, sentence: str) -> dict:
+def _close_finding(kind: str, sentence: str, arabic: str = "") -> dict:
     limitations = []
     tag = _CLOSE_LIMITS.get(kind)
     if tag:
@@ -1675,6 +1676,7 @@ def _close_finding(kind: str, sentence: str) -> dict:
     return {
         "task": kind,
         "claim": sentence,
+        "claim_ar": (arabic or "").strip(),
         "quote": "",
         "confidence": 0.55,
         "evidence": [],
@@ -1739,16 +1741,23 @@ def conclude(state: MarketAgentState) -> dict:
                 # The prompt asks for this wording when a side is missing.
                 add_gap(sentence)
                 continue
-            extras.append(_close_finding(kind, sentence))
+            extras.append(_close_finding(kind, sentence, getattr(reply, f"{kind}_ar", "")))
             print(f"  {kind}: {sentence[:160]}")
 
     missing = any(gap.startswith("No supported market estimate for:") for gap in gaps)
     if missing and not any(item.get("task") == "comparison" for item in extras):
         add_gap(_CANNOT_COMPARE)
 
+    raw_ar = list(getattr(reply, "gaps_ar", None) or []) if reply is not None else []
+    gaps_ar = [item.strip() if isinstance(item, str) else "" for item in raw_ar]
+    if len(gaps_ar) < len(gaps):
+        gaps_ar.extend([""] * (len(gaps) - len(gaps_ar)))
+    gaps_ar = gaps_ar[: len(gaps)]
+
     return {
         "market_findings": findings + extras,
         "market_gaps": gaps,
+        "market_gaps_ar": gaps_ar,
     }
 
 
@@ -1760,6 +1769,10 @@ def output_node(state: MarketAgentState) -> dict:
     findings = state.get("market_findings", [])
     task_list = state.get("task_list", [])
     gaps = list(state.get("market_gaps", []))
+    gaps_ar = [item.strip() if isinstance(item, str) else "" for item in (state.get("market_gaps_ar") or [])]
+    if len(gaps_ar) < len(gaps):
+        gaps_ar.extend([""] * (len(gaps) - len(gaps_ar)))
+    gaps_ar = gaps_ar[: len(gaps)]
 
     done = sum(1 for task in task_list if task["status"] == "done")
     skipped = sum(1 for task in task_list if task["status"] == "skipped")
@@ -1790,6 +1803,7 @@ def output_node(state: MarketAgentState) -> dict:
         "task_list": task_list,
         "market_findings": findings,
         "gaps": gaps,
+        "gaps_ar": gaps_ar,
     }
 
     return {"final_report": report}

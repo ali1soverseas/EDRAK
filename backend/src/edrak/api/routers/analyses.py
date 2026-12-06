@@ -7,7 +7,7 @@ import logging
 from typing import Any, Optional
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from edrak.api.analysis_service import (
     TOGGLE_TO_SOURCE_TYPES,
@@ -80,10 +80,14 @@ async def _require(db: aiosqlite.Connection, session: SessionOut, analysis_id: s
 
 @router.get("", response_model=list[AnalysisSummaryOut])
 async def list_analyses(
+    request: Request,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> list[AnalysisSummaryOut]:
+    from edrak.i18n.localize import localize_named_titles, ui_language
+
     rows = await analyses_repo.list_requests(db, session.workspace.workspace_id)
+    rows = await localize_named_titles(db, rows, ui_language(request))
     return [
         AnalysisSummaryOut(
             analysis_id=r["request_id"], title=r["title"], use_case=UseCase(r["use_case"]), status=r["status"],
@@ -98,10 +102,35 @@ async def list_analyses(
 @router.get("/{analysis_id}", response_model=AnalysisDetailOut)
 async def get_analysis(
     analysis_id: str,
+    request: Request,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> AnalysisDetailOut:
-    return await _detail(db, await _require(db, session, analysis_id))
+    from edrak.contracts.task import ResearchPlan
+    from edrak.i18n.localize import localize_display, localize_named_titles, ui_language
+
+    detail = await _detail(db, await _require(db, session, analysis_id))
+    lang = ui_language(request)
+    use_case = getattr(detail.form.use_case, "value", detail.form.use_case)
+    shown = await localize_named_titles(
+        db, [{"title": detail.title, "use_case": use_case}], lang
+    )
+    plan = detail.plan
+    if plan is not None and lang == "ar":
+        raw = plan.model_dump(mode="json")
+        raw["tasks"] = await localize_display(
+            db, raw.get("tasks") or [], lang, keys={"goal", "focus", "definition"}
+        )
+        from edrak.metrics.registry import get_registry
+
+        registry = get_registry()
+        for task in raw.get("tasks") or []:
+            for requirement in task.get("requirements") or []:
+                metric = registry.metrics.get(requirement.get("metric_id") or "")
+                if metric:
+                    requirement["label"] = metric.label("ar")
+        plan = ResearchPlan.model_validate(raw)
+    return detail.model_copy(update={"title": shown[0]["title"], "plan": plan})
 
 
 @router.delete("/{analysis_id}")
@@ -243,11 +272,15 @@ async def draft(
 @router.post("/draft", response_model=AnalysisDetailOut)
 async def draft_plan(
     req: DraftPlanRequest,
+    request: Request,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> AnalysisDetailOut:
+    from edrak.i18n.localize import ui_language
+
+    form = req.form.model_copy(update={"language": ui_language(request)})
     row = await draft(
-        db, form=req.form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id,
+        db, form=form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id,
         analysis_id=req.analysis_id,
     )
     return await _detail(db, row)

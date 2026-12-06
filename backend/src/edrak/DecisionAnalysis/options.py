@@ -220,7 +220,7 @@ async def generate_options(context: dict[str, Any]) -> tuple[list[DecisionOption
     meta = context.get("input_metadata") or {}
     valid_metrics = {(m["metric_id"], (m.get("entity") or "").lower()) for m in (meta.get("metric_context") or [])}
     warnings: list[str] = []
-    model = get_structured(OptionsDraft, agent="orchestrator", temperature=0.3)
+    model = get_structured(OptionsDraft, agent="orchestrator", temperature=0.3, prose=True)
     prompt, feedback = _prompt(context), ""
     for attempt in range(2):
         try:

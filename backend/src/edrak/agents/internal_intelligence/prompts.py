@@ -109,6 +109,7 @@ OUTPUT JSON SCHEMA:
   "findings": [
     {
       "statement": "One concise, scoped, grounded sentence with zero placeholders.",
+      "statement_ar": "The same statement in Arabic. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
       "category": "product_feature" | "pricing_packaging" | "positioning" | "market_signal" | "other",
       "claim_type": "verified_fact" | "internal_claim" | "vendor_claim",
       "scope": "e.g. a named product | a named tier | a named market | all | not specified",
@@ -128,6 +129,10 @@ OUTPUT JSON SCHEMA:
   "gaps": [
     "gap statement 1",
     "gap statement 2"
+  ],
+  "gaps_ar": [
+    "Arabic translation of gap statement 1. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    "Arabic translation of gap statement 2, in the same order as gaps."
   ],
   "conflicts": [
     {

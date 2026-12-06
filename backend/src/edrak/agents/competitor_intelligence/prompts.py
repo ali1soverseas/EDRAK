@@ -443,6 +443,7 @@ FINDING CONTENT
   both provide AI support for implementing changes"), never a strategic claim.
 
 - One finding per distinct fact. Do not duplicate.
+- When you fill finding, also fill finding_ar with the same sentence in Arabic. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.
 
 - If the evidence does not support a requirement, produce no finding for it.
 

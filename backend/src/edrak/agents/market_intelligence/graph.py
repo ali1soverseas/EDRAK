@@ -256,6 +256,7 @@ def worker_result_from_state(
         findings.append(
             Finding(
                 statement=claim,
+                statement_ar=(item.get("claim_ar") or "").strip(),
                 category=FindingCategory.MARKET_SIGNAL,
                 evidence_refs=refs,
                 confidence=confidence_value,
@@ -267,8 +268,13 @@ def worker_result_from_state(
     summary = report.get("task_summary") or {}
     skipped = summary.get("skipped", 0)
     gaps = [gap for gap in (report.get("gaps") or state.get("market_gaps") or []) if gap]
+    gaps_ar = [item.strip() if isinstance(item, str) else "" for item in (report.get("gaps_ar") or [])]
+    if len(gaps_ar) < len(gaps):
+        gaps_ar.extend([""] * (len(gaps) - len(gaps_ar)))
+    gaps_ar = gaps_ar[: len(gaps)]
     if not findings and not gaps:
         gaps = ["No market findings were produced."]
+        gaps_ar = [""]
 
     if not findings:
         status = WorkerStatus.NO_EVIDENCE if (skipped or gaps) else WorkerStatus.FAILED
@@ -290,6 +296,7 @@ def worker_result_from_state(
         findings=findings,
         evidence=evidence,
         gaps=gaps,
+        gaps_ar=gaps_ar,
         confidence=round(confidence, 2),
         started_at=started,
         completed_at=utcnow(),

@@ -6,12 +6,13 @@ and feat/optimized_version (num_predict/timeout argument names, per-provider key
 Both argument spellings are accepted so workers from either branch call it unchanged.
 """
 
+import contextvars
 import json
 import logging
 import os
 import re
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
@@ -19,6 +20,69 @@ from langchain_openai import ChatOpenAI
 from edrak.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# The language a run writes its user-facing prose in. Set once per run or request.
+OUTPUT_LANG: contextvars.ContextVar[str] = contextvars.ContextVar("edrak_output_lang", default="en")
+
+ARABIC_PROSE = (
+    "Write every human-readable string value in Modern Standard Arabic. Keep JSON keys, "
+    "enum values, ids, numbers, URLs, metric names, and company, product, and people names unchanged."
+)
+# A field such as statement_ar or gaps_ar: an Arabic twin of an English field.
+_TWIN_FIELD = re.compile(r"\b[a-z]+(?:_[a-z]+)*_ar\b")
+SKIP_TWINS = (
+    "This run is in English: leave every field whose name ends in _ar empty "
+    "(an empty string or an empty list). Do not write Arabic."
+)
+
+
+def set_output_language(lang: str | None) -> contextvars.Token:
+    """Set the prose language for this task and the tasks it starts."""
+    return OUTPUT_LANG.set("ar" if str(lang or "").lower().startswith("ar") else "en")
+
+
+def language_instruction() -> str:
+    """The extra system line a prose call needs, or an empty string."""
+    return ARABIC_PROSE if OUTPUT_LANG.get() == "ar" else ""
+
+
+def _messages(input: Any) -> Any:
+    if isinstance(input, str):
+        return [{"role": "user", "content": input}]
+    if isinstance(input, list):
+        return list(input)
+    if hasattr(input, "to_messages"):
+        return input.to_messages()
+    return None
+
+
+def _with_twin_rule(input: Any) -> Any:
+    """On an English run, tell a call with Arabic twin fields to leave them empty.
+
+    Arabic twins are only read on an Arabic run, so an English run does not pay for them.
+    """
+    if OUTPUT_LANG.get() == "ar" or not _TWIN_FIELD.search(str(input)):
+        return input
+    messages = _messages(input)
+    if messages is None:
+        return input
+    return [*messages, {"role": "user", "content": SKIP_TWINS}]
+
+
+def _with_language(input: Any) -> Any:
+    """Prepend the Arabic prose line to a message list or a plain prompt."""
+    line = language_instruction()
+    if not line:
+        return input
+    if isinstance(input, str):
+        return [{"role": "system", "content": line}, {"role": "user", "content": input}]
+    if isinstance(input, list):
+        return [{"role": "system", "content": line}, *input]
+    if hasattr(input, "to_messages"):
+        from langchain_core.messages import SystemMessage
+
+        return [SystemMessage(content=line), *input.to_messages()]
+    return input
 
 
 class EdrakChat(ChatOpenAI):
@@ -28,11 +92,20 @@ class EdrakChat(ChatOpenAI):
     generation is linked to that Langfuse prompt version, or records ``prompt_source:
     code_default`` and the prompt name. With Langfuse inactive this is a plain ChatOpenAI.
     Structured output and tool binding go through ``invoke``/``ainvoke`` too.
+
+    ``edrak_prose`` marks a user-facing writer: its strings follow OUTPUT_LANG.
+    Other calls keep English and skip Arabic twin fields on an English run.
     """
+
+    edrak_prose: bool = False
+
+    def _language(self, input: Any) -> Any:
+        return _with_language(input) if self.edrak_prose else _with_twin_rule(input)
 
     def invoke(self, input, config=None, **kwargs):  # noqa: A002 - LangChain's signature
         from edrak.core.prompts import invoke_with_prompt_link
 
+        input = self._language(input)
         return invoke_with_prompt_link(
             lambda value, cfg: ChatOpenAI.invoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
         )
@@ -40,6 +113,7 @@ class EdrakChat(ChatOpenAI):
     async def ainvoke(self, input, config=None, **kwargs):  # noqa: A002
         from edrak.core.prompts import ainvoke_with_prompt_link
 
+        input = self._language(input)
         return await ainvoke_with_prompt_link(
             lambda value, cfg: ChatOpenAI.ainvoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
         )
@@ -197,6 +271,7 @@ def get_chat_model(
     callbacks: Optional[list] = None,
     num_predict: Optional[int] = None,
     timeout: Optional[float] = None,
+    prose: bool = False,
 ) -> EdrakChat:
     """The chat model every component uses.
 
@@ -297,6 +372,7 @@ def get_chat_model(
         max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
         timeout=timeout_seconds if timeout_seconds is not None else configured_timeout,
         max_retries=2,
+        edrak_prose=prose,
         **extra_kwargs,
     )
 
@@ -341,8 +417,11 @@ def get_structured(
     timeout: Optional[float] = None,
     provider: Optional[str] = None,
     max_tokens: Optional[int] = None,
+    prose: bool = False,
 ):
     """A model bound to `schema` for structured output.
+
+    `prose=True` marks a user-facing writer: its strings follow the run's OUTPUT_LANG.
 
     The schema is also restated in the prompt to keep the requested object
     shape explicit for NVIDIA's OpenAI-compatible endpoint.
@@ -361,7 +440,7 @@ def get_structured(
 
     runnable = get_chat_model(
         model, agent=effective_agent, temperature=temperature,
-        timeout_seconds=timeout, provider=provider,
+        timeout_seconds=timeout, provider=provider, prose=prose,
     ).with_structured_output(
         schema, method=method, max_tokens=max_tokens or DEFAULT_MAX_TOKENS
     )
@@ -376,6 +455,7 @@ def get_json_object(
     model: Optional[str] = None,
     temperature: Optional[float] = None,
     callbacks: Optional[list] = None,
+    prose: bool = False,
 ) -> dict:
     """Ask for a JSON object and return it as a dict.
 
@@ -396,7 +476,7 @@ def get_json_object(
 
     cfg = {"metadata": trace_meta, "tags": [agent_tag]}
     message = get_chat_model(
-        model, agent=effective_agent, temperature=temperature, callbacks=callbacks
+        model, agent=effective_agent, temperature=temperature, callbacks=callbacks, prose=prose
     ).invoke(
         [{"role": "system", "content": system}, {"role": "user", "content": user}],
         config=cfg,

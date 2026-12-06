@@ -28,6 +28,10 @@ class TaskPlan(BaseModel):
 
 class AnalysisClaim(BaseModel):
     claim: str = ""
+    claim_ar: str = Field(
+        default="",
+        description="Arabic translation of claim. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
     quote: str = ""
 
 
@@ -39,8 +43,15 @@ class Conclusion(BaseModel):
     """Closing sentences. Each one may only reuse figures from accepted claims."""
 
     comparison: str = ""
+    comparison_ar: str = ""
     momentum: str = ""
+    momentum_ar: str = ""
     implication: str = ""
+    implication_ar: str = ""
+    gaps_ar: list[str] = Field(
+        default_factory=list,
+        description="Arabic translation of each GAPS line, in the same order. Keep company names, product codes, numbers, and URLs in English. Do not add numbers.",
+    )
 
 
 def schema_text(model: type[BaseModel]) -> str:

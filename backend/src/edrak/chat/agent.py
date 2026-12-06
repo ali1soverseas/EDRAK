@@ -90,6 +90,7 @@ def _system(actions: list[str], *, scope: str, has_briefs: bool) -> str:
         "the web, and say that running an analysis would research and verify it.")
     return f"""You are Ask Edrak, a conversational assistant inside Edrak, a decision-intelligence product.
 You help one company understand its competitors, markets, customers and its own decision briefs.
+Write the answer in the language of the question. Write tool queries in English.
 
 Tools (one per step, at most {MAX_TOOL_STEPS} steps before you must answer):
 {tool_lines}

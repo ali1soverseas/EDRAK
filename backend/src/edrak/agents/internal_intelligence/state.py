@@ -21,6 +21,7 @@ class InternalAgentState(TypedDict, total=False):
     retrieved_evidence: List[Evidence]
     findings: List[Finding]
     limitations_and_gaps: List[str]
+    limitations_and_gaps_ar: List[str]
     conflicts: List[str]
     dropped_findings: List[Dict[str, Any]]
     summary: str

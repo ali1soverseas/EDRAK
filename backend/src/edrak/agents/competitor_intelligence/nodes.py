@@ -3246,6 +3246,12 @@ def build_worker_result(
         return evidence_for[key]
 
     worker_findings: List[Finding] = []
+    def _arabic_twin(raw: dict, statement: str, competitor: str) -> str:
+        arabic = " ".join((raw.get("finding_ar") or "").split())
+        if arabic and competitor and statement.startswith(f"{competitor}: ") and not arabic.startswith(competitor):
+            arabic = f"{competitor}: {arabic}"
+        return arabic
+
     for raw in verified_findings:
         statement = (raw.get("finding") or "").strip()
         competitor = raw.get("competitor", "")
@@ -3270,7 +3276,8 @@ def build_worker_result(
         if confidence is None:
             confidence = calculate_finding_confidence(raw, source_index_for(search_results, competitor))
         worker_findings.append(
-            Finding(statement=statement, category=category, evidence_refs=refs, confidence=confidence)
+            Finding(statement=statement, statement_ar=_arabic_twin(raw, statement, competitor),
+                    category=category, evidence_refs=refs, confidence=confidence)
         )
 
     # The comparison: one positioning finding per established cell, plus the matrix itself.

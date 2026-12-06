@@ -13,13 +13,13 @@ import { api } from "../services/api";
 const briefNumber = (n: number) => String(n).padStart(4, "0");
 
 export function Report() {
-  const { t, dir } = useI18n();
+  const { t, dir, lang } = useI18n();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const versionParam = searchParams.get("version");
   const version = versionParam === null ? undefined : Number(versionParam);
-  const brief = useAsync(() => api.getBrief(id, version), [id, version]);
+  const brief = useAsync(() => api.getBrief(id, version), [id, version, lang]);
   const data = brief.data;
   const container = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);

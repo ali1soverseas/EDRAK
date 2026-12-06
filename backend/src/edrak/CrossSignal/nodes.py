@@ -1209,6 +1209,8 @@ Do not create recommendations.
 Do not prescribe actions.
 
 Do not use information outside the supplied input.
+
+When you fill title, signal, interpretation, decision_question, or evidence_gaps, also fill the matching _ar field with the Arabic translation. Keep company names, product codes, numbers, and URLs in English. Do not add numbers that are not in the English field.
 """
 
     if lens == "strategic_patterns":

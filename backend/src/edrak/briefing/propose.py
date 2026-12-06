@@ -144,7 +144,8 @@ def _prompt(cards: list[dict[str, Any]], signals: list[dict[str, Any]], framing:
         "the work and not advice.\n"
         f"NOT FOUND (say nothing about these in the headline or anywhere): {', '.join(unmet) or 'none'}\n"
         "why_it_matters names who is affected and the concrete consequence to watch. It must not restate the signal or "
-        "repeat another signal's text.\n" + (f"{feedback}\n" if feedback else "") + "\n"
+        "repeat another signal's text.\n"
+        + (f"{feedback}\n" if feedback else "") + "\n"
         f"KEY FIGURES (use their tokens in the headline):\n{top or '- none verified yet'}\n\n"
         f"SIGNALS (write why_it_matters for each, id as given):\n{sigs or '- none'}\n\n"
         f"CARDS (write headline and why_visual for each):\n" + "\n".join(lines)
@@ -156,11 +157,12 @@ def propose_copy(cards: list[dict[str, Any]], signals: list[dict[str, Any]], str
     from edrak.core.llm import get_structured, schema_instruction
 
     try:
-        model = get_structured(ProposedCopy, agent="orchestrator", temperature=0.2)
+        model = get_structured(ProposedCopy, agent="orchestrator", temperature=0.2, prose=True)
         return model.invoke([_prompt(cards, signals, framing, goal, names, strip, unmet, feedback), schema_instruction(ProposedCopy)])
     except Exception as exc:  # noqa: BLE001
         logger.info("Brief copy proposal failed: %s", exc)
         return None
+
 
 
 def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signals: list[dict[str, Any]], metrics: dict[str, dict[str, Any]],
@@ -179,7 +181,22 @@ def apply_copy(copy: Optional[ProposedCopy], cards: list[dict[str, Any]], signal
             rejected.append(card["card_key"])
         defn = reg.get(card.get("metric_id"))
         card["headline"] = headline or card["title"]
-        card["why_visual"] = why or (f"{defn.visual} is the fixed visual for {defn.label()}." if defn else None)
+        if headline or not card.get("title_key"):
+            card.pop("headline_key", None)
+            card.pop("headline_params", None)
+        else:
+            card["headline_key"] = card["title_key"]
+            card["headline_params"] = card.get("title_params") or {}
+        if why:
+            card["why_visual"] = why
+            card.pop("why_visual_key", None)
+            card.pop("why_visual_params", None)
+        elif defn:
+            card["why_visual"] = f"{defn.visual} is the fixed visual for {defn.label()}."
+            card["why_visual_key"] = "brief.fixedVisual"
+            card["why_visual_params"] = {"visual": defn.visual, "metric": defn.label(), "metric_ar": defn.label("ar")}
+        else:
+            card["why_visual"] = None
     by_sig = {s.signal_id: s for s in (copy.signals if copy else [])}
     written: list[str] = []
     for sig in signals:

@@ -8,7 +8,9 @@ in the v0.2 layout with its data carried over (see migrate_v1.py).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
+import re
 import sqlite3
 import threading
 from contextlib import asynccontextmanager
@@ -113,6 +115,46 @@ def _apply_additions(path: Path) -> None:
         from edrak.company_research.seed_keys import seed_fact_keys
 
         seed_fact_keys(conn)
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS text_translations (
+              source_hash text NOT NULL,
+              target_lang text NOT NULL DEFAULT 'ar',
+              source_text text NOT NULL,
+              translated_text text NOT NULL,
+              created_at text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+              PRIMARY KEY (source_hash, target_lang)
+            );
+            """
+        )
+        # Drop rows the reader ignores: old translator keys, and Arabic that failed the checks.
+        try:
+            rows = conn.execute(
+                "SELECT source_hash, target_lang, source_text, translated_text FROM text_translations"
+            ).fetchall()
+            for source_hash, target_lang, source_text, translated_text in rows:
+                arabic = str(translated_text or "").strip()
+                source = str(source_text or "")
+                lang = "" if target_lang == "ar" else f"\n{target_lang}"
+                live = {
+                    hashlib.sha256((source + lang + "\nv3").encode("utf-8")).hexdigest(),
+                    hashlib.sha256((source + "\noption" + lang + "\nv3").encode("utf-8")).hexdigest(),
+                }
+                dropped_acronym = any(token not in arabic for token in re.findall(r"\b[A-Z]{2,}\b", source))
+                stale = source_hash not in live
+                unusable = (
+                    not arabic
+                    or arabic == source.strip()
+                    or not re.search(r"[\u0600-\u06FF]", arabic)
+                    or dropped_acronym
+                )
+                if stale or unusable:
+                    conn.execute(
+                        "DELETE FROM text_translations WHERE source_hash = ? AND target_lang = ?",
+                        (source_hash, target_lang),
+                    )
+        except Exception:
+            pass
         conn.commit()
     finally:
         conn.close()

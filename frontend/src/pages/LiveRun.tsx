@@ -10,6 +10,7 @@ import { Overlay } from "../components/ui/Overlay";
 import { ProgressBar } from "../components/ui/Progress";
 import { WorkerBadge } from "../components/ui/WorkerBadge";
 import { useI18n, type TKey } from "../i18n";
+import { usePhrase } from "../lib/phrase";
 import { useNow, usePolled } from "../lib/hooks";
 import { useStickToBottom } from "../lib/useStickToBottom";
 import { USE_CASE_META } from "../lib/usecases";
@@ -94,6 +95,7 @@ function TaskChip({ state }: { state: RunTaskView["state"] }) {
 
 function WorkerCard({ task, open, onToggle }: { task: RunTaskView; open: boolean; onToggle: () => void }) {
   const { t, tn, formatTimeSeconds, formatNumber } = useI18n();
+  const phrase = usePhrase();
   const logRef = useStickToBottom<HTMLDivElement>(task.log.length);
   const meta = WORKER_META[task.worker];
   const color = task.state === "failed" ? "var(--bad)" : meta.color;
@@ -108,7 +110,7 @@ function WorkerCard({ task, open, onToggle }: { task: RunTaskView; open: boolean
             <TaskChip state={task.state} />
           </div>
           <div className="s13 t2 ellip" dir="auto">
-            {task.activity}
+            {phrase(task.activity, task.activity_key, task.activity_params)}
             {task.state === "running" && <span className="caret" aria-hidden="true" />}
           </div>
         </div>
@@ -139,7 +141,7 @@ function WorkerCard({ task, open, onToggle }: { task: RunTaskView; open: boolean
                 {formatTimeSeconds(entry.at)}
               </span>
               <span dir="auto" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                {entry.text}
+                {phrase(entry.text, entry.text_key ?? entry.key, entry.params)}
               </span>
             </div>
           ))}
@@ -157,6 +159,7 @@ function WorkerCard({ task, open, onToggle }: { task: RunTaskView; open: boolean
 
 function VerificationCard({ run }: { run: RunView }) {
   const { t, formatTimeSeconds, formatNumber } = useI18n();
+  const phrase = usePhrase();
   const log = run.verification_log ?? [];
   const logRef = useStickToBottom<HTMLDivElement>(log.length);
   const showLog = run.verification === "running" && log.length > 0;
@@ -165,7 +168,7 @@ function VerificationCard({ run }: { run: RunView }) {
   const reported = run.tasks.length - failed;
 
   let body: string;
-  if (run.verification === "running") body = run.verification_activity || t("run.verify.running");
+  if (run.verification === "running") body = phrase(run.verification_activity || "", run.verification_activity_key, run.verification_activity_params) || t("run.verify.running");
   else if (run.verification === "done") body = t("run.verify.done");
   else if (allIn && failed > 0 && reported > 0) body = t("run.verify.next", { reported, total: run.tasks.length });
   else if (run.state === "failed" || run.state === "cancelled") body = t("run.verify.skipped");
@@ -211,7 +214,7 @@ function VerificationCard({ run }: { run: RunView }) {
                 {formatTimeSeconds(entry.at)}
               </span>
               <span dir="auto" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                {entry.text}
+                {phrase(entry.text, entry.key, entry.params)}
               </span>
             </div>
           ))}
@@ -223,6 +226,7 @@ function VerificationCard({ run }: { run: RunView }) {
 
 function EventRow({ event }: { event: RunEvent }) {
   const { t, formatTime } = useI18n();
+  const phrase = usePhrase();
   let source = event.source;
   if (event.source === "supervisor") {
     source = t("run.log.supervisor");
@@ -238,7 +242,7 @@ function EventRow({ event }: { event: RunEvent }) {
   const callout = event.callout;
   const isDecision = event.kind === "failure" || event.kind === "decision";
 
-  const text = callout?.highlight && callout.text.includes(callout.highlight)
+  const text = callout?.highlight && !callout.text_key && callout.text.includes(callout.highlight)
     ? (() => {
         const start = callout.text.indexOf(callout.highlight);
         return (
@@ -249,7 +253,7 @@ function EventRow({ event }: { event: RunEvent }) {
           </>
         );
       })()
-    : callout?.text;
+    : phrase(callout?.text ?? "", callout?.text_key, callout?.text_params);
 
   return (
     <div className="row as g12">
@@ -259,7 +263,7 @@ function EventRow({ event }: { event: RunEvent }) {
       <div className="grow">
         <div className="row g6 s12 t3">{source}</div>
         <div className="s13 lh14" dir="auto" style={{ marginTop: 2 }}>
-          {event.message}
+          {phrase(event.message, event.message_key, event.message_params)}
         </div>
         {callout && (
           <div
@@ -313,6 +317,7 @@ function CancelDialog({ onConfirm, onClose, busy }: { onConfirm: () => void; onC
 /** Checkpoint 2: what verification concluded, and the person's decision. */
 function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
   const L = useL();
+  const phrase = usePhrase();
   const review = run.review!;
   const [tasks, setTasks] = useState(review.proposed_tasks);
   const [note, setNote] = useState("");
@@ -341,7 +346,7 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
         <span className="s13" style={{ opacity: 0.8 }}>{L(`${review.findings_verified} of ${review.findings_total} findings verified`, `${review.findings_verified} من ${review.findings_total} نتيجة موثقة`)}</span>
       </div>
       <h2 className="disp" style={{ margin: 0, fontSize: 24 }}>{L("Review what was found before the brief is written.", "راجع ما وُجد قبل كتابة الموجز.")}</h2>
-      <p style={{ margin: 0, opacity: 0.85 }} dir="auto">{review.summary}</p>
+      <p style={{ margin: 0, opacity: 0.85 }} dir="auto">{phrase(review.summary, review.summary_key, review.summary_params)}</p>
       {((review as { missing_metrics?: { metric_id: string; entity: string; reason: string | null }[] }).missing_metrics ?? []).length > 0 && (
         <div className="stack gap4">
           <b className="s13">{L("Required figures still missing", "أرقام مطلوبة ما زالت ناقصة")}</b>
@@ -483,11 +488,11 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
 }
 
 export function LiveRun() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const L = useL();
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const run = usePolled(() => api.getRun(id), [id], {
+  const run = usePolled(() => api.getRun(id), [id, lang], {
     intervalMs: POLL_MS,
     stopWhen: (value) => value.state !== "running",
   });
@@ -545,6 +550,12 @@ export function LiveRun() {
       <>
         {chrome}
         <div className="col g20" aria-busy="true">
+          <div className="row g10">
+            <span className="spin-fast" aria-hidden="true">
+              <Icon name="refresh" size={18} />
+            </span>
+            <span className="b6 s15">{t("run.step.running")}</span>
+          </div>
           <div className="shim" style={{ height: 56, width: 520 }} />
           <div className="shim" style={{ height: 96 }} />
           <div className="row g24 as">

@@ -142,7 +142,9 @@ def analysis_prompt(
         "6. If the task asks about a narrower market than the quote measures, keep the "
         "number and do not rename it to the narrower market.\n"
         "7. If the source has no relevant fact, return an empty claims list.\n"
-        "8. Do not write 'Data retrieved for' and do not restate the task.\n\n"
+        "8. Do not write 'Data retrieved for' and do not restate the task.\n"
+        "9. When you fill claim, also fill claim_ar with the same sentence in Arabic. "
+        "Keep company names, product codes, numbers, and URLs in English. Do not add numbers.\n\n"
         "Return ONLY valid JSON matching this schema:\n"
         f"{schema_text(AnalysisReply)}\n"
     )
@@ -167,7 +169,11 @@ def conclude_prompt(goal: str, context: str, claims: str, gaps: list[str]) -> st
         "implication: one sentence on what the accepted claims mean for the company "
         "and the customers named in the business context. Add no price, percent, or "
         "year. If the context names no company, leave implication empty.\n"
-        "Leave a field empty when the accepted claims do not support it.\n\n"
+        "Leave a field empty when the accepted claims do not support it.\n"
+        "When you fill comparison, momentum, or implication, also fill comparison_ar, "
+        "momentum_ar, or implication_ar with the same sentence in Arabic. Fill gaps_ar "
+        "with one Arabic line for each GAPS line, in the same order. Keep company names, "
+        "product codes, numbers, and URLs in English. Do not add numbers.\n\n"
         "Return ONLY valid JSON matching this schema:\n"
         f"{schema_text(Conclusion)}\n"
     )

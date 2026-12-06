@@ -135,6 +135,10 @@ async def list_alerts(
     for r in rows:
         r["evidence"] = await fetch_all(db, """SELECT e.uid, e.display_no, e.source_title, e.source_url FROM alert_evidence ae
                                                JOIN evidence e ON e.uid = ae.evidence_uid WHERE ae.alert_id = ?""", (r["id"],))
+    from edrak.i18n.phrases import classify_alert
+
+    for row in rows:
+        classify_alert(row)
     digests = await fetch_all(db, "SELECT * FROM digests WHERE workspace_id = ? ORDER BY week_start DESC LIMIT 8", (session.workspace.workspace_id,))
     return {"alerts": rows, "digests": digests}
 

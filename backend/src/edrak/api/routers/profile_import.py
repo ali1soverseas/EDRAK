@@ -10,6 +10,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, ValidationError
 
 from edrak.api.deps import get_current_session
+from pydantic import BaseModel
+
 from edrak.api.schemas import SessionOut
 from edrak.company_profile import ProfileDraft, ProfileExtractionError, ProfileLLMError
 from edrak.company_profile.pdf_import import PdfRejected, import_profile_from_pdf
@@ -43,6 +45,15 @@ def _clean_strings(value: Any) -> list[str]:
     return result
 
 
+async def _shown(draft: ProfileDraft) -> ProfileDraft:
+    """Dictionary keys for fixed warnings. Drafted notes stay as stored."""
+    from edrak.i18n.phrases import classify_warning
+
+    return draft.model_copy(update={
+        "warning_items": [classify_warning(warning) for warning in draft.warnings],
+    })
+
+
 def _model_failure(exc: Exception) -> HTTPException:
     """The 502 for a failed model step, shared by every importer."""
     if isinstance(exc, ProfileLLMError):
@@ -62,7 +73,7 @@ async def import_profile_url(
     session: SessionOut = Depends(get_current_session),
 ) -> ProfileDraft:
     try:
-        return await import_profile_from_url(body.url)
+        return await _shown(await import_profile_from_url(body.url))
     except UrlBlocked as exc:
         raise HTTPException(status_code=422, detail={"code": "invalid_url", "message": str(exc)}) from exc
     except SiteUnreachable as exc:
@@ -80,7 +91,7 @@ async def import_profile_pdf(
     limit = settings.PROFILE_IMPORT_PDF_MAX_MB * 1024 * 1024
     content = await file.read(limit + 1)
     try:
-        return await import_profile_from_pdf(content)
+        return await _shown(await import_profile_from_pdf(content))
     except PdfRejected as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
     except (ProfileLLMError, ProfileExtractionError) as exc:
