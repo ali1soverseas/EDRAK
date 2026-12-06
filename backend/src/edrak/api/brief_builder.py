@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from edrak.core.llm import OUTPUT_LANG
 from edrak.contracts import (
     BusinessRequest,
     Evidence,
@@ -421,6 +422,7 @@ def build_brief(
         "title": title or request.goal,
         "question": request.goal,
         "use_case": use_case,
+        "language": OUTPUT_LANG.get(),
         "created_at": created_at,
         "requested_by": requested_by,
         "partial": is_partial,

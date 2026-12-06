@@ -137,6 +137,7 @@ def make_analyze_node(model: BaseChatModel | None = None):
         if model is not None
         else get_chat_model(
             agent="orchestrator",
+            prose=True,
             temperature=0.0,
             num_predict=LONG_FORM_NUM_PREDICT,
         )

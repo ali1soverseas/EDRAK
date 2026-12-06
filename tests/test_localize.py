@@ -498,7 +498,7 @@ def test_fallback_plan_goals_translate_and_keep_the_question(research_db_path):
 
 def test_a_live_run_returns_before_the_model_translates(research_db_path, monkeypatch):
     scheduled: list[str] = []
-    monkeypatch.setattr("edrak.i18n.localize._schedule_lines", lambda lines: scheduled.extend(lines))
+    monkeypatch.setattr("edrak.i18n.localize._schedule_lines", lambda lines, *a, **k: scheduled.extend(lines))
 
     async def story(db):
         return await localize_display(

@@ -20,7 +20,7 @@ Rules:
 4. Keep each assignment bounded and concrete. Avoid broad "cover everything" goals.
 5. Do not author company profile, business context, parent_request_id, task_id, or timestamps. Those are stamped deterministically by the system.
 6. Prefer the minimal set that covers the stated objective, competitors and markets.
-7. Write each goal as the question that worker answers, in plain language, naming the competitors, markets or offering it concerns.
+7. Write each goal as the question that worker answers, in plain English (even when the business goal is written in Arabic), naming the competitors, markets or offering it concerns.
 8. If the user rejected a previous plan, the feedback is given below: the new plan must address it.
 
 Output format (exact JSON):

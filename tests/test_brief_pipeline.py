@@ -143,48 +143,27 @@ def test_model_text_with_a_bare_number_is_rejected_and_tokens_render_from_the_ta
     assert render_text("Prices are higher", metrics, ["Fawry"], need_entity=True) is None
 
 
-def test_arabic_copy_is_rendered_and_a_missing_twin_still_validates():
-    from edrak.i18n.localize import drain_translations
-
-    drain_translations()
-    bare = ProposedCopy(headline="Fawry leads on price")
-    assert bare.headline_ar == "" and bare.cards == [] and bare.signals == []
-
+def test_arabic_copy_is_written_natively_and_numbers_still_come_from_tokens():
+    """An Arabic run writes the copy in Arabic. Tokens are still the only way to state a figure."""
+    assert not any(name.endswith("_ar") for name in ProposedCopy.model_fields)
     uid = "c" * 32
     metrics = {uid: {"value": 19, "unit": "USD"}}
     copy = ProposedCopy(
-        headline=f"Fawry charges {{m:{uid}}} per seat",
-        headline_ar=f"Fawry تتقاضى {{m:{uid}}} لكل مقعد",
-        cards=[CardCopy(
-            card_key="price",
-            headline=f"Fawry at {{m:{uid}}}",
-            headline_ar=f"Fawry عند {{m:{uid}}}",
-            why_visual="A bar shows the gap.",
-            why_visual_ar="عمود يوضح الفارق.",
-        )],
-        signals=[SignalCopy(
-            signal_id="s1",
-            why_it_matters=f"Fawry buyers pay {{m:{uid}}}",
-            why_it_matters_ar=f"مشترو Fawry يدفعون {{m:{uid}}}",
-        )],
+        headline=f"Fawry تتقاضى {{m:{uid}}} لكل مقعد",
+        cards=[CardCopy(card_key="price", headline=f"Fawry عند {{m:{uid}}}", why_visual="عمود يوضح الفارق.")],
+        signals=[SignalCopy(signal_id="s1", why_it_matters=f"مشترو Fawry يدفعون {{m:{uid}}}")],
     )
     cards = [{"card_key": "price", "title": "Price", "metric_id": "price_per_tier"}]
     sig = [{"signal_id": "s1", "title": "other", "signal": "other text", "interpretation": "", "implications": []}]
     headline, rejected = apply_copy(copy, cards, sig, metrics, ["Fawry"])
-    pairs = dict(drain_translations())
 
     assert rejected == []
-    assert headline == "Fawry charges $19 per seat"
-    assert pairs[headline] == "Fawry تتقاضى $19 لكل مقعد"
-    assert cards[0]["headline"] == "Fawry at $19"
-    assert pairs["Fawry at $19"] == "Fawry عند $19"
-    assert pairs["A bar shows the gap."] == "عمود يوضح الفارق."
-    assert sig[0]["why_it_matters"] == "Fawry buyers pay $19"
-    assert pairs["Fawry buyers pay $19"] == "مشترو Fawry يدفعون $19"
-
-    invented = ProposedCopy(headline="Fawry leads on price", headline_ar="Fawry يتقدم 99")
-    assert apply_copy(invented, [], [], {}, ["Fawry"])[0] == "Fawry leads on price"
-    assert drain_translations() == []
+    assert headline == "Fawry تتقاضى $19 لكل مقعد"
+    assert cards[0]["headline"] == "Fawry عند $19"
+    assert cards[0]["why_visual"] == "عمود يوضح الفارق."
+    assert sig[0]["why_it_matters"] == "مشترو Fawry يدفعون $19"
+    # An Arabic-Indic digit is still a typed number and is rejected.
+    assert apply_copy(ProposedCopy(headline="Fawry يتقدم ٩٩"), [], [], {}, ["Fawry"])[0] is None
 
 
 def test_cross_signal_without_arabic_still_validates_and_a_twin_is_remembered():

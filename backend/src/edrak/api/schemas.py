@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Literal, Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -126,6 +126,8 @@ class AnalysisForm(BaseModel):
     repeat_weekly: bool = False
     db_config: Optional[DatabaseConnectionConfig] = None
     api_config: Optional[RESTAPIConfig] = None
+    # The language the run writes its brief in. Set from the page language when drafted.
+    language: Literal["en", "ar"] = "en"
 
 
 class DraftPlanRequest(BaseModel):

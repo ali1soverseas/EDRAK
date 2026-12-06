@@ -8,7 +8,7 @@ from datetime import date
 from typing import Any, Optional
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import Request, APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 from edrak.action_plan.contracts import ActionPlan
@@ -102,6 +102,10 @@ def _present(row: dict[str, Any], versions: Optional[list[dict[str, Any]]] = Non
 
 
 async def _generate(plan_id: str, brief_doc: dict[str, Any], option: dict[str, Any], note: Optional[str]) -> None:
+    from edrak.core.llm import set_output_language
+
+    # The plan is written in the brief's language; to_thread carries this context.
+    set_output_language(brief_doc.get("language"))
     try:
         plan = await asyncio.to_thread(draft_plan, brief_doc, option, note)
         errors, warnings = check(plan)
@@ -165,12 +169,19 @@ def check_plan_text(text: str) -> Optional[str]:
 
 
 @router.get("/action-plans/{plan_id}")
-async def get_plan(plan_id: str, session: SessionOut = Depends(get_current_session), db: aiosqlite.Connection = Depends(get_db_conn)) -> dict[str, Any]:
+async def get_plan(plan_id: str, request: Request, session: SessionOut = Depends(get_current_session),
+                   db: aiosqlite.Connection = Depends(get_db_conn)) -> dict[str, Any]:
+    from edrak.i18n.localize import ACTION_KEYS, localize_generated, ui_language
+
     row = await plans_repo.get(db, plan_id, session.workspace.workspace_id)
     if not row:
         raise HTTPException(status_code=404, detail="not_found")
     versions = [r for r in await plans_repo.for_brief(db, row["brief_id"]) if r["option_key"] == row["option_key"]]
-    return _present(row, versions)
+    out = _present(row, versions)
+    if isinstance(out.get("document"), dict):
+        out["document"] = await localize_generated(db, out["document"], ui_language(request), keys=ACTION_KEYS,
+                                                   fill=False, await_model=True)
+    return out
 
 
 @router.put("/action-plans/{plan_id}")

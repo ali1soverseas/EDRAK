@@ -34,7 +34,8 @@ _INJECTION = [
 INJECTION = re.compile("|".join(f"(?:{p})" for p in _INJECTION), re.IGNORECASE | re.MULTILINE)
 
 # Invisible characters used to hide instructions inside otherwise normal text.
-HIDDEN_CHARS = re.compile("[​-‏‪-‮⁠-⁤﻿]")
+# LRM/RLM (U+200E/F) are ordinary in typed Arabic, so they are not counted.
+HIDDEN_CHARS = re.compile("[\u200b-\u200d\u202a-\u202e\u2060-\u2064\ufeff]")
 
 
 def injection_hits(text: str) -> list[str]:

@@ -269,7 +269,7 @@ def assemble(draft: PlanDraft, brief: dict[str, Any], option: dict[str, Any]) ->
 def draft_plan(brief: dict[str, Any], option: dict[str, Any], note: Optional[str] = None) -> ActionPlan:
     from edrak.core.llm import get_structured, schema_instruction
 
-    model = get_structured(PlanDraft, agent="orchestrator", temperature=0.3)
+    model = get_structured(PlanDraft, agent="orchestrator", temperature=0.3, prose=True)
     feedback = ""
     draft: Optional[PlanDraft] = None
     for _ in range(2):

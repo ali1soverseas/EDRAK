@@ -217,11 +217,15 @@ async def draft(
 @router.post("/draft", response_model=AnalysisDetailOut)
 async def draft_plan(
     req: DraftPlanRequest,
+    request: Request,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> AnalysisDetailOut:
+    from edrak.i18n.localize import ui_language
+
+    form = req.form.model_copy(update={"language": ui_language(request)})
     row = await draft(
-        db, form=req.form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id,
+        db, form=form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id,
         analysis_id=req.analysis_id,
     )
     return await _detail(db, row)

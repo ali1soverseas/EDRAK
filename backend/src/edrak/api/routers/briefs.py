@@ -53,10 +53,11 @@ async def get_brief(
             document["deck"] = build_deck(document)
         except Exception:  # noqa: BLE001 - the frontend falls back to the document's own fields
             pass
-    from edrak.i18n.localize import localize_display, localize_generated, ui_language
+    from edrak.i18n.localize import localize_display, localize_excerpts, localize_generated, ui_language
 
     lang = ui_language(request)
-    document = await localize_generated(db, document, lang)
+    document = await localize_generated(db, document, lang, await_model=True)
+    document = await localize_excerpts(db, document, lang)
     return await localize_display(db, document, lang, keys={"source_title"})
 
 
@@ -204,7 +205,7 @@ async def export_brief(
     defaults = await _fetch_one(db, "SELECT * FROM workspace_settings WHERE workspace_id = ?", (session.workspace.workspace_id,)) or {}
     inc_sources = bool(defaults.get("export_include_sources", 1)) if sources is None else sources
     inc_limits = bool(defaults.get("export_include_limitations", 1)) if limitations is None else limitations
-    from edrak.i18n.localize import localize_display, localize_generated, ui_language
+    from edrak.i18n.localize import localize_display, localize_excerpts, localize_generated, ui_language
 
     lang = ui_language(request)
     doc = {**row["document"], "brief_no": row["number"], "evidence_status": row["evidence_status"]}
@@ -218,10 +219,10 @@ async def export_brief(
         if plans:
             doc["action_plan"] = plans[0]["document"]
             doc["action_plan_status"] = plans[0]["status"]
-    doc = await localize_generated(db, doc, lang)
+    doc = await localize_generated(db, doc, lang, await_model=True)
+    doc = await localize_excerpts(db, doc, lang)
     doc = await localize_display(db, doc, lang, keys={"source_title"})
-    if lang == "ar":
-        doc["language"] = "ar"
+    doc["language"] = lang
     try:
         if fmt == "pdf":
             body = await exporter.to_pdf(doc, include_sources=inc_sources, include_limitations=inc_limits, lang=lang)
@@ -407,9 +408,11 @@ async def brief_evidence(
                    ON f.task_id = fe.task_id AND f.attempt = fe.attempt AND f.finding_id = fe.finding_id
                    WHERE fe.task_id = ? AND fe.attempt = ? AND fe.evidence_id = ?""",
             (r["task_id"], r["attempt"], r["evidence_id"]))
-    from edrak.i18n.localize import localize_generated, ui_language
+    from edrak.i18n.localize import localize_excerpts, localize_generated, ui_language
 
-    return await localize_generated(db, rows, ui_language(request), keys={"extracted_fact"})
+    lang = ui_language(request)
+    rows = await localize_generated(db, rows, lang, keys={"extracted_fact", "statement"}, await_model=True)
+    return await localize_excerpts(db, rows, lang)
 
 
 class AnnotationIn(BaseModel):

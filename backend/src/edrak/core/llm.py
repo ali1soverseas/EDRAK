@@ -155,6 +155,71 @@ _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
 # bind().invoke re-enters EdrakChat.invoke. The outer call owns the retry.
 _IN_CALL: contextvars.ContextVar[bool] = contextvars.ContextVar("edrak_llm_in_call", default=False)
 
+# The language a run writes its user-facing prose in. Set once per run or request.
+OUTPUT_LANG: contextvars.ContextVar[str] = contextvars.ContextVar("edrak_output_lang", default="en")
+
+ARABIC_PROSE = (
+    "Write every human-readable string value in Modern Standard Arabic. Keep JSON keys, "
+    "enum values, ids, numbers, URLs, metric names, and company, product, and people names unchanged."
+)
+
+
+def set_output_language(lang: str | None) -> contextvars.Token:
+    """Set the prose language for this task and the tasks it starts."""
+    return OUTPUT_LANG.set("ar" if str(lang or "").lower().startswith("ar") else "en")
+
+
+def language_instruction() -> str:
+    """The extra system line a prose call needs, or an empty string."""
+    return ARABIC_PROSE if OUTPUT_LANG.get() == "ar" else ""
+
+
+# A field such as statement_ar or gaps_ar: an Arabic twin of an English field.
+_TWIN_FIELD = re.compile(r"\b[a-z]+(?:_[a-z]+)*_ar\b")
+SKIP_TWINS = (
+    "This run is in English: leave every field whose name ends in _ar empty "
+    "(an empty string or an empty list). Do not write Arabic."
+)
+
+
+def _messages(input: Any) -> Any:
+    if isinstance(input, str):
+        return [{"role": "user", "content": input}]
+    if isinstance(input, list):
+        return list(input)
+    if hasattr(input, "to_messages"):
+        return input.to_messages()
+    return None
+
+
+def _with_twin_rule(input: Any) -> Any:
+    """On an English run, tell a call with Arabic twin fields to leave them empty.
+
+    Arabic twins are only read on an Arabic run, so an English run does not pay for them.
+    """
+    if OUTPUT_LANG.get() == "ar" or not _TWIN_FIELD.search(str(input)):
+        return input
+    messages = _messages(input)
+    if messages is None:
+        return input
+    return [*messages, {"role": "user", "content": SKIP_TWINS}]
+
+
+def _with_language(input: Any) -> Any:
+    """Prepend the Arabic prose line to a message list or a plain prompt."""
+    line = language_instruction()
+    if not line:
+        return input
+    if isinstance(input, str):
+        return [{"role": "system", "content": line}, {"role": "user", "content": input}]
+    if isinstance(input, list):
+        return [{"role": "system", "content": line}, *input]
+    if hasattr(input, "to_messages"):
+        from langchain_core.messages import SystemMessage
+
+        return [SystemMessage(content=line), *input.to_messages()]
+    return input
+
 
 def _transient(exc: BaseException) -> bool:
     """Rate limits, server errors, and dropped connections are worth another try."""
@@ -202,6 +267,8 @@ class EdrakChat(ChatOpenAI):
     """
 
     edrak_agent: str = ""
+    # User-facing writer. Follows OUTPUT_LANG; workers and planners stay English.
+    edrak_prose: bool = False
 
     def _config_for_agent(self, config: Optional[dict]) -> dict:
         cfg = dict(config or {})
@@ -285,6 +352,7 @@ class EdrakChat(ChatOpenAI):
         config, bind_kwargs = self._prepare_call(config, kwargs)
         if _IN_CALL.get():
             return self._once(input, config, kwargs, bind_kwargs)
+        input = _with_language(input) if self.edrak_prose else _with_twin_rule(input)
         token = _IN_CALL.set(True)
         try:
             return self._retry(lambda: self._once(input, config, kwargs, bind_kwargs))
@@ -295,6 +363,7 @@ class EdrakChat(ChatOpenAI):
         config, bind_kwargs = self._prepare_call(config, kwargs)
         if _IN_CALL.get():
             return await self._aonce(input, config, kwargs, bind_kwargs)
+        input = _with_language(input) if self.edrak_prose else _with_twin_rule(input)
         token = _IN_CALL.set(True)
         try:
             return await self._aretry(lambda: self._aonce(input, config, kwargs, bind_kwargs))
@@ -313,6 +382,7 @@ def get_chat_model(
     timeout: Optional[float] = None,
     callbacks: Optional[list] = None,
     provider: Optional[str] = None,
+    prose: bool = False,
 ) -> EdrakChat:
     """The chat model every component uses.
 
@@ -332,6 +402,7 @@ def get_chat_model(
             timeout=timeout or 180,
             max_retries=0,
             edrak_agent=agent or "",
+            edrak_prose=prose,
             callbacks=callbacks,
         )
     if chosen == "openrouter":
@@ -344,6 +415,7 @@ def get_chat_model(
             timeout=timeout or settings.OPENROUTER_TIMEOUT_S,
             max_retries=0,
             edrak_agent=agent or "",
+            edrak_prose=prose,
             callbacks=callbacks,
         )
     return EdrakChat(
@@ -355,6 +427,7 @@ def get_chat_model(
         timeout=timeout or settings.NVIDIA_TIMEOUT_S,
         max_retries=0,
         edrak_agent=agent or "",
+        edrak_prose=prose,
         callbacks=callbacks,
     )
 
@@ -386,8 +459,11 @@ def get_structured(
     method: str = "json_schema",
     timeout: Optional[float] = None,
     provider: Optional[str] = None,
+    prose: bool = False,
 ):
     """A model bound to `schema` for structured output.
+
+    `prose=True` marks a user-facing writer: its strings follow the run's OUTPUT_LANG.
 
     Defaults to `json_schema`, with the schema restated in the prompt by
     `schema_instruction`. Measured, not preferred: `function_calling`, the
@@ -400,7 +476,7 @@ def get_structured(
     through when the instruction is omitted.
     """
     runnable = get_chat_model(
-        model, agent=agent, temperature=temperature, timeout=timeout, provider=provider
+        model, agent=agent, temperature=temperature, timeout=timeout, provider=provider, prose=prose
     ).with_structured_output(schema, method=method)
     try:
         from edrak.core.observability import get_current_prompt_obj
@@ -420,6 +496,7 @@ def get_json_object(
     model: Optional[str] = None,
     temperature: Optional[float] = None,
     callbacks: Optional[list] = None,
+    prose: bool = False,
 ) -> dict:
     """Ask for a JSON object and return it as a dict.
 
@@ -433,7 +510,7 @@ def get_json_object(
     except Exception:
         cfg = None
     message = get_chat_model(
-        model, agent=agent, temperature=temperature, callbacks=callbacks
+        model, agent=agent, temperature=temperature, callbacks=callbacks, prose=prose
     ).invoke([{"role": "system", "content": system}, {"role": "user", "content": user}], config=cfg)
     text = message.content if isinstance(message.content, str) else json.dumps(message.content, ensure_ascii=False)
     text = text.strip()

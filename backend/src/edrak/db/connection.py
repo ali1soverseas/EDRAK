@@ -130,9 +130,10 @@ def _apply_additions(path: Path) -> None:
             ).fetchall()
             for source_hash, target_lang, source_text in rows:
                 source = str(source_text or "")
+                lang = "" if target_lang == "ar" else f"\n{target_lang}"
                 live = {
-                    hashlib.sha256((source + "\nv3").encode("utf-8")).hexdigest(),
-                    hashlib.sha256((source + "\noption\nv3").encode("utf-8")).hexdigest(),
+                    hashlib.sha256((source + lang + "\nv3").encode("utf-8")).hexdigest(),
+                    hashlib.sha256((source + "\noption" + lang + "\nv3").encode("utf-8")).hexdigest(),
                 }
                 if source_hash not in live:
                     conn.execute(

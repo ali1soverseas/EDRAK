@@ -1,8 +1,10 @@
-"""Arabic for brief prose, remembered once.
+"""Brief prose in the reader's language, translated once and cached.
 
-English stays the stored brief. The model returns the Arabic in the same JSON.
-A background task stores those pairs. An Arabic read substitutes the cache
-and does not load a translator. Chat, alerts, and plans stay English.
+A run writes its prose in the language it was started in. Workers and the
+cross-signal stage return Arabic twins in the same JSON on an Arabic run, and
+those pairs are stored first. A read in the other language substitutes the
+cache and translates whatever is still missing in one batched call per chunk,
+so each sentence costs one translation ever.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import copy
 import hashlib
 import logging
 import re
+import time
 from typing import Any
 
 import aiosqlite
@@ -25,7 +28,7 @@ logger = logging.getLogger(__name__)
 _TASKS: set[asyncio.Task[None]] = set()
 _PAIRS: list[tuple[str, str]] = []
 # Lines already handed to a background translation, so a poll every second does not start another.
-_LINE_INFLIGHT: set[str] = set()
+_LINE_INFLIGHT: set[tuple[str, str]] = set()
 _TITLE_INFLIGHT: set[str] = set()
 
 # Generated prose. A key that is not in this set is never sent to the model.
@@ -44,6 +47,13 @@ PROSE_KEYS = frozenset({
     "themes", "impacts",
     # Shown on brief cards and missed by the earlier key list.
     "label", "guardrail", "missing_information", "conflicts",
+    # Synthesis, comparison and option fields shown on the brief and the deck.
+    "implications", "patterns", "dominant_patterns", "takeaway", "target_position",
+    "dimension", "thesis", "strategic_relevance", "dependencies", "risk_relevance",
+    "opportunity_relevance", "decision_areas", "affected_business_areas", "relevance",
+    "areas_where_target_appears_ahead", "areas_where_competitors_appear_ahead",
+    "reads_as", "summary_text", "limits", "extracted_fact", "recommendation",
+    "risks", "assumptions", "watch", "finding", "claim",
 })
 
 # Unused PROSE_KEYS:
@@ -122,10 +132,29 @@ def _hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _cache_hash(text: str, *, option: bool = False) -> str:
-    """The v3 cache key. An option is hashed apart from the same words in a sentence."""
+def cache_hash(text: str, *, option: bool = False, target: str = "ar") -> str:
+    """The v3 cache key. An option is hashed apart from the same words in a sentence.
+
+    Arabic keeps the original key so rows stored earlier still match.
+    """
     marker = "\noption" if option else ""
-    return _hash(text + marker + "\nv3")
+    lang = "" if target == "ar" else f"\n{target}"
+    return _hash(text + marker + lang + "\nv3")
+
+
+_cache_hash = cache_hash
+
+
+def _target(lang: str | None) -> str:
+    return "ar" if str(lang or "").lower().startswith("ar") else "en"
+
+
+def _wants(text: str, target: str) -> bool:
+    """True when `text` is a sentence that still needs translating into `target`."""
+    if target == "ar":
+        return not skip_string(text) or fixed_arabic(text) is not None
+    value = text.strip()
+    return len(value) >= 2 and bool(_ARABIC.search(value)) and not _URL.fullmatch(value)
 
 
 def remember_translation(english: str, arabic: str) -> None:
@@ -205,8 +234,8 @@ def _strip_repeated_arabic(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", " ".join(kept)).strip()
 
 
-async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str]) -> dict[str, str]:
-    """Stored Arabic for these exact strings."""
+async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str], target: str = "ar") -> dict[str, str]:
+    """Stored translations into `target` for these exact strings."""
     found: dict[str, str] = {}
     pending = list(hashes.values())
     for start in range(0, len(pending), 80):
@@ -215,8 +244,8 @@ async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str]) -> dict
         rows = await fetch_all(
             db,
             f"SELECT source_hash, source_text, translated_text FROM text_translations "
-            f"WHERE target_lang = 'ar' AND source_hash IN ({marks})",
-            chunk,
+            f"WHERE target_lang = ? AND source_hash IN ({marks})",
+            [target, *chunk],
         )
         for row in rows:
             source = str(row["source_text"] or "")
@@ -226,15 +255,17 @@ async def _load_cached(db: aiosqlite.Connection, hashes: dict[str, str]) -> dict
     return found
 
 
-async def _store(db: aiosqlite.Connection, source: str, arabic: str, cache_key: str | None = None) -> None:
+async def _store(
+    db: aiosqlite.Connection, source: str, arabic: str, cache_key: str | None = None, target: str = "ar"
+) -> None:
     text = _strip_marks(arabic)
     if not text:
         return
     await db.execute(
         "INSERT INTO text_translations (source_hash, target_lang, source_text, translated_text) "
-        "VALUES (?, 'ar', ?, ?) "
+        "VALUES (?, ?, ?, ?) "
         "ON CONFLICT(source_hash, target_lang) DO UPDATE SET translated_text = excluded.translated_text",
-        (cache_key or _hash(source), source, text),
+        (cache_key or cache_hash(source, target=target), target, source, text),
     )
 
 
@@ -254,27 +285,78 @@ async def translate_cached(
     *,
     fill: bool = False,
     fold: set[str] | None = None,
+    target: str = "ar",
+    await_model: bool = False,
+    schedule: bool = False,
 ) -> dict[str, str]:
-    """Arabic already stored for each string. A fill writes model pairs. Missing strings stay English."""
-    unique = list(dict.fromkeys(
-        text for text in texts if text and (not skip_string(text) or fixed_arabic(text) is not None)
-    ))
-    folded = set(fold or ())
+    """The stored translation of each string into `target`.
+
+    A fill writes model pairs first. `await_model` translates what is still missing
+    in batched calls and stores it; `schedule` does that after the response instead.
+    Otherwise a missing string is left as it is.
+    """
+    unique = list(dict.fromkeys(text for text in texts if text and _wants(text, target)))
+    folded = set(fold or ()) if target == "ar" else set()
     if fill:
-        await _store_remembered(db, folded)
+        await _store_remembered(db, set(fold or ()))
     if not unique:
         return {}
     fixed_now: dict[str, str] = {}
     rest: list[str] = []
     for text in unique:
-        hit = fixed_arabic(text)
+        hit = fixed_arabic(text) if target == "ar" else None
         if hit:
             fixed_now[text] = hit
         else:
             rest.append(text)
-    found = await _load_cached(db, {text: _cache_hash(text, option=text in folded) for text in rest}) if rest else {}
+    keys = {text: cache_hash(text, option=text in folded, target=target) for text in rest}
+    found = await _load_cached(db, keys, target) if rest else {}
+    missing = [text for text in rest if text not in found]
+    if missing and await_model:
+        found.update(await _translate_within(db, missing, keys, target))
+    elif missing and schedule:
+        _schedule_lines(missing, target, folded)
     found.update(fixed_now)
     return _present(found, fixed_now)
+
+
+# How long a page waits for missing translations. The rest finish in the background.
+READ_DEADLINE_S = 20.0
+
+
+async def _store_all(db: aiosqlite.Connection, translated: dict[str, str], keys: dict[str, str], target: str) -> None:
+    for source, value in translated.items():
+        await _store(db, source, value, keys.get(source), target)
+    if translated:
+        await db.commit()
+
+
+async def _translate_within(
+    db: aiosqlite.Connection, missing: list[str], keys: dict[str, str], target: str
+) -> dict[str, str]:
+    """Translate and store `missing`, waiting at most READ_DEADLINE_S.
+
+    A slower batch is not cancelled: it is stored through its own connection when it
+    finishes, so the next read has it.
+    """
+    task = asyncio.ensure_future(_translate_lines(missing, target))
+    try:
+        translated = await asyncio.wait_for(asyncio.shield(task), READ_DEADLINE_S)
+    except asyncio.TimeoutError:
+        async def finish() -> None:
+            try:
+                late = await task
+                from edrak.db.connection import get_db
+
+                async with get_db() as own:
+                    await _store_all(own, late, keys, target)
+            except Exception:
+                logger.exception("Could not store a late translation")
+
+        _track(asyncio.ensure_future(finish()))
+        return {}
+    await _store_all(db, translated, keys, target)
+    return translated
 
 
 def _present(found: dict[str, str], fixed: dict[str, str]) -> dict[str, str]:
@@ -471,19 +553,68 @@ async def localize_generated(
     *,
     keys: frozenset[str] | set[str] | None = None,
     fill: bool = True,
+    await_model: bool = False,
 ) -> Any:
-    """A copy of `payload` with cached Arabic when `lang` is ar.
+    """A copy of `payload` with its generated prose in `lang`.
 
-    `fill` stores model pairs that are still waiting. Lists and notices pass fill=False
-    so a title already stored for the report is reused.
+    Prose already in `lang` is left alone, so an Arabic run read in Arabic costs nothing.
+    `fill` stores model pairs that are still waiting. `await_model` translates missing
+    sentences before returning (a brief page); otherwise they are translated after the
+    response and the next read has them (lists and notices).
     """
-    if lang != "ar":
-        return payload
-    if fill:
+    target = _target(lang)
+    if fill and target == "ar":
         _harvest_pairs(payload)
     chosen, texts, fold = _prepared(payload, keys)
-    mapped = await translate_cached(db, texts, fill=fill, fold=fold)
+    mapped = await translate_cached(
+        db, texts, fill=fill and target == "ar", fold=fold, target=target,
+        await_model=await_model, schedule=not await_model,
+    )
     return _apply(payload, chosen, mapped)
+
+
+_EXCERPT_KEYS = ("excerpt", "quote")
+
+
+def _collect_excerpts(value: Any, found: list[str]) -> None:
+    if isinstance(value, list):
+        for item in value:
+            _collect_excerpts(item, found)
+    elif isinstance(value, dict):
+        for name, item in value.items():
+            if name in _EXCERPT_KEYS and isinstance(item, str):
+                found.append(item)
+            elif isinstance(item, (dict, list)):
+                _collect_excerpts(item, found)
+
+
+def _apply_excerpts(value: Any, mapped: dict[str, str]) -> Any:
+    if isinstance(value, list):
+        return [_apply_excerpts(item, mapped) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out: dict[str, Any] = {}
+    for name, item in value.items():
+        if name in _EXCERPT_KEYS and isinstance(item, str) and item in mapped:
+            out[name] = mapped[item]
+            out[f"{name}_original"] = item
+        elif isinstance(item, (dict, list)):
+            out[name] = _apply_excerpts(item, mapped)
+        else:
+            out[name] = item
+    return out
+
+
+async def localize_excerpts(db: aiosqlite.Connection, payload: Any, lang: str, *, await_model: bool = True) -> Any:
+    """Arabic for quoted source text. The quote stays beside it as `<key>_original`."""
+    if _target(lang) != "ar":
+        return payload
+    found: list[str] = []
+    _collect_excerpts(payload, found)
+    if not found:
+        return payload
+    mapped = await translate_cached(db, found, target="ar", await_model=await_model, schedule=not await_model)
+    return _apply_excerpts(payload, mapped) if mapped else payload
 
 
 def template_title(title: str, use_case: str | None = None) -> str | None:
@@ -678,68 +809,120 @@ def _apply_display(value: Any, keys: frozenset[str], mapped: dict[str, str]) -> 
     return out
 
 
-async def _translate_lines(lines: list[str]) -> dict[str, str]:
-    """One call per batch for sentences that have no stored Arabic. A failure leaves them in English."""
-    from pydantic import BaseModel, Field
+# Small chunks finish in seconds on slow providers. Arabic output is token heavy.
+_CHUNK_LINES = 20
+_CHUNK_CHARS = 1200
+_PARALLEL = 8
+# A line that just failed is left as it is for a while, so each read does not wait on it again.
+_RETRY_AFTER_S = 600.0
+_FAILED: dict[tuple[str, str], float] = {}
+_NAMES = {"ar": "Arabic", "en": "English"}
 
-    class _Line(BaseModel):
-        english: str
-        arabic: str = Field(
-            description="Arabic translation. Keep company names, product codes, numbers, and URLs in English. Do not add numbers."
-        )
+
+def _chunks(lines: list[str]) -> list[list[str]]:
+    out: list[list[str]] = []
+    current: list[str] = []
+    size = 0
+    for line in lines:
+        if current and (len(current) >= _CHUNK_LINES or size + len(line) > _CHUNK_CHARS):
+            out.append(current)
+            current, size = [], 0
+        current.append(line)
+        size += len(line)
+    if current:
+        out.append(current)
+    return out
+
+
+async def _translate_lines(lines: list[str], target: str = "ar") -> dict[str, str]:
+    """Translate lines into `target`, one call per chunk, chunks in parallel. A failed chunk stays as it is."""
+    from pydantic import BaseModel
 
     class _Lines(BaseModel):
-        items: list[_Line]
+        items: list[str]
 
     from edrak.core.llm import get_structured, schema_instruction
 
-    unique = list(dict.fromkeys(line for line in lines if line))
+    now = time.monotonic()
+    unique = [
+        line for line in dict.fromkeys(line for line in lines if line)
+        if now - _FAILED.get((target, line), -_RETRY_AFTER_S) >= _RETRY_AFTER_S
+    ]
     if not unique:
         return {}
-    found: dict[str, str] = {}
-    for start in range(0, len(unique), 30):
-        chunk = unique[start:start + 30]
+    language = _NAMES.get(target, "Arabic")
+    model = get_structured(_Lines, agent="orchestrator", temperature=0, timeout=60)
+    gate = asyncio.Semaphore(_PARALLEL)
+
+    async def one(chunk: list[str]) -> dict[str, str]:
+        async with gate:
+            got = await attempt(chunk)
+        if got or len(chunk) == 1:
+            return got
+        # A slow or miscounted chunk is retried as two smaller ones.
+        half = len(chunk) // 2
+        left, right = await asyncio.gather(one(chunk[:half]), one(chunk[half:]))
+        return {**left, **right}
+
+    async def attempt(chunk: list[str]) -> dict[str, str]:
+        # Numbered input and a plain list back: half the output tokens of echoing each source line.
         prompt = (
-            "Translate each line into Arabic. Keep company names, product codes, numbers, and URLs in English. "
-            "Do not add numbers. Return one item per line, with english copied exactly.\n"
-            + "\n".join(f"- {line}" for line in chunk)
+            f"Translate each numbered line into {language}. Return items as a list with exactly "
+            f"{len(chunk)} strings, in the same order, translation only. Keep company names, product "
+            "codes, digits, currency symbols, and URLs unchanged; translate unit words such as "
+            "billion or million. Do not add or drop facts.\n"
+            + "\n".join(f"{index}. {' '.join(line.split())}" for index, line in enumerate(chunk, 1))
         )
         try:
-            model = get_structured(_Lines, agent="orchestrator", temperature=0, timeout=45)
             result = await model.ainvoke([prompt, schema_instruction(_Lines)])
             parsed = result if isinstance(result, _Lines) else _Lines.model_validate(result)
         except Exception:
             logger.exception("Could not translate displayed lines")
-            continue
-        for item in parsed.items:
-            if item.english in chunk and item.arabic.strip():
-                found[item.english] = item.arabic.strip()
+            return {}
+        if len(parsed.items) != len(chunk):
+            logger.warning("Translation returned %d of %d lines; chunk kept as is", len(parsed.items), len(chunk))
+            return {}
+        return {src: out.strip() for src, out in zip(chunk, parsed.items) if isinstance(out, str) and out.strip()}
+
+    chunks = _chunks(unique)
+    found: dict[str, str] = {}
+    for part in await asyncio.gather(*(one(chunk) for chunk in chunks)):
+        found.update(part)
+    failed_at = time.monotonic()
+    for line in unique:
+        if line not in found:
+            _FAILED[(target, line)] = failed_at
     return found
 
 
-def _schedule_lines(lines: list[str]) -> None:
-    """Translate progress lines after the response is sent. The next poll reads the cache."""
-    pending = [line for line in dict.fromkeys(lines) if line and line not in _LINE_INFLIGHT]
+def _schedule_lines(lines: list[str], target: str = "ar", fold: set[str] | None = None) -> None:
+    """Translate lines after the response is sent. The next read finds them in the cache."""
+    pending = [line for line in dict.fromkeys(lines) if line and (target, line) not in _LINE_INFLIGHT]
     if not pending:
         return
-    _LINE_INFLIGHT.update(pending)
+    _LINE_INFLIGHT.update((target, line) for line in pending)
+    folded = set(fold or ())
 
     async def go() -> None:
         try:
-            translated = await _translate_lines(pending)
-            for english, arabic in translated.items():
-                remember_translation(english, arabic)
+            translated = await _translate_lines(pending, target)
             if translated:
                 from edrak.db.connection import get_db
 
                 async with get_db() as db:
-                    await fill_arabic(db, {"title": next(iter(translated))})
+                    for source, value in translated.items():
+                        key = cache_hash(source, option=source in folded, target=target)
+                        await _store(db, source, value, key, target)
+                    await db.commit()
         except Exception:
-            logger.exception("Could not store displayed Arabic")
+            logger.exception("Could not store a translation")
         finally:
-            _LINE_INFLIGHT.difference_update(pending)
+            _LINE_INFLIGHT.difference_update((target, line) for line in pending)
 
-    _track(asyncio.get_running_loop().create_task(go()))
+    try:
+        _track(asyncio.get_running_loop().create_task(go()))
+    except RuntimeError:
+        _LINE_INFLIGHT.difference_update((target, line) for line in pending)
 
 
 async def localize_display(
@@ -761,17 +944,7 @@ async def localize_display(
     chosen = frozenset(keys)
     texts: list[str] = []
     _collect_display(payload, chosen, texts)
-    mapped = await translate_cached(db, texts, fill=False)
-    missing = [text for text in dict.fromkeys(texts) if text not in mapped]
-    if missing and await_model:
-        translated = await _translate_lines(missing)
-        for english, arabic in translated.items():
-            remember_translation(english, arabic)
-        if translated:
-            await fill_arabic(db, {"title": next(iter(translated))})
-            mapped.update(await translate_cached(db, list(translated), fill=False))
-    elif missing:
-        _schedule_lines(missing)
+    mapped = await translate_cached(db, texts, fill=False, await_model=await_model, schedule=not await_model)
     return _apply_display(payload, chosen, mapped)
 
 
@@ -785,7 +958,9 @@ async def localize_text(db: aiosqlite.Connection, text: str, lang: str) -> str:
 def schedule_brief_translation(document: dict[str, Any]) -> asyncio.Task[None]:
     """Store the model's Arabic for one saved brief without blocking the run that just stored it."""
     payload = copy.deepcopy(document)
-    task = asyncio.get_running_loop().create_task(_fill_document(payload))
+    # An Arabic run is read in Arabic, so its first page should already be complete.
+    translate = _target(payload.get("language")) == "ar"
+    task = asyncio.get_running_loop().create_task(_fill_document(payload, translate=translate))
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
     return task
@@ -799,12 +974,17 @@ def schedule_brief_backfill() -> asyncio.Task[None]:
     return task
 
 
-async def _fill_document(document: dict[str, Any]) -> None:
+async def _fill_document(document: dict[str, Any], *, translate: bool = False) -> None:
+    """Store the model's Arabic pairs. `translate` also fills every missing Arabic sentence and quote."""
     from edrak.db.connection import get_db
 
     try:
         async with get_db() as db:
             await fill_arabic(db, document)
+            if translate:
+                _chosen, texts, fold = _prepared(document, None)
+                await translate_cached(db, texts, fold=fold, target="ar", await_model=True)
+                await localize_excerpts(db, document, "ar")
     except Exception:
         logger.exception("Could not store Arabic for a brief")
 

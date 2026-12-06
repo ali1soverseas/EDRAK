@@ -25,6 +25,7 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from edrak.api.brief_builder import build_brief
+from edrak.core.llm import set_output_language
 from edrak.api.schemas import RunEvent, RunEventCallout, RunTaskView, RunViewOut
 from edrak.api.streaming import EventStream
 from edrak.contracts import (
@@ -750,6 +751,14 @@ class RunManager:
         run_view = active.run_view
         stream = active.stream
         sub_token = None
+        # The run writes its prose in the language the analysis was drafted in.
+        # This task has its own context, so the setting stays with this run.
+        try:
+            async with self._write_db() as db:
+                row = await analyses_repo.get_request(db, analysis_id)
+            set_output_language(((row or {}).get("form") or {}).get("language"))
+        except Exception:  # noqa: BLE001 - an unknown language means English
+            logger.exception("Could not read the run language for %s", analysis_id)
         flusher = asyncio.create_task(self._flusher(active))
         resuming = resume is not None or from_checkpoint
         bundle = active.evaluation_bundle
