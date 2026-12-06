@@ -25,8 +25,8 @@ router = APIRouter(prefix="/briefs", tags=["briefs"])
 @router.get("/{brief_id}")
 async def get_brief(
     brief_id: str,
-    version: int | None = Query(default=None, ge=1),
     request: Request,
+    version: int | None = Query(default=None, ge=1),
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> dict[str, Any]:

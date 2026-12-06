@@ -193,6 +193,18 @@ def test_values_are_not_reparsed():
     assert P.get_prompt("test/py3", q="{{other}} {x}").text == "Q: {{other}} {x}"
 
 
+def test_prompts_render_when_langfuse_is_not_installed(monkeypatch):
+    """Langfuse is optional: without it a prompt still renders, instead of failing the caller."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "langfuse.model", None)  # makes "from langfuse.model import ..." raise ImportError
+    P.register_prompt("test/nolf", "A={a};B={b};{{{{literal}}}}", python_format=True)
+    assert P.get_prompt("test/nolf", a="1").text == "A=1;B=;{{literal}}"
+    assert P.get_prompt("test/nolf", a="{{b}} {a}", b="x").text == "A={{b}} {a};B=x;{{literal}}"  # values are not reparsed
+    P.register_prompt("test/nolf2", "Hi {{name}} and {{ other }}; {{unknown}}")
+    assert P.get_prompt("test/nolf2", name="Ann", other=None).text == "Hi Ann and ; {{unknown}}"
+
+
 def test_every_registered_prompt_renders_like_before():
     """Each module's prompt renders to exactly the text the code produced before."""
     from edrak.agents.customer_trends import prompts as ct

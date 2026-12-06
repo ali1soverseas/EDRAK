@@ -63,7 +63,7 @@ def test_it_returns_the_draft_and_saves_nothing(client, monkeypatch):
     assert seen == ["acme.example"]
     assert body["profile"]["name"] == "Acme Pay" and body["profile"]["products"] == ["Acme Terminal"]
     assert body["field_sources"]["name"] == ["S1"] and "markets" in body["gaps"] and body["warnings"]
-    assert set(body) == {"profile", "links", "field_sources", "gaps", "warnings", "sources"}
+    assert set(body) == {"profile", "links", "field_sources", "gaps", "warnings", "warning_items", "sources"}
     assert client.get("/api/company").json() == before  # nothing was written
 
 
