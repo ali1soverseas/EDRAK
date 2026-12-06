@@ -1,7 +1,7 @@
 """Local OPUS-MT translation for an Arabic decision reason.
 
-The model stays on this machine. The stored reason stays Arabic; only the wording
-used to tag it is translated.
+The model stays on this machine and runs on CUDA when this PyTorch build has it.
+The stored reason stays Arabic; only the wording used to tag it is translated.
 """
 
 from __future__ import annotations
@@ -14,11 +14,20 @@ _MODELS: dict[str, tuple[Any, Any]] = {}
 _BATCH = 8
 
 
+def _device() -> str:
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def _model(name: str) -> tuple[Any, Any]:
     if name not in _MODELS:
         from transformers import MarianMTModel, MarianTokenizer
 
-        _MODELS[name] = (MarianTokenizer.from_pretrained(name), MarianMTModel.from_pretrained(name))
+        tokenizer = MarianTokenizer.from_pretrained(name)
+        model = MarianMTModel.from_pretrained(name).to(_device())
+        model.eval()
+        _MODELS[name] = (tokenizer, model)
     return _MODELS[name]
 
 
@@ -43,7 +52,8 @@ def _generate_batch(tokenizer: Any, model: Any, texts: list[str]) -> list[str]:
     import torch
 
     batch = tokenizer(texts, return_tensors="pt", truncation=True, padding=True, max_length=512)
-    with torch.no_grad():
+    batch = {key: value.to(model.device) for key, value in batch.items()}
+    with torch.inference_mode():
         output = model.generate(**batch, max_length=512)
     return [line.strip() for line in tokenizer.batch_decode(output, skip_special_tokens=True)]
 

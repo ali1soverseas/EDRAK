@@ -826,7 +826,11 @@ class RunManager:
                             aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, embed=embed_texts,
                         )
                         if chosen:
-                            preference = infer_preference(chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR)
+                            preference = infer_preference(
+                                chosen,
+                                aspect_bar=settings.PERSONALIZATION_ASPECT_BAR,
+                                focus_k=settings.PERSONALIZATION_FOCUS_K,
+                            )
                     state = {"request": request, "plan": plan, "decision_preference": preference}
                     stream_input = {"request": request, "plan": plan, "decision_preference": preference}
                 logger.info("Running the orchestration graph for %s (resume=%s)", analysis_id, resuming)

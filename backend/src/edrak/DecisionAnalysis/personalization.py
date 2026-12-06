@@ -1,6 +1,7 @@
 """Turn saved decision tags into one analysis emphasis.
 
-The emphasis tells the existing analysis which criterion to examine more deeply.
+Every tag that appears is scored. The emphasis names the highest-scoring
+criteria, up to a configurable count, and tells the analysis to focus on them.
 It does not rank options, remove options, or choose one.
 """
 
@@ -120,9 +121,10 @@ RELATIONS: dict[frozenset[str], dict[str, str]] = {
     frozenset(("talent", "scale")): {"id": "talent_scale", "label": "whether the team can support the volume", "focus": "whether the team can support the volume"},
 }
 RELATION_BY_ID = {spec["id"]: spec for spec in RELATIONS.values()}
-DOMINANCE = 1.5
 REASON_WEIGHT = 2.0
 OPTION_WEIGHT = 1.0
+# How many of the highest-scoring criteria the focus prompt names.
+FOCUS_K = 3
 NONE: dict[str, Any] = {"status": "none"}
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
 Embedder = Callable[[list[str]], list[list[float]]]
@@ -143,11 +145,6 @@ def _option_text(option: dict[str, Any]) -> str:
         *(option.get("what_we_would_do") or []),
         *opportunities,
     ])
-
-
-def _ordered(names: set[str] | list[str]) -> list[str]:
-    chosen = set(names)
-    return [criterion for criterion in CRITERIA if criterion in chosen]
 
 
 def tag_decision(
@@ -315,87 +312,100 @@ def _parsed(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return parsed
 
 
-def _support(parsed: list[dict[str, Any]], criterion: str) -> list[dict[str, Any]]:
-    return [{"id": row["id"], "title": row["title"], "option": row["option"]} for row in parsed if criterion in row["aspects"]]
+def _criterion_order() -> dict[str, int]:
+    return {name: index for index, name in enumerate(CRITERIA)}
 
 
-def infer_preference(rows: list[dict[str, Any]], aspect_bar: int = 2) -> dict[str, Any]:
-    """A relation when the same decisions carry both aspects, one aspect when history agrees, or none."""
+def _focus_names(preference: dict[str, Any] | None) -> list[str]:
+    """Criteria the focus prompt should name, highest score first."""
+    data = preference or {}
+    named = [criterion for criterion in data.get("criteria") or [] if criterion in CRITERIA]
+    if named:
+        return named
+    one = data.get("criterion")
+    if one in CRITERIA:
+        return [one]
+    return []
+
+
+def _joined_labels(names: list[str]) -> str:
+    labels = [CRITERIA[criterion]["label"] for criterion in names]
+    if len(labels) <= 2:
+        return " and ".join(labels)
+    return ", ".join(labels[:-1]) + ", and " + labels[-1]
+
+
+def infer_preference(rows: list[dict[str, Any]], aspect_bar: int = 2, focus_k: int = FOCUS_K) -> dict[str, Any]:
+    """Score every tag that appears and keep the highest-scoring ones, at most focus_k.
+
+    A stated reason scores higher than the same tag coming only from the chosen option.
+    A tag is eligible once its score, or the number of decisions that carry it, reaches
+    the bar. Scores are kept for every tag that appeared. The focus list is the eligible
+    tags, highest score first, then criteria order.
+    """
     parsed = _parsed(rows)
     weight: dict[str, float] = {}
     for row in parsed:
         for criterion, score in row["scores"].items():
             weight[criterion] = weight.get(criterion, 0.0) + score
-    cleared = [
-        criterion for criterion, score in weight.items()
-        if score >= aspect_bar or sum(1 for row in parsed if criterion in row["aspects"]) >= aspect_bar
-    ]
-    if not cleared:
+    if not weight or focus_k <= 0:
         return dict(NONE)
-    ranked = sorted(cleared, key=lambda criterion: weight[criterion], reverse=True)
+    order = _criterion_order()
 
-    def together(left: str, right: str) -> list[dict[str, Any]]:
-        return [row for row in parsed if left in row["aspects"] and right in row["aspects"]]
+    def count(criterion: str) -> int:
+        return sum(1 for row in parsed if criterion in row["aspects"])
 
-    best: tuple[float, str, str, dict[str, str], list[dict[str, Any]]] | None = None
-    for index, left in enumerate(ranked):
-        for right in ranked[index + 1:]:
-            spec = RELATIONS.get(frozenset((left, right)))
-            shared = together(left, right)
-            if spec is None or len(shared) < aspect_bar:
-                continue
-            score = weight[left] + weight[right]
-            if best is None or score > best[0]:
-                best = (score, left, right, spec, shared)
-    if best is not None:
-        shared = best[4]
-        present = {criterion for row in shared for criterion in row["aspects"] if criterion in cleared}
-        return {
-            "status": "applied",
-            "relation": best[3]["id"],
-            "aspects": _ordered(present),
-            "decisions": [{"id": row["id"], "title": row["title"], "option": row["option"]} for row in shared],
-        }
-
-    top = ranked[0]
-    second = ranked[1] if len(ranked) > 1 else None
-    if second and (len(together(top, second)) >= aspect_bar or weight[top] < DOMINANCE * weight[second]):
-        seen = {item["id"] for item in _support(parsed, top)}
-        return {
-            "status": "uncertain",
-            "criteria": [top, second],
-            "decisions": _support(parsed, top) + [item for item in _support(parsed, second) if item["id"] not in seen],
-        }
-    return {"status": "applied", "criterion": top, "decisions": _support(parsed, top)}
+    eligible = [
+        criterion for criterion in weight
+        if weight[criterion] >= aspect_bar or count(criterion) >= aspect_bar
+    ]
+    if not eligible:
+        return dict(NONE)
+    ranked = sorted(eligible, key=lambda criterion: (-weight[criterion], order[criterion]))
+    chosen = ranked[:focus_k]
+    chosen_set = set(chosen)
+    seen: set[Any] = set()
+    decisions: list[dict[str, Any]] = []
+    for row in parsed:
+        if row["id"] in seen or not (row["aspects"] & chosen_set):
+            continue
+        seen.add(row["id"])
+        decisions.append({"id": row["id"], "title": row["title"], "option": row["option"]})
+    scored = sorted(weight, key=lambda criterion: (-weight[criterion], order[criterion]))
+    return {
+        "status": "applied",
+        "criteria": chosen,
+        "scores": {criterion: weight[criterion] for criterion in scored},
+        "decisions": decisions,
+    }
 
 
 def emphasis_text(preference: dict[str, Any] | None) -> str | None:
     """The one sentence the analysis prompts receive. None leaves the prompts unchanged."""
     status = (preference or {}).get("status")
+    if status not in ("applied", "uncertain"):
+        return None
+    named = _focus_names(preference)
+    if named:
+        labels = ", ".join(CRITERIA[criterion]["label"] for criterion in named)
+        return f"Focus on {labels}."
     relation = RELATION_BY_ID.get((preference or {}).get("relation") or "")
     if status == "applied" and relation:
         return f"Examine {relation['focus']} in more depth."
-    if status == "applied" and (preference or {}).get("criterion") in CRITERIA:
-        return f"Examine {CRITERIA[preference['criterion']]['focus']} in more depth."
-    criteria = (preference or {}).get("criteria") or []
-    if status == "uncertain" and len(criteria) == 2 and all(criterion in CRITERIA for criterion in criteria):
-        first, second = (CRITERIA[criterion]["focus"] for criterion in criteria)
-        return f"Make the trade-off between {first} and {second} explicit."
     return None
 
 
 def note_text(preference: dict[str, Any] | None) -> str | None:
     """The explanation shown with the options. Empty when history was not used."""
     status = (preference or {}).get("status")
+    if status not in ("applied", "uncertain"):
+        return None
     titles = ", ".join(item.get("title") or "" for item in (preference or {}).get("decisions") or [] if item.get("title"))
     basis = f", based on earlier decisions: {titles}" if titles else ""
+    named = _focus_names(preference)
+    if named:
+        return f"This analysis looks more closely at {_joined_labels(named)}{basis}."
     relation = RELATION_BY_ID.get((preference or {}).get("relation") or "")
     if status == "applied" and relation:
         return f"This analysis looks more closely at {relation['label']}{basis}."
-    if status == "applied" and (preference or {}).get("criterion") in CRITERIA:
-        return f"This analysis looks more closely at {CRITERIA[preference['criterion']]['label']}{basis}."
-    criteria = (preference or {}).get("criteria") or []
-    if status == "uncertain" and len(criteria) == 2 and all(criterion in CRITERIA for criterion in criteria):
-        first, second = (CRITERIA[criterion]["label"] for criterion in criteria)
-        return f"Earlier decisions weighed {first} and {second} differently, so each option compares both."
     return None

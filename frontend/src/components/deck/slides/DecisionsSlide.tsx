@@ -60,21 +60,28 @@ const RELATION: Record<string, [string, string]> = {
   talent_scale: ["whether the team can support the volume", "هل يستطيع الفريق تحمّل الحجم"],
 };
 
+function joinLabels(labels: string[], arabic: boolean): string {
+  if (labels.length <= 1) return labels[0] ?? "";
+  if (labels.length === 2) return arabic ? `${labels[0]} و${labels[1]}` : `${labels[0]} and ${labels[1]}`;
+  const head = labels.slice(0, -1).join(arabic ? "، " : ", ");
+  return arabic ? `${head}، و${labels[labels.length - 1]}` : `${head}, and ${labels[labels.length - 1]}`;
+}
+
 function EmphasisNote({ personalization }: { personalization: NonNullable<DecisionsSlideData["personalization"]> }) {
   const L = useL();
-  const phrase = (table: Record<string, [string, string]>, id?: string) => (id && table[id] ? L(table[id][0], table[id][1]) : "");
-  const label = (id?: string) => phrase(CRITERION, id);
-  const focus = personalization.relation ? phrase(RELATION, personalization.relation) : label(personalization.criterion);
   const titles = (personalization.decisions ?? []).map((d) => d.title).filter(Boolean).join(", ");
-  const text = personalization.status === "applied"
-    ? L(
-        `This analysis looks more closely at ${focus}${titles ? `, based on earlier decisions: ${titles}` : ""}.`,
-        `يتعمق هذا التحليل في ${focus}${titles ? ` بناءً على قرارات سابقة: ${titles}` : ""}.`,
-      )
-    : L(
-        `Earlier decisions weighed ${label(personalization.criteria?.[0])} and ${label(personalization.criteria?.[1])} differently, so each option compares both.`,
-        `وازنت القرارات السابقة بين ${label(personalization.criteria?.[0])} و${label(personalization.criteria?.[1])} بشكل مختلف، لذا يقارن كل خيار بينهما.`,
-      );
+  const basisEn = titles ? `, based on earlier decisions: ${titles}` : "";
+  const basisAr = titles ? ` بناءً على قرارات سابقة: ${titles}` : "";
+  const ids = (personalization.criteria ?? []).filter((id) => CRITERION[id]);
+  const named = ids.length ? ids : personalization.criterion && CRITERION[personalization.criterion] ? [personalization.criterion] : [];
+  const legacy = personalization.relation ? RELATION[personalization.relation] : undefined;
+  const focusEn = named.length ? joinLabels(named.map((id) => CRITERION[id][0]), false) : legacy?.[0] ?? "";
+  const focusAr = named.length ? joinLabels(named.map((id) => CRITERION[id][1]), true) : legacy?.[1] ?? "";
+  if (!focusEn) return null;
+  const text = L(
+    `This analysis looks more closely at ${focusEn}${basisEn}.`,
+    `يتعمق هذا التحليل في ${focusAr}${basisAr}.`,
+  );
   return <p className="s13 t2 choose-hint"><Icon name="info" size={13} /> {text}</p>;
 }
 
