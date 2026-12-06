@@ -470,3 +470,13 @@ def test_usage_api_is_signed_in_only_and_serves_demo_data(monkeypatch):
         assert client.get("/api/usage/runs/missing").status_code == 404
         assert client.get("/api/usage/overview", params={"range": "1y"}).status_code == 422
         assert json.loads(client.get("/api/usage/status").text)["state"] == "demo"
+
+
+def test_demo_mode_can_come_from_settings_as_well_as_the_environment(monkeypatch):
+    from edrak.usage.service import build_service
+
+    monkeypatch.delenv("USAGE_DEMO", raising=False)
+    monkeypatch.setattr(settings, "USAGE_DEMO", True)
+    assert build_service().demo is True
+    monkeypatch.setattr(settings, "USAGE_DEMO", False)
+    assert build_service().demo is False

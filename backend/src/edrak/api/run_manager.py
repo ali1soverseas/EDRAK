@@ -854,7 +854,9 @@ class RunManager:
                 lambda agent, message: loop.call_soon_threadsafe(self._apply_activity, active, agent, message),
             )
             company_name = getattr(getattr(request, "company_profile", None), "name", "") or ""
-            workspace_id = getattr(getattr(request, "company_profile", None), "workspace_id", "") or ""
+            # The trace's user_id is how the Usage tab scopes runs to a workspace, so prefer the run's
+            # own workspace over the profile's (which can be empty).
+            workspace_id = active.workspace_id or getattr(getattr(request, "company_profile", None), "workspace_id", "") or ""
             config = self._graph_config(analysis_id, company_name=company_name, user_id=workspace_id)
             async with AsyncSqliteSaver.from_conn_string(str(settings.get_checkpoint_path())) as saver:
                 saver.serde = _checkpoint_serializer()

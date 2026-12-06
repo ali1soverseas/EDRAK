@@ -198,7 +198,9 @@ class UsageService:
     # ---------------------------------------------------------------- connection
 
     def _ui_base(self, status: ConnectionStatus) -> Optional[str]:
-        base = os.getenv("LANGFUSE_UI_URL") or status.host
+        from edrak.core.config import settings
+
+        base = os.getenv("LANGFUSE_UI_URL") or getattr(settings, "LANGFUSE_UI_URL", None) or status.host
         return base.rstrip("/") if base else None
 
     def _session_url(self, status: ConnectionStatus, session_id: str) -> Optional[str]:
@@ -630,7 +632,11 @@ def build_service() -> UsageService:
     """The service the API uses: demo data when USAGE_DEMO is on, else Langfuse + the database."""
     from edrak.usage import langfuse_reader
 
-    if os.getenv("USAGE_DEMO", "").strip().lower() in {"1", "true", "yes", "on"}:
+    from edrak.core.config import settings
+
+    env = os.getenv("USAGE_DEMO", "").strip().lower()
+    demo = env in {"1", "true", "yes", "on"} if env else bool(getattr(settings, "USAGE_DEMO", False))
+    if demo:
         from edrak.usage.demo import DemoLocalSource, DemoReader
 
         return UsageService(DemoReader(), DemoLocalSource(), demo=True)
