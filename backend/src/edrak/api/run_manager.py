@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from edrak.api.brief_builder import build_brief
 from edrak.api.schemas import RunEvent, RunEventCallout, RunTaskView, RunViewOut
 from edrak.api.streaming import EventStream
+from edrak.core.prompts import record_prompt_versions
 from edrak.contracts import (
     BusinessContext,
     BusinessRequest,
@@ -98,6 +99,8 @@ from edrak.orchestration.registry import get_default_registry
 from edrak.orchestration.stage_artifacts import save_stage_artifacts
 
 logger = logging.getLogger(__name__)
+
+PROMPT_VERSIONS_FILE = "prompt_versions.json"
 
 
 def _planning_artifact_path(analysis_id: str) -> Path:
@@ -297,6 +300,7 @@ class RunManager:
                 )
         approver = "auto-approved" if plan.get("auto_approved") else (plan.get("approved_by_name") or "")
         pending = await runs_repo.pending_review(db, analysis_id)
+        paused_ms, paused_since = await runs_repo.review_pause(db, analysis_id)
         return RunViewOut(
             analysis_id=analysis_id,
             title=request["title"],
@@ -307,6 +311,8 @@ class RunManager:
             approved_by=approver,
             started_at=run["started_at"] or run["created_at"],
             finished_at=run["completed_at"],
+            paused_ms=paused_ms,
+            paused_since=paused_since,
             tasks=[
                 RunTaskView(
                     task_id=t["task_id"],
@@ -656,6 +662,43 @@ class RunManager:
             await db.commit()
 
     @staticmethod
+    async def _decision_preference(active: ActiveRun, request: Any) -> dict[str, Any]:
+        """The focus read from earlier decisions, or {"status": "none"}.
+
+        Personalization is optional: any error here is logged and the run goes on without it.
+        Embedding runs in a worker thread so the event loop keeps serving other requests.
+        """
+        none: dict[str, Any] = {"status": "none"}
+        if not settings.PERSONALIZATION_ENABLED or not active.workspace_id:
+            return none
+        try:
+            k = settings.PERSONALIZATION_HISTORY_K
+            async with get_db() as db:
+                history = await load_history(
+                    db, active.workspace_id, request.business_context.use_case.value,
+                    limit=max(HISTORY_POOL, k),
+                )
+            if not history:
+                return none
+            chosen = await asyncio.to_thread(
+                select_relevant,
+                history, request, k=k, threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
+                min_matches=settings.PERSONALIZATION_MIN_MATCHES, embed=embed_texts,
+            )
+            if not chosen:
+                return none
+            return infer_preference(
+                chosen,
+                aspect_bar=settings.PERSONALIZATION_ASPECT_BAR,
+                focus_k=settings.PERSONALIZATION_FOCUS_K,
+                half_life_days=settings.PERSONALIZATION_HALF_LIFE_DAYS,
+            )
+        except Exception:
+            logger.exception("Decision personalization failed for %s; the run continues without it",
+                             active.run_view.analysis_id)
+            return none
+
+    @staticmethod
     def _graph_config(
         request_id: str,
         *,
@@ -762,6 +805,9 @@ class RunManager:
         flusher = asyncio.create_task(self._flusher(active))
         resuming = resume is not None or from_checkpoint
         bundle = active.evaluation_bundle
+        # Which prompt versions this run used, for its traces' evaluations (core/prompts.py).
+        prompt_record = record_prompt_versions(_planning_artifact_path(analysis_id).parent / PROMPT_VERSIONS_FILE)
+        prompt_record.__enter__()
 
         try:
             if bundle is None:
@@ -804,20 +850,7 @@ class RunManager:
                     stream_input: Any = Command(resume=resume) if resume is not None else None
                 else:
                     # Run the plan that was approved. Without it the graph plans again by itself.
-                    preference: dict[str, Any] = {"status": "none"}
-                    if settings.PERSONALIZATION_ENABLED and active.workspace_id:
-                        k = settings.PERSONALIZATION_HISTORY_K
-                        async with get_db() as db:
-                            history = await load_history(
-                                db, active.workspace_id, request.business_context.use_case.value,
-                                limit=max(HISTORY_POOL, k),
-                            )
-                        chosen = select_relevant(
-                            history, request, k=k, threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
-                            aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, embed=embed_texts,
-                        )
-                        if chosen:
-                            preference = infer_preference(chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR)
+                    preference = await self._decision_preference(active, request)
                     state = {"request": request, "plan": plan, "decision_preference": preference}
                     stream_input = {"request": request, "plan": plan, "decision_preference": preference}
                 logger.info("Running the orchestration graph for %s (resume=%s)", analysis_id, resuming)
@@ -896,6 +929,7 @@ class RunManager:
                 await db.commit()
 
         finally:
+            prompt_record.__exit__(None, None, None)
             flusher.cancel()
             await self._flush(active)
             action_log.unsubscribe(analysis_id, sub_token)
@@ -955,6 +989,7 @@ class RunManager:
             await db.commit()
         view.state = "awaiting_review"
         view.stage = "review"
+        view.paused_since = review["created_at"]
         view.review = {**payload, "review_id": review["id"], "round": review["round"]}
         found = f"{payload.get('findings_verified', 0)} of {payload.get('findings_total', 0)} findings verified"
         await self._event(
@@ -988,10 +1023,14 @@ class RunManager:
             await runs_repo.update_run(db, analysis_id, status="running", commit=False)
             await analyses_repo.set_request_status(db, analysis_id, "running", commit=False)
             await db.commit()
+            paused_ms, paused_since = await runs_repo.review_pause(db, analysis_id)
         active = await self._active_for(analysis_id)
         words = {"continue": "continue to synthesis", "replan": "send workers out again", "stop": "stop and write the brief"}
         active.run_view.state = "running"
         active.run_view.review = None
+        # The clock resumes: the review just decided now counts as paused time.
+        active.run_view.paused_ms = paused_ms
+        active.run_view.paused_since = paused_since
         await self._event(active, source="user", kind="decision", message=f"{user_name} chose to {words[decision]}." + (f" Note: {note}" if note else ""))
         request, plan = await self._request_and_plan(analysis_id)
         active.task = asyncio.create_task(

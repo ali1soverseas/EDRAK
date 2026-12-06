@@ -26,21 +26,6 @@ class TaskPlan(BaseModel):
     tasks: list[PlannedTask] = Field(min_length=1)
 
 
-class Usefulness(BaseModel):
-    useful: bool
-    reason: str = ""
-
-
-class PageVerdict(BaseModel):
-    index: int = 0
-    useful: bool = False
-    reason: str = ""
-
-
-class PageVerdicts(BaseModel):
-    pages: list[PageVerdict] = Field(default_factory=list)
-
-
 class AnalysisClaim(BaseModel):
     claim: str = ""
     quote: str = ""

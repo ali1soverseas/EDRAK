@@ -7,10 +7,8 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 import uuid
 
-from edrak.agents.internal_intelligence.prompts import (
-    INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
-    INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
-)
+from edrak.agents.internal_intelligence.prompts import QUERY_PLANNING_PROMPT_NAME, SYNTHESIS_PROMPT_NAME
+from edrak.core.prompts import get_prompt
 from edrak.agents.internal_intelligence.state import InternalAgentState
 from edrak.contracts.evidence import Evidence, EvidenceRef, EvidenceRelation, SourceType
 from edrak.contracts.result import Conflict, Finding, FindingCategory, WorkerResult, WorkerStatus
@@ -48,10 +46,10 @@ def plan_queries_node(state: InternalAgentState) -> Dict[str, Any]:
             f"{describe_context(task.company_profile, task.business_context)}\n"
             f"Research Goal: {task.goal}\n"
             f"Task Focus: {task.focus}\n\n"
-            "Formulate up to 6 precise natural-language queries covering the checklist topics as JSON."
+            "Formulate up to 10 precise natural-language queries covering the checklist topics as JSON."
         )
         resp = get_json_object(
-            INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
+            get_prompt(QUERY_PLANNING_PROMPT_NAME).text,
             user_prompt,
             agent="internal",
             temperature=0.1,
@@ -136,20 +134,27 @@ def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
             logger.error("Error retrieving evidence for query '%s': %s", q, e)
 
     # 2. Dynamic Database Retrieval (Direct DB / SQL)
-    if task and task.company_profile and getattr(task.company_profile, "db_config", None):
+    # A saved company source carries a reference, not its secret: it is decrypted here, for this call only.
+    from edrak.data_sources import resolve_api_config, resolve_db_config
+
+    db_config = getattr(task.company_profile, "db_config", None) if task and task.company_profile else None
+    db_config = resolve_db_config(db_config, workspace_id) if db_config else None
+    if db_config:
         try:
             log_action("internal_intelligence", "querying relational database via text-to-SQL")
-            db_evidence = run_dynamic_sql_pipeline(task.company_profile.db_config, queries, task.goal)
+            db_evidence = run_dynamic_sql_pipeline(db_config, queries, task.goal)
             logger.info("Dynamic SQL retrieval returned %d evidence items", len(db_evidence))
             candidates.extend(db_evidence)
         except Exception as e:
             logger.error("Error during dynamic SQL retrieval: %s", e)
 
     # 3. Dynamic REST API Retrieval (OpenAPI / Endpoints)
-    if task and task.company_profile and getattr(task.company_profile, "api_config", None):
+    api_config = getattr(task.company_profile, "api_config", None) if task and task.company_profile else None
+    api_config = resolve_api_config(api_config, workspace_id) if api_config else None
+    if api_config:
         try:
             log_action("internal_intelligence", "querying operational microservice REST API")
-            api_evidence = run_dynamic_api_pipeline(task.company_profile.api_config, queries, task.goal)
+            api_evidence = run_dynamic_api_pipeline(api_config, queries, task.goal)
             logger.info("Dynamic REST API retrieval returned %d evidence items", len(api_evidence))
             candidates.extend(api_evidence)
         except Exception as e:
@@ -278,7 +283,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
             "Analyze the evidence strictly according to the grounding rules, coverage checklist, and JSON schema."
         )
         res_data = get_json_object(
-            INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
+            get_prompt(SYNTHESIS_PROMPT_NAME).text,
             user_prompt,
             agent="internal",
             temperature=0.1,

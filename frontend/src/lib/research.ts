@@ -35,6 +35,7 @@ export const TIERS: Record<FactTier, readonly [string, string]> = {
   own_site: ["Company website", "موقع الشركة"],
   own_pdf: ["Company PDF", "ملف PDF للشركة"],
   own_social: ["Company social profile", "حساب الشركة"],
+  uploaded_document: ["Uploaded file", "ملف مرفوع"],
   third_party: ["Other website", "موقع آخر"],
 };
 export const tierLabel = (tier: FactTier, L: L): string => L(...TIERS[tier]);
@@ -116,7 +117,22 @@ export function hostOf(url: string): string {
 }
 
 /** Where a fact was found, short enough for a row: "acme.example/about" or "acme.example/report.pdf, page 7". */
+/** An uploaded file a fact was read from: internal://<document id>/<file name>, else null. */
+export function documentSource(url: string): { id: string; name: string } | null {
+  const m = /^internal:\/\/([^/]+)\/(.*)$/.exec(url);
+  if (!m) return null;
+  let name = m[2];
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    /* keep it as it is */
+  }
+  return { id: m[1], name };
+}
+
 export function sourceLabel(fact: Pick<ResearchFact, "source_url" | "pdf_page">, L: L): string {
+  const file = documentSource(fact.source_url);
+  if (file) return `${L("Uploaded file", "ملف مرفوع")}: ${file.name}`;
   let text = fact.source_url;
   try {
     const u = new URL(fact.source_url);

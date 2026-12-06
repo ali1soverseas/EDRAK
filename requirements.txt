@@ -32,6 +32,8 @@ langdetect
 
 # Local OPUS-MT (Helsinki-NLP) for tagging an Arabic decision reason.
 # The model downloads on first use. A failed translation stores no reason tags.
+# PyPI torch 2.15.0 is CPU-only for Windows + Python 3.14. The CUDA build for
+# this machine is torch==2.14.1+cu130 from https://download.pytorch.org/whl/cu130.
 transformers
 sentencepiece
 torch
@@ -67,6 +69,7 @@ trafilatura
 # Data handling & Connectors
 pandas
 sqlalchemy
+cryptography  # encrypts the database and API secrets a workspace saves (EDRAK_SECRETS_KEY)
 sqlglot
 
 # Retry / resilience

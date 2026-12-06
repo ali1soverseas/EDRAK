@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextvars
 import json
 import re
 import threading
@@ -13,13 +14,12 @@ from pathlib import Path
 from typing import Any, Callable
 
 from deepeval.tracing import observe, update_current_span
-
+from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field, ValidationError
 
 from edrak.agents.market_intelligence.prompts import (
     analysis_prompt,
     conclude_prompt,
-    page_usefulness_prompt,
     task_planner_prompt,
     tool_arg_prompt,
     tool_catalog_lines,
@@ -28,7 +28,6 @@ from edrak.agents.market_intelligence.schemas import (
     AnalysisClaim,
     AnalysisReply,
     Conclusion,
-    PageVerdicts,
     SearchQuery,
     TaskPlan,
 )
@@ -50,6 +49,8 @@ from edrak.agents.market_intelligence.state import (
     DEFAULT_FALLBACK,
     MAX_RETRIES,
     MAX_TOOL_FALLBACK,
+    MAX_PLANNED_TASKS,
+    MAX_TOTAL_TASKS,
     MAX_URL_CANDIDATES,
     MAX_URLS_PER_TASK,
     SEARCH_TOOLS,
@@ -69,6 +70,7 @@ from edrak.mcp.web_tools import (
     TOOL_MAP,
     extract_urls_from_tool_result,
     scrape_url_content,
+    tool_is_configured,
 )
 
 _TRACE_REQUEST_ID: ContextVar[str | None] = ContextVar("market_trace_request_id", default=None)
@@ -77,15 +79,32 @@ _TRACE_ATTEMPT: ContextVar[int | None] = ContextVar("market_trace_attempt", defa
 _TRACE_RUN_ID: ContextVar[str | None] = ContextVar("market_trace_run_id", default=None)
 _TRACE_PARENT_ID: ContextVar[str | None] = ContextVar("market_trace_parent_id", default=None)
 _TRACE_RECORDS: dict[str, list[dict[str, Any]]] = {}
+_TRACE_ACTIVE: dict[str, int] = {}
 _TRACE_LOCK = threading.Lock()
+# A span keeps this much of any one string. Full page text made the trace file
+# grow with every span and every rewrite.
+_TRACE_TEXT_LIMIT = 8000
+# State keys that are working memory, not results. page_cache holds raw pages.
+_TRACE_SKIP_KEYS = frozenset({"page_cache"})
 
 
 def _jsonable(value: Any) -> Any:
-    """Convert common application objects to JSON-safe values without dropping results."""
-    if value is None or isinstance(value, (str, int, float, bool)):
+    """Convert common application objects to JSON-safe values for a trace span.
+
+    Long strings are cut to _TRACE_TEXT_LIMIT and the raw page cache is left out.
+    """
+    if value is None or isinstance(value, (int, float, bool)):
         return value
+    if isinstance(value, str):
+        if len(value) <= _TRACE_TEXT_LIMIT:
+            return value
+        return value[:_TRACE_TEXT_LIMIT] + f"... [{len(value) - _TRACE_TEXT_LIMIT} chars cut]"
     if isinstance(value, dict):
-        return {str(key): _jsonable(item) for key, item in value.items()}
+        return {
+            str(key): _jsonable(item)
+            for key, item in value.items()
+            if key not in _TRACE_SKIP_KEYS
+        }
     if isinstance(value, (list, tuple, set)):
         return [_jsonable(item) for item in value]
     if hasattr(value, "model_dump"):
@@ -98,7 +117,24 @@ def _jsonable(value: Any) -> Any:
             return value.isoformat()
         except Exception:
             pass
-    return str(value)
+    return _jsonable(str(value))
+
+
+def map_in_context(func: Callable[[Any], Any], items: list, max_workers: int) -> list:
+    """`pool.map` that keeps this thread's context variables in every worker.
+
+    A ThreadPoolExecutor thread starts with an empty context, so the trace IDs
+    and the DeepEval parent span were lost and spans landed in "unscoped".
+    Each item gets its own copy: one Context cannot be entered by two threads.
+    """
+    if len(items) <= 1 or max_workers <= 1:
+        return [func(item) for item in items]
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as pool:
+        futures = [
+            pool.submit(contextvars.copy_context().run, func, item)
+            for item in items
+        ]
+        return [future.result() for future in futures]
 
 
 def _state_from_call(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -146,12 +182,35 @@ def reset_trace_context(
 
 
 def _persist_spans(run_id: str) -> None:
+    """Write the run's spans. Called under _TRACE_LOCK."""
     path = _trace_path(run_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = path.with_suffix(path.suffix + ".tmp")
     payload = json.dumps(_TRACE_RECORDS.get(run_id, []), ensure_ascii=False, indent=2, default=str)
     temp_path.write_text(payload, encoding="utf-8")
     temp_path.replace(path)
+
+
+def begin_trace(run_id: str) -> None:
+    """Mark one market task as running under this request."""
+    with _TRACE_LOCK:
+        _TRACE_ACTIVE[run_id] = _TRACE_ACTIVE.get(run_id, 0) + 1
+
+
+def end_trace(run_id: str) -> None:
+    """Write the run's spans, and free them once no task of the request is running.
+
+    Spans were kept in memory for the life of the process before, page text included.
+    """
+    with _TRACE_LOCK:
+        if run_id in _TRACE_RECORDS:
+            _persist_spans(run_id)
+        remaining = _TRACE_ACTIVE.get(run_id, 1) - 1
+        if remaining > 0:
+            _TRACE_ACTIVE[run_id] = remaining
+        else:
+            _TRACE_ACTIVE.pop(run_id, None)
+            _TRACE_RECORDS.pop(run_id, None)
 
 
 def json_trace(
@@ -167,9 +226,14 @@ def json_trace(
         def wrapper(*args, **kwargs):
             run_id = _run_id_from_call(args, kwargs)
             if reset_run and run_id != "unscoped":
+                # Drop only this task's earlier spans. Another market task of the
+                # same request may be writing to the same file.
+                task_id = _TRACE_TASK_ID.get()
                 with _TRACE_LOCK:
-                    _TRACE_RECORDS[run_id] = []
-                    _persist_spans(run_id)
+                    _TRACE_RECORDS[run_id] = [
+                        item for item in _TRACE_RECORDS.get(run_id, [])
+                        if item.get("task_id") != task_id
+                    ]
 
             span_id = uuid.uuid4().hex
             parent_id = _TRACE_PARENT_ID.get()
@@ -204,7 +268,6 @@ def json_trace(
             }
             with _TRACE_LOCK:
                 _TRACE_RECORDS.setdefault(run_id, []).append(record)
-                _persist_spans(run_id)
 
             try:
                 update_current_span(
@@ -251,8 +314,11 @@ def json_trace(
                     )
                 except Exception:
                     pass
-                with _TRACE_LOCK:
-                    _persist_spans(run_id)
+                # Write when a graph node ends, not on every tool and model span.
+                # Rewriting the whole file per span made the run slower as it grew.
+                if parent_id is None:
+                    with _TRACE_LOCK:
+                        _persist_spans(run_id)
                 _TRACE_PARENT_ID.reset(parent_token)
                 _TRACE_RUN_ID.reset(run_token)
         return wrapper
@@ -333,7 +399,7 @@ def _scrape_tool_trace_input(args, kwargs):
 @observe(type="tool", name="market_intelligence.scrape_url_content")
 @json_trace("scrape_url_content", span_type="tool", input_builder=_scrape_tool_trace_input)
 def invoke_scrape_tool(url: str) -> str:
-    """Trace one URL scraping call, including the full returned page text."""
+    """Trace one URL scraping call. The span keeps the first _TRACE_TEXT_LIMIT characters."""
     return scrape_url_content(url)
 
 
@@ -363,7 +429,11 @@ def call_structured(schema, prompt: str, *, method: str = "function_calling", re
     last_error = "the model did not respond"
     for attempt in range(max(retries, 1)):
         try:
-            return get_chat_model(agent="market", temperature=0).with_structured_output(
+            return get_chat_model(
+                agent="market",
+                temperature=0,
+                timeout_seconds=settings.MARKET_LLM_TIMEOUT_S,
+            ).with_structured_output(
                 schema, method=method
             ).invoke(prompt)
         except Exception as exc:
@@ -556,34 +626,6 @@ def _local_reject(text: str) -> str:
     return ""
 
 
-def judge_pages(task: str, excerpts: list[str]) -> list[tuple[bool, str]]:
-    """One model call decides which scraped pages are about the task.
-
-    A missing reply, or a page the reply skips, is not relevant.
-    """
-    if not excerpts:
-        return []
-    verdict = call_structured(
-        PageVerdicts,
-        page_usefulness_prompt(task, excerpts),
-        method="json_mode",
-    )
-    by_index = {}
-    if verdict is not None:
-        for item in verdict.pages:
-            by_index[item.index] = item
-    results: list[tuple[bool, str]] = []
-    for index in range(1, len(excerpts) + 1):
-        item = by_index.get(index)
-        if item is None:
-            results.append((False, "the model did not respond"))
-        elif not item.useful:
-            results.append((False, item.reason or "the model did not give a reason"))
-        else:
-            results.append((True, item.reason or "useful"))
-    return results
-
-
 def relevant_excerpt(text: str, task: str, goal: str, limit: int = 1200) -> str:
     """Keep the page region that matches the task, not the navigation header."""
     terms = content_terms(f"{task} {goal}")
@@ -698,8 +740,12 @@ def search_hit_preview(
     limit: int = 8,
 ) -> str:
     """Compact ranked titles and snippets for the usefulness check."""
+    return _preview_from_hits(_scored_hits(raw, task, goal, scope), limit)
+
+
+def _preview_from_hits(hits: list[dict], limit: int = 8) -> str:
     lines: list[str] = []
-    for item in _scored_hits(raw, task, goal, scope)[:limit]:
+    for item in hits[:limit]:
         title = (item.get("title") or "").strip() or item["url"]
         snippet = re.sub(r"\s+", " ", item.get("snippet") or "").strip()[:240]
         lines.append(f"- {title}: {snippet}" if snippet else f"- {title}")
@@ -749,6 +795,7 @@ _STAGE_TASKS = ("adopt", "customer", "announc")
 _LINK_MARKERS = ("adopt", "technolog", "customer", "deployment")
 _CANNOT_LINK = "A link between market size and adoption or technology cannot be made."
 _CANNOT_COMPARE = "The named markets cannot be compared."
+_CANNOT_RE = re.compile(r"\bcan ?not be (?:compared|made)\b|\bcan't be (?:compared|made)\b", re.I)
 _CLOSE_KINDS = ("comparison", "momentum", "implication")
 _CLOSE_LIMITS = {"momentum": "projection", "implication": "analysis"}
 
@@ -951,12 +998,18 @@ def assign_market_scopes(tasks: list[dict], markets: list[SearchScope]) -> list[
             stamped.append(copy)
         return stamped
 
+    # A task that is not split per market covers all of them, so it gets no
+    # region. It used to keep the planner's scope, which was whichever market
+    # scope_from_brief matched first.
+    unscoped = SearchScope(recency=markets[0].recency)
     expanded: list[dict] = []
     number = 1
     for task in tasks:
         if not _is_per_market(task["description"]):
             copy = dict(task)
             copy["id"] = number
+            copy["search"] = {**unscoped.as_dict(), "all_markets": True}
+            copy["queries"] = _retarget_queries(task.get("queries") or [], task["description"], unscoped)
             expanded.append(copy)
             number += 1
             continue
@@ -973,6 +1026,18 @@ def assign_market_scopes(tasks: list[dict], markets: list[SearchScope]) -> list[
             expanded.append(copy)
             number += 1
     return expanded
+
+
+def task_scope(task: dict, goal: str, context: str) -> SearchScope:
+    """The scope stored on the task, else the brief's.
+
+    A task marked all_markets keeps its empty region rather than falling back
+    to the brief, which would pick one of the named markets.
+    """
+    search = task.get("search")
+    if isinstance(search, dict) and search.get("all_markets"):
+        return SearchScope(recency=str(search.get("recency") or ""))
+    return scope_from_mapping(search) or scope_from_brief(goal, context)
 
 
 def _named_retry_queries(description: str, search: dict | None) -> list[dict]:
@@ -1034,6 +1099,9 @@ def task_planner(state: MarketAgentState) -> dict:
         )
         if len(retried) > len(raw_tasks):
             raw_tasks = retried
+    if len(raw_tasks) > MAX_PLANNED_TASKS:
+        print(f"  Planner reply had {len(raw_tasks)} tasks. Keeping the first {MAX_PLANNED_TASKS}.")
+        raw_tasks = raw_tasks[:MAX_PLANNED_TASKS]
 
     task_list = []
     for i, item in enumerate(raw_tasks):
@@ -1065,6 +1133,10 @@ def task_planner(state: MarketAgentState) -> dict:
     task_list = assign_market_scopes(task_list, markets)
     if markets:
         print(f"  Markets: {', '.join(market_label(item) for item in markets)}")
+    if len(task_list) > MAX_TOTAL_TASKS:
+        # Tasks arrive most important first, so the tail is what gets dropped.
+        print(f"  {len(task_list)} tasks after per-market copies. Keeping the first {MAX_TOTAL_TASKS}.")
+        task_list = task_list[:MAX_TOTAL_TASKS]
 
     _section("RESEARCH TO-DO LIST")
     for task in task_list:
@@ -1107,37 +1179,104 @@ class _PageStore:
 
 
 def _download_page(url: str) -> str:
-    """The page body, or an empty string when the fetch fails. Retries a dropped connection."""
-    text = ""
-    for scrape_attempt in range(MAX_RETRIES):
-        try:
-            text = invoke_scrape_tool(url)
-            if text:
-                from edrak.guardrails.content import is_high_risk, sanitize
+    """The page body, or an empty string when the fetch fails.
 
-                text = "" if is_high_risk(text) else sanitize(text)[0]
-            break
-        except (ConnectionError, TimeoutError) as exc:
-            if scrape_attempt < MAX_RETRIES - 1:
-                wait = 2 ** scrape_attempt
-                print(f"    Connection error: {exc}. Retry in {wait}s...")
-                time.sleep(wait)
-            else:
-                print(f"    FAILED after {MAX_RETRIES} attempts")
-                text = ""
-        except Exception as exc:
-            print(f"    FAILED: {exc}")
-            text = ""
-            break
-    return text if isinstance(text, str) else ""
+    scrape_url_content already retries a dropped connection, so this calls it once.
+    Lines that read as instructions to the model are removed. The page is dropped
+    whole only when those lines are a real share of it: two stray matches in a
+    long page used to throw away the entire page.
+    """
+    try:
+        text = invoke_scrape_tool(url)
+    except Exception as exc:
+        print(f"    FAILED: {type(exc).__name__}: {exc}")
+        return ""
+    if not isinstance(text, str) or not text:
+        return ""
+    from edrak.guardrails.content import sanitize
+
+    clean, removed = sanitize(text)
+    lines = clean.count("\n") + 1
+    if removed >= 2 and removed * 20 >= lines:
+        print(f"    -> dropped: {removed} of {lines} lines read as instructions")
+        return ""
+    return clean
 
 
 def _load_pages(urls: list[str], pages: _PageStore) -> list[str]:
     """Page text in the same order as `urls`. Different pages are fetched together."""
-    if len(urls) <= 1:
-        return [pages.text(url) for url in urls]
-    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
-        return list(pool.map(pages.text, urls))
+    return map_in_context(pages.text, urls, len(urls))
+
+
+def _usable_tools(primary: str) -> list[str]:
+    """The primary tool and its fallbacks, without tools whose API key is missing.
+
+    A test double stands in for a real tool and is always kept.
+    """
+    fallback_pool = TOOL_FALLBACK_CHAIN.get(primary, DEFAULT_FALLBACK)
+    names = [primary] + [name for name in fallback_pool if name != primary]
+    usable: list[str] = []
+    for name in names:
+        tool_obj = TOOL_MAP.get(name)
+        if tool_obj is None:
+            continue
+        if isinstance(tool_obj, BaseTool) and not tool_is_configured(name):
+            print(f"  {name} has no API key -- not used")
+            continue
+        usable.append(name)
+    return usable[:MAX_TOOL_FALLBACK]
+
+
+def _search_once(tool_name: str, tool_obj, tool_args: dict) -> str | None:
+    """The tool's reply, or None when the tool could not be reached."""
+    import requests as _requests
+
+    for conn_attempt in range(MAX_RETRIES):
+        try:
+            return invoke_search_tool(tool_obj, tool_args)
+        except (_requests.ConnectionError, _requests.Timeout, ConnectionError) as exc:
+            if conn_attempt < MAX_RETRIES - 1:
+                wait = 2 ** conn_attempt
+                print(f"    [CONN ERROR] {exc}. Retry in {wait}s... ({conn_attempt + 1}/{MAX_RETRIES})")
+                time.sleep(wait)
+        except Exception as exc:
+            print(f"    [TOOL ERROR] {tool_name}: {exc}")
+            return None
+    return None
+
+
+def _readable_pages(
+    urls: list[str],
+    task: dict,
+    goal: str,
+    pages: _PageStore,
+    hit_index: dict[str, dict],
+) -> list[dict]:
+    """Pages long enough to read, as evidence items, in rank order."""
+    readable: list[dict] = []
+    for url, text in zip(urls, _load_pages(urls, pages)):
+        print(f"  Scraping: {url[:80]}")
+        if not isinstance(text, str) or len(text) < 100:
+            print("    -> too short or error")
+            log_block("market_intelligence", f"SCRAPED URL  {url}", "skipped: too short or error")
+            continue
+        excerpt = relevant_excerpt(text, task["description"], goal, settings.SCRAPE_TEXT_CHARS)
+        local_reason = _local_reject(excerpt)
+        if local_reason:
+            print(f"    -> skipped page ({local_reason})")
+            log_block("market_intelligence", f"SCRAPED URL  {url}", f"skipped: {local_reason}")
+            continue
+        hit = hit_index.get(url) or {}
+        print(f"    -> read {len(excerpt):,} chars")
+        log_block("market_intelligence", f"SCRAPED URL  {url}", f"read {len(excerpt)} chars")
+        readable.append({
+            "type": "url",
+            "source": url,
+            "text": excerpt,
+            "title": str(hit.get("title") or "").strip(),
+            "snippet": str(hit.get("snippet") or "").strip(),
+        })
+    return readable
 
 
 def _execute_task(
@@ -1147,9 +1286,12 @@ def _execute_task(
     prior_gaps: list[str],
     pages: _PageStore,
 ) -> dict:
-    """One research task. It does not read or write another task's result."""
-    import requests as _requests
+    """One research task. It does not read or write another task's result.
 
+    The task keeps what it tried: tried_queries and rejected_urls let a gap-fill
+    retry search differently instead of repeating the first pass, and gaps lets
+    fill_gaps clear only the gaps of the tasks it retries.
+    """
     task = dict(task)
     task["status"] = "running"
     added_gaps: list[str] = []
@@ -1161,37 +1303,37 @@ def _execute_task(
     _banner(f"TASK [{task['id']}]: {task['description'][:80]}")
     _kv("tool_hint", task["tool_hint"])
 
-    scope = scope_from_mapping(task.get("search")) or scope_from_brief(goal, context)
+    scope = task_scope(task, goal, context)
     vendor_domains = domains_in_text(f"{goal}\n{context}")
+    tools_to_try = _usable_tools(task["tool_hint"])
 
-    primary = task["tool_hint"]
-    fallback_pool = TOOL_FALLBACK_CHAIN.get(primary, DEFAULT_FALLBACK)
-    tools_to_try = [primary] + [name for name in fallback_pool if name != primary]
-    tools_to_try = tools_to_try[:MAX_TOOL_FALLBACK]
+    tried_queries = [str(query) for query in task.get("tried_queries") or []]
+    rejected_queries = list(tried_queries)
+    seen_queries: set[str] = {query.lower() for query in tried_queries}
+    rejected_urls: set[str] = set(task.get("rejected_urls") or [])
+    planned = task.get("queries") or []
 
     raw_result = ""
     used_tool = ""
     urls_found: list = []
+    hits: list[dict] = []
     fetch_success = False
-    seen_queries: set[str] = set()
-    rejected_queries: list[str] = []
 
     for tool_name in tools_to_try:
-        if tool_name not in TOOL_MAP:
-            continue
-
         _section(f"DATA FETCH  --  {tool_name}")
         tool_obj = TOOL_MAP[tool_name]
 
         for attempt in range(MAX_RETRIES):
             print(f"  Attempt {attempt + 1}/{MAX_RETRIES}")
 
-            if attempt == 0 and task.get("queries"):
-                tool_args = {"queries": task["queries"]}
-                for spec in task["queries"]:
+            if attempt == 0 and planned:
+                tool_args = {"queries": planned}
+                for spec in planned:
                     if isinstance(spec, dict) and spec.get("q"):
                         seen_queries.add(str(spec["q"]).lower())
-            elif attempt == 0:
+            else:
+                # The model writes the queries and sees the ones that already failed,
+                # here and in the first pass when this is a gap-fill retry.
                 arg_prompt = tool_arg_prompt(
                     tool_name=tool_name,
                     tool_description=(tool_obj.description or "").split(chr(10))[0].strip(),
@@ -1211,58 +1353,41 @@ def _execute_task(
                     context,
                     scope,
                 )
-            else:
-                tool_args = search_arguments(
-                    None,
-                    task["description"],
-                    goal,
-                    attempt,
-                    seen_queries,
-                    context,
-                    scope,
-                )
 
             shown = json.dumps(tool_args, ensure_ascii=False)
             print(f"  Arguments: {shown}")
             log_action("market_intelligence", f"call {tool_name} {shown[:300]}")
+            sent = [
+                str(spec.get("q") if isinstance(spec, dict) else spec)
+                for spec in tool_args.get("queries") or []
+            ]
+            for query in sent:
+                if query and query not in tried_queries:
+                    tried_queries.append(query)
 
-            result_str = ""
-            conn_ok = False
-            for conn_attempt in range(MAX_RETRIES):
-                try:
-                    result_str = invoke_search_tool(tool_obj, tool_args)
-                    conn_ok = True
-                    break
-                except (_requests.ConnectionError, _requests.Timeout, ConnectionError) as exc:
-                    wait = 2 ** conn_attempt
-                    print(f"    [CONN ERROR] {exc}. Retry in {wait}s... ({conn_attempt + 1}/{MAX_RETRIES})")
-                    time.sleep(wait)
-                except Exception as exc:
-                    print(f"    [TOOL ERROR] {exc}")
-                    result_str = ""
-                    break
-
-            if not conn_ok and not result_str:
+            result_str = _search_once(tool_name, tool_obj, tool_args)
+            if result_str is None:
                 print(f"  {tool_name} unreachable -- trying next fallback tool")
                 break
 
-            new_urls = ranked_urls(
+            hits = _scored_hits(
                 result_str,
                 task["description"],
                 goal,
-                scope=scope,
+                scope,
                 vendor_domains=vendor_domains,
             )
+            new_urls = [item["url"] for item in hits]
             if not new_urls:
                 new_urls = extract_urls_from_tool_result(tool_name, result_str)
+            new_urls = [url for url in new_urls if url not in rejected_urls]
             if new_urls:
                 print(f"  URLs extracted: {len(new_urls)}")
 
-            preview = search_hit_preview(result_str, task["description"], goal, scope)
-            reason = _local_reject(preview or result_str)
+            reason = _local_reject(_preview_from_hits(hits) or result_str)
             if not new_urls:
                 reason = reason or "no page links"
-            if not reason and new_urls:
+            if not reason:
                 print("  Evaluated: USEFUL")
                 log_action("market_intelligence", f"{tool_name} useful")
                 raw_result = result_str
@@ -1272,79 +1397,49 @@ def _execute_task(
                 break
             print("  Not useful.")
             print(f"  Arguments used: {shown}")
-            print(f"  Why: {reason or 'the model did not give a reason'}")
+            print(f"  Why: {reason}")
             log_action(
                 "market_intelligence",
                 f"{tool_name} not useful. arguments={shown[:240]} why={reason}",
             )
-            for spec in tool_args.get("queries") or []:
-                query = spec.get("q") if isinstance(spec, dict) else spec
-                if query and str(query) not in rejected_queries:
-                    rejected_queries.append(str(query))
+            for query in sent:
+                if query and query not in rejected_queries:
+                    rejected_queries.append(query)
             print("  Retrying with different arguments...")
 
         if fetch_success:
             break
         print(f"  {tool_name} exhausted. Trying next fallback tool...")
 
+    task["tried_queries"] = tried_queries[-12:]
+
+    def finish(findings: list[dict]) -> dict:
+        task["gaps"] = list(added_gaps)
+        return {"task": task, "findings": findings, "gaps": added_gaps}
+
     def skipped(reason: str) -> dict:
         print(f"  Gap: {reason}")
         log_action("market_intelligence", f"gap: {reason}")
         task["status"] = "skipped"
         remember_gap(reason)
-        return {"task": task, "findings": [], "gaps": added_gaps}
+        return finish([])
 
     if not fetch_success:
         print(f"  All tools exhausted for task [{task['id']}] -- skipping")
         return skipped(f"No relevant source for: {task['description']}")
 
     evidence_items: list = []
-    hit_index = {
-        item["url"]: item
-        for item in _scored_hits(
-            raw_result,
-            task["description"],
-            goal,
-            scope,
-            vendor_domains=vendor_domains,
-        )
-    }
     if used_tool in URL_BEARING_TOOLS and urls_found:
+        hit_index = {item["url"]: item for item in hits}
         candidates = urls_found[:MAX_URL_CANDIDATES]
-        _section(f"URL SCRAPER  --  up to {MAX_URLS_PER_TASK} relevant of {len(candidates)} ranked")
-        texts = _load_pages(candidates, pages)
-        scraped: list[dict] = []
-        for url, text in zip(candidates, texts):
-            print(f"  Scraping: {url[:80]}")
-            if not isinstance(text, str) or len(text) < 100:
-                print("    -> too short or error")
-                log_block("market_intelligence", f"SCRAPED URL  {url}", "skipped: too short or error")
-                continue
-            excerpt = relevant_excerpt(text, task["description"], goal, settings.SCRAPE_TEXT_CHARS)
-            local_reason = _local_reject(excerpt)
-            if local_reason:
-                print(f"    -> skipped page ({local_reason})")
-                log_block("market_intelligence", f"SCRAPED URL  {url}", f"skipped: {local_reason}")
-                continue
-            hit = hit_index.get(url) or {}
-            scraped.append({
-                "type": "url",
-                "source": url,
-                "text": excerpt,
-                "title": str(hit.get("title") or "").strip(),
-                "snippet": str(hit.get("snippet") or "").strip(),
-            })
-        verdicts = judge_pages(task["description"], [item["text"] for item in scraped])
-        for item, (page_ok, page_why) in zip(scraped, verdicts):
-            if len(evidence_items) >= MAX_URLS_PER_TASK:
-                break
-            if not page_ok:
-                print(f"    -> skipped page ({page_why})")
-                log_block("market_intelligence", f"SCRAPED URL  {item['source']}", f"skipped: {page_why}")
-                continue
-            print(f"    -> kept {len(item['text']):,} chars")
-            log_block("market_intelligence", f"SCRAPED URL  {item['source']}", f"kept {len(item['text'])} chars")
-            evidence_items.append(item)
+        _section(f"URL SCRAPER  --  up to {MAX_URLS_PER_TASK} readable of {len(candidates)} ranked")
+        # Fetch the best-ranked pages first. Lower-ranked ones only replace
+        # pages that could not be read.
+        first, rest = candidates[:MAX_URLS_PER_TASK], candidates[MAX_URLS_PER_TASK:]
+        evidence_items = _readable_pages(first, task, goal, pages, hit_index)
+        if len(evidence_items) < MAX_URLS_PER_TASK and rest:
+            more = _readable_pages(rest, task, goal, pages, hit_index)
+            evidence_items.extend(more[:MAX_URLS_PER_TASK - len(evidence_items)])
     else:
         excerpt = relevant_excerpt(raw_result, task["description"], goal, 2000)
         evidence_items.append({"type": "endpoint", "source": f"[{used_tool}]", "text": excerpt})
@@ -1353,13 +1448,20 @@ def _execute_task(
     if not source_text.strip():
         return skipped(f"No page stated a relevant fact for: {task['description']}")
 
+    # One call reads the pages and writes the claims. A page that is not about
+    # the task yields no claim, and claim_is_supported checks every quote, so
+    # the separate relevance call that used to run first is not needed.
     _section("LLM ANALYSIS")
+    page_blocks = "\n\n".join(
+        f"PAGE {index}:\n{item.get('text') or ''}"
+        for index, item in enumerate(evidence_items, start=1)
+    )
     prompt = analysis_prompt(
         task_description=task["description"],
         goal=goal,
         context=context,
-        context_note="Source text:",
-        context_block=source_text,
+        context_note="Source pages:",
+        context_block=page_blocks,
     )
     reply = call_structured(AnalysisReply, prompt, method="json_mode")
     if reply is None:
@@ -1368,6 +1470,11 @@ def _execute_task(
         reply = call_structured(AnalysisClaim, prompt, method="json_mode")
     parsed_claims = claims_from_analysis(reply, source_text)
     if not parsed_claims:
+        if reply is not None:
+            # The model read these pages and found nothing. A retry should not
+            # read them again. A failed call says nothing about the pages.
+            read = {item["source"] for item in evidence_items if item.get("type") == "url"}
+            task["rejected_urls"] = sorted(rejected_urls | read)
         print("  Claim rejected: no supported fact")
         return skipped(f"No supported fact for: {task['description']}")
 
@@ -1401,17 +1508,18 @@ def _execute_task(
         })
 
     task["status"] = "done"
-    return {"task": task, "findings": new_findings, "gaps": added_gaps}
+    return finish(new_findings)
 
 
 @observe(type="agent", name="market_intelligence.task_executor")
 @json_trace("task_executor", input_builder=_executor_trace_input)
 def task_executor(state: MarketAgentState) -> dict:
-    """Run the next batch of open tasks, then merge their findings in task order.
+    """Run every open task, TASK_BATCH at a time, then merge findings in task order.
 
-    The first pass and the gap retries use this same batch. Finished tasks that sit
-    between retries are left as they are. Each open task searches, reads pages, and
-    writes its own claims. The batch overlaps that work and shares the page cache.
+    The first pass and the gap retries use this same step. Finished tasks are
+    left as they are. A slot is refilled as soon as its task ends: tasks used to
+    run in fixed groups, so each group waited for its slowest task. The tasks
+    share the page cache, so a URL is fetched once per run.
     """
     task_list = [dict(task) for task in state["task_list"]]
     idx = state["current_task_idx"]
@@ -1422,11 +1530,10 @@ def task_executor(state: MarketAgentState) -> dict:
         index
         for index, task in enumerate(task_list)
         if index >= idx and task.get("status") in ("pending", "running")
-    ][:TASK_BATCH]
+    ]
     if not slots:
         return {"current_task_idx": len(task_list)}
 
-    end = slots[-1] + 1
     goal = state["goal"]
     context = state["business_context"]
     prior_gaps = [gap for gap in (state.get("market_gaps") or []) if gap]
@@ -1438,11 +1545,7 @@ def task_executor(state: MarketAgentState) -> dict:
     def run_slot(index: int) -> dict:
         return _execute_task(task_list[index], goal, context, prior_gaps, pages)
 
-    if len(slots) == 1:
-        results = [run_slot(slots[0])]
-    else:
-        with ThreadPoolExecutor(max_workers=len(slots)) as pool:
-            results = list(pool.map(run_slot, slots))
+    results = map_in_context(run_slot, slots, TASK_BATCH)
 
     new_findings: list = []
     new_gaps: list[str] = []
@@ -1455,7 +1558,7 @@ def task_executor(state: MarketAgentState) -> dict:
 
     update: dict = {
         "task_list": task_list,
-        "current_task_idx": end,
+        "current_task_idx": slots[-1] + 1,
         "market_gaps": prior_gaps + new_gaps,
         "page_cache": cache,
     }
@@ -1467,27 +1570,37 @@ def task_executor(state: MarketAgentState) -> dict:
 @observe(type="agent", name="market_intelligence.fill_gaps")
 @json_trace("fill_gaps", input_builder=_gap_fill_trace_input)
 def fill_gaps(state: MarketAgentState) -> dict:
-    """Retry skipped tasks in place. Keep first-pass findings and task IDs."""
+    """Retry skipped tasks in place. Keep first-pass findings, task IDs, and other gaps.
+
+    Only the retried tasks' own gaps are cleared; the retry writes them again if
+    it fails. Gaps from finished tasks, such as an adoption page that never
+    states a stage, used to be wiped here.
+    """
     _banner("GAP FILL  --  RETRY SKIPPED TASKS")
     task_list = [dict(task) for task in (state.get("task_list") or [])]
+    current_gaps = [gap for gap in (state.get("market_gaps") or []) if gap]
+    retried_gaps: set[str] = set()
     for task in task_list:
         if task.get("status") != "skipped":
             continue
+        description = task.get("description") or ""
+        retried_gaps.update(task.get("gaps") or [])
+        retried_gaps.update(gap for gap in current_gaps if gap.endswith(f": {description}"))
         task["status"] = "pending"
-        lowered = (task.get("description") or "").lower()
-        if any(marker in lowered for marker in _NAMED_RETRY):
+        task["gaps"] = []
+        if any(marker in description.lower() for marker in _NAMED_RETRY):
             task["queries"] = _named_retry_queries(
-                task.get("description") or "",
+                description,
                 task.get("search") if isinstance(task.get("search"), dict) else None,
             ) or task.get("queries") or []
         else:
+            # No fixed queries: the model writes new ones and sees tried_queries.
             task["queries"] = []
-        task["retry"] = True
-        print(f"  [{task.get('id')}] {task.get('description')}")
+        print(f"  [{task.get('id')}] {description}")
         print(f"       Tool hint: {task.get('tool_hint')}")
         log_action(
             "market_intelligence",
-            f"gap retry {task.get('id')}: {task.get('description')} ({task.get('tool_hint')})",
+            f"gap retry {task.get('id')}: {description} ({task.get('tool_hint')})",
         )
 
     pending_at = next(
@@ -1497,7 +1610,7 @@ def fill_gaps(state: MarketAgentState) -> dict:
     return {
         "task_list": task_list,
         "current_task_idx": pending_at,
-        "market_gaps": [],
+        "market_gaps": [gap for gap in current_gaps if gap not in retried_gaps],
         "gap_fill_done": True,
     }
 
@@ -1512,14 +1625,29 @@ def _accepted_text(findings: list[dict]) -> str:
 
 
 def missing_market_gaps(goal: str, context: str, findings: list[dict]) -> list[str]:
-    """A named market with no figure in the accepted claims gets an explicit gap."""
+    """A named market with no accepted estimate gets an explicit gap.
+
+    The analysis prompt tells the model to name the subject the quote names, so
+    a claim from an Egypt size task often does not say "Egypt". A finding from a
+    per-market task labelled with the market counts as well as the claim text.
+    """
     claims = _accepted_text(findings).lower()
+    tasks = "\n".join(
+        (item.get("task") or "")
+        for item in findings
+        if (item.get("claim") or "").strip()
+        and (item.get("task") or "") not in _CLOSE_KINDS
+        and _is_per_market(item.get("task") or "")
+    ).lower()
     gaps: list[str] = []
     for market in markets_from_brief(goal, context):
-        label = market_label(market)
-        if label.lower() in claims or (market.place and market.place.lower() in claims):
+        label = market_label(market).lower()
+        place = (market.place or "").lower()
+        if label in claims or (place and place in claims):
             continue
-        gaps.append(f"No supported market estimate for: {label}")
+        if f"({label})" in tasks or (place and f"({place})" in tasks):
+            continue
+        gaps.append(f"No supported market estimate for: {market_label(market)}")
     return gaps
 
 
@@ -1567,11 +1695,26 @@ def conclude(state: MarketAgentState) -> dict:
 
     accepted = _accepted_text(findings)
     context = state.get("business_context") or ""
-    reply = call_structured(
-        Conclusion,
-        conclude_prompt(state.get("goal") or "", context, accepted, gaps),
-        method="json_mode",
-    )
+    reply = None
+    if accepted:
+        reply = call_structured(
+            Conclusion,
+            conclude_prompt(state.get("goal") or "", context, accepted, gaps),
+            method="json_mode",
+        )
+    else:
+        # Every sentence must reuse a figure from an accepted claim. With none,
+        # nothing the model writes could pass, so the call is skipped.
+        print("  No accepted claims -- no closing sentences")
+
+    def add_gap(line: str) -> None:
+        if line not in gaps:
+            gaps.append(line)
+            print(f"  gap: {line}")
+
+    # "Cannot compare" and "cannot link" say what is missing. They are gaps, not
+    # market findings: as findings they carried no evidence and raised the
+    # worker's average confidence.
     extras: list[dict] = []
     if reply is not None:
         for kind in _CLOSE_KINDS:
@@ -1590,14 +1733,18 @@ def conclude(state: MarketAgentState) -> dict:
                     continue
             if kind == "momentum" and any(marker in sentence.lower() for marker in _LINK_MARKERS):
                 if not _claims_support_link(findings):
-                    sentence = _CANNOT_LINK
+                    add_gap(_CANNOT_LINK)
+                    continue
+            if _CANNOT_RE.search(sentence):
+                # The prompt asks for this wording when a side is missing.
+                add_gap(sentence)
+                continue
             extras.append(_close_finding(kind, sentence))
             print(f"  {kind}: {sentence[:160]}")
 
     missing = any(gap.startswith("No supported market estimate for:") for gap in gaps)
     if missing and not any(item.get("task") == "comparison" for item in extras):
-        extras.append(_close_finding("comparison", _CANNOT_COMPARE))
-        print(f"  comparison: {_CANNOT_COMPARE}")
+        add_gap(_CANNOT_COMPARE)
 
     return {
         "market_findings": findings + extras,

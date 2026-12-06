@@ -167,7 +167,8 @@ def test_choose_edit_approve_records_the_decision_and_undo_supersedes_both(clien
     decisions = client.get("/api/decisions").json()
     assert any(d.get("option_label") == "A" for d in decisions) or decisions
     tags = __import__("json").loads(decisions[0]["preference_tags"])
-    assert tags["version"] == 2 and tags["reason"] == [] and "quality" in tags["option"]
+    from edrak.DecisionAnalysis.personalization import TAGS_VERSION
+    assert tags["version"] == TAGS_VERSION and tags["reason"] == [] and "quality" in tags["option"]
     assert client.delete(f"/api/briefs/{brief_id}/decision").status_code == 200
     plans = client.get(f"/api/briefs/{brief_id}/action-plans").json()
     assert all(p["status"] != "approved" for p in plans)
@@ -223,3 +224,110 @@ def test_export_renders_typed_cards_and_the_action_plan():
     md = exporter.to_markdown(doc).decode()
     assert "Fawry $19–$23" in md and "Action plan: option A" in md and "Risk register" in md and "baseline $19" in md
     assert exporter.to_docx(doc)[:2] == b"PK"
+
+
+def test_names_with_digits_survive_and_table_figures_keep_theirs():
+    from edrak.action_plan.generate import _clean, _digit_problems
+
+    uid = "a" * 32
+    metrics = {uid: {"value": 19, "unit": "usd"}}
+    from edrak.metrics.format import format_value
+    shown = format_value(19, "usd")
+    assert any(ch.isdigit() for ch in shown)
+    assert _clean("Match the {m:" + uid + "} price in Q3 with 5G", metrics) == f"Match the {shown} price in Q3 with 5G"
+    kept = "Pass ISO 27001 and SOC 2 for GPT-4 on H100, with 24/7 support."
+    assert _clean(kept, metrics) == kept
+    assert _clean("Cut the price by 20% to $15.", metrics) == "Cut the price by to."
+    d = _draft()
+    d.objective = kept
+    assert _digit_problems(d) == []
+    d.objective = "Win 30% of the market"
+    assert _digit_problems(d)
+
+
+def test_a_draft_lost_by_a_restart_or_running_too_long_fails():
+    from datetime import timedelta
+
+    import aiosqlite
+
+    from edrak.db.repositories import action_plans as repo
+    from edrak.db.util import now_iso
+
+    async def go():
+        async with aiosqlite.connect(":memory:") as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute("CREATE TABLE action_plans (id text, brief_id text, status text, error text, document text, created_at text)")
+            await db.executemany("INSERT INTO action_plans VALUES (?, 'b1', 'generating', NULL, '{}', ?)", [
+                ("old", now_iso(-(repo.GENERATING_LIMIT + timedelta(minutes=1)))),
+                ("new", now_iso()),
+            ])
+            assert await repo.expire_stale(db, "b1") == 1
+            # A draft that finishes after it was given up on does not come back.
+            await repo.finish(db, "old", {"objective": "late"})
+            rows = {r["id"]: (r["status"], r["error"]) for r in await (await db.execute("SELECT * FROM action_plans")).fetchall()}
+            assert rows["old"] == ("failed", repo.TIMED_OUT) and rows["new"][0] == "generating"
+            assert await repo.fail_interrupted(db) == 1
+            rows = {r["id"]: r["status"] for r in await (await db.execute("SELECT * FROM action_plans")).fetchall()}
+            assert rows == {"old": "failed", "new": "failed"}
+
+    asyncio.run(go())
+
+
+def test_a_decided_brief_shows_its_decision_and_can_still_get_an_approved_plan(client, monkeypatch):
+    _account(client)
+    brief_id = _seed_brief(client, monkeypatch)
+    assert client.get(f"/api/briefs/{brief_id}").json()["decision"] is None
+    r = client.post(f"/api/briefs/{brief_id}/decision",
+                    json={"option_label": "A", "title": "Go premium", "rationale": "Lower total cost"})
+    assert r.status_code == 200, r.text
+    decision = client.get(f"/api/briefs/{brief_id}").json()["decision"]
+    assert decision["option_label"] == "A" and decision["reason_given"] is True
+    assert decision["rationale"] == "Lower total cost" and decision["action_plan_id"] is None
+
+    # A plan drafted after a decision recorded without one can be approved; it replaces that decision.
+    plan = assemble(_draft(), BRIEF, {"key": "A", "title": "Premium", "supporting_signal_ids": ["s1"]})
+    monkeypatch.setattr("edrak.api.routers.action_plans.draft_plan", lambda doc, option, note=None: plan)
+    pid = client.post(f"/api/briefs/{brief_id}/action-plan", json={"option_key": "A"}).json()["plan_id"]
+    for _ in range(100):
+        if client.get(f"/api/action-plans/{pid}").json()["status"] != "generating":
+            break
+        time.sleep(0.05)
+    ok = client.post(f"/api/action-plans/{pid}/approve", json={"rationale": "Lower total cost"})
+    assert ok.status_code == 200, ok.text
+    decision = client.get(f"/api/briefs/{brief_id}").json()["decision"]
+    assert decision["action_plan_id"] == pid and decision["id"] == ok.json()["decision_id"]
+
+
+def _finished(client, pid):
+    for _ in range(100):
+        got = client.get(f"/api/action-plans/{pid}").json()
+        if got["status"] != "generating":
+            return got
+        time.sleep(0.05)
+    return got
+
+
+def test_the_plan_is_optional_and_links_to_the_decision_either_way(client, monkeypatch):
+    _account(client)
+    plan = assemble(_draft(), BRIEF, {"key": "A", "title": "Premium", "supporting_signal_ids": ["s1"]})
+    monkeypatch.setattr("edrak.api.routers.action_plans.draft_plan", lambda doc, option, note=None: plan)
+
+    # Plan first, then the decision: the decision links to the plan and takes its first steps.
+    brief_id = _seed_brief(client, monkeypatch)
+    pid = client.post(f"/api/briefs/{brief_id}/action-plan", json={"option_key": "A"}).json()["plan_id"]
+    assert _finished(client, pid)["status"] == "draft"
+    r = client.post(f"/api/briefs/{brief_id}/decision", json={"option_label": "A", "title": "Premium", "rationale": None})
+    assert r.status_code == 200, r.text
+    decision = client.get(f"/api/briefs/{brief_id}").json()["decision"]
+    assert decision["action_plan_id"] == pid and decision["reason_given"] is False
+    steps = [d for d in client.get("/api/decisions").json() if d["id"] == decision["id"]][0]["next_steps"]
+    assert [s["body"] for s in steps] == [a.title for a in sorted(
+        (a for w in plan.workstreams for a in w.actions), key=lambda a: (a.start_week, a.id))][:6]
+
+    # Decision first, then the plan: the plan links when it finishes.
+    brief_id = _seed_brief(client, monkeypatch)
+    assert client.post(f"/api/briefs/{brief_id}/decision", json={"option_label": "A", "title": "Premium"}).status_code == 200
+    assert client.get(f"/api/briefs/{brief_id}").json()["decision"]["action_plan_id"] is None
+    pid = client.post(f"/api/briefs/{brief_id}/action-plan", json={"option_key": "A"}).json()["plan_id"]
+    _finished(client, pid)
+    assert client.get(f"/api/briefs/{brief_id}").json()["decision"]["action_plan_id"] == pid

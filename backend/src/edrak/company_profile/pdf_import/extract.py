@@ -77,7 +77,11 @@ def open_pdf(path: str, *, page_limit: Optional[int] = None) -> Any:
     import pymupdf
 
     try:
-        doc = pymupdf.open(path)
+        # Opened from memory: a damaged file that PyMuPDF fails on keeps no handle, so on Windows the
+        # caller can still delete it (a temporary download, for one).
+        with open(path, "rb") as handle:
+            data = handle.read()
+        doc = pymupdf.open(stream=data, filetype="pdf")
     except Exception as exc:  # PyMuPDF raises several types for a damaged file
         raise PdfRejected("corrupt", "This file could not be read as a PDF. It may be damaged.") from exc
     if doc.needs_pass:  # a PDF with only an owner password opens, and is read
@@ -110,8 +114,8 @@ def _markdown_by_page(doc: Any, count: Optional[int] = None) -> Optional[dict[in
         return None
 
 
-def _plain(page: Any) -> str:
-    return unicodedata.normalize("NFKC", str(page.get_text("text", sort=True)))
+def _plain(page: Any, sort: bool = True) -> str:
+    return unicodedata.normalize("NFKC", str(page.get_text("text", sort=sort)))
 
 
 def _page_links(page: Any) -> list[str]:
@@ -130,7 +134,11 @@ def _arabic_in_order(markdown: str, page: Any, number: int, warnings: list[str])
     if arabic_letter_count(markdown) < MIN_ARABIC_LETTERS:
         return markdown
     plain = _plain(page)
-    if not (letters_reversed(markdown) or words_reversed(markdown, plain)):
+    # Word order only proves the two extractions disagree, not which is right. Sorting by position can itself
+    # put right-to-left words back to front (PyMuPDF 2), so the markdown counts as backwards only when the
+    # unsorted text, in the order the PDF stores it, disagrees with it too.
+    words_backwards = words_reversed(markdown, plain) and words_reversed(markdown, _plain(page, sort=False))
+    if not (letters_reversed(markdown) or words_backwards):
         return markdown
     if letters_reversed(plain):
         warnings.append(f"The Arabic text on page {number} may be in reverse order.")

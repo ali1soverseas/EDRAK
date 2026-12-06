@@ -24,7 +24,8 @@ from edrak.company_research.extraction.merge import (
     unpromoted_keys,
 )
 from edrak.company_research.extraction.models import ExtractionResult
-from edrak.company_research.extraction.prompts import CONTEXT_INTRO, SYSTEM_PROMPT, categories_block, profile_block
+from edrak.company_research.extraction.prompts import CONTEXT_INTRO, SYSTEM_PROMPT_NAME, categories_block, profile_block
+from edrak.core.prompts import get_prompt
 from edrak.company_research.extraction.schema import FactExtraction
 from edrak.company_research.extraction.sources import Batch, SourceDoc, make_batches
 from edrak.company_research.extraction.verify import verify_facts
@@ -92,7 +93,9 @@ async def extract_company_facts(
     stats.skipped_profile, stats.skipped_over_limit = batched.skipped_profile, batched.skipped_over_limit
     stats.cut_documents, stats.batches = batched.cut, len(batched.batches)
 
-    system = "\n\n".join(p for p in (SYSTEM_PROMPT, categories_block(specs), profile_block(profile)) if p)
+    system = "\n\n".join(
+        p for p in (get_prompt(SYSTEM_PROMPT_NAME).text, categories_block(specs), profile_block(profile)) if p
+    )
     mapper = KeyMapper(specs)
     candidates = []
     for batch in batched.batches:

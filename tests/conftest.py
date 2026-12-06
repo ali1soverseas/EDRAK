@@ -48,7 +48,9 @@ def _no_model_calls_from_guardrails_or_evaluation(monkeypatch):
 
     monkeypatch.setattr(settings, "GUARDRAIL_SCOPE_CHECK", False)
     monkeypatch.setattr(settings, "EVALUATION_JUDGE", False)
-
+    # The company graph sync (and the fill from uploaded files, which needs it) stays off whatever .env says;
+    # the tests that need it turn it on themselves.
+    monkeypatch.setattr(settings, "COMPANY_RESEARCH_GRAPH_SYNC", False)
 
 @pytest.fixture
 def research_db_path(tmp_path, monkeypatch):

@@ -32,11 +32,15 @@ class MarketAgentState(TypedDict):
 
 MAX_RETRIES = 2
 MAX_TOOL_FALLBACK = 2
-# Keep this many relevant pages. Rank more candidates and stop once this many are kept.
-MAX_URLS_PER_TASK = 2
+# Pages sent to the analysis call. The best-ranked candidates are fetched first;
+# lower-ranked ones are fetched only when too few of those are readable.
+MAX_URLS_PER_TASK = 3
 MAX_URL_CANDIDATES = 5
-# Independent tasks overlap. Three leaves room for the model without a stampede.
+# How many tasks run at once. A finished task frees its slot for the next one.
 TASK_BATCH = 3
+# The planner's list is capped before per-market copies, and the copies after.
+MAX_PLANNED_TASKS = 7
+MAX_TOTAL_TASKS = 12
 
 SEARCH_TOOLS = ("tool_serper", "tool_web_search", "tool_newsapi")
 

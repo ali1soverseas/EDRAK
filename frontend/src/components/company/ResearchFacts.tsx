@@ -3,12 +3,18 @@ import { useI18n } from "../../i18n";
 import { useAsync } from "../../lib/hooks";
 import {
   CONFIDENCE, STATUS_FILTERS, allFacts, clearFactIds, countByStatus, editPayload, editText, filterGrouped, keepOne, keyLabel,
-  listItems, researchErrorMessage, sourceLabel, tierLabel, toggleId,
+  documentSource, listItems, researchErrorMessage, sourceLabel, tierLabel, toggleId,
 } from "../../lib/research";
 import { useL } from "../../lib/useL";
 import { edrak, type FactCategory, type FactStatus, type ResearchFact } from "../../services/edrak";
 import { Segmented } from "../ui/Controls";
 import { Icon } from "../ui/Icon";
+
+/** A web source opens as it is; an uploaded file opens through the documents API. */
+const sourceHref = (url: string): string => {
+  const file = documentSource(url);
+  return file ? edrak.fileUrl(file.id) : url;
+};
 
 type Tab = FactStatus | "all";
 /** Runs a change, then reloads the list. Resolves to false (with the error shown) when it failed. */
@@ -80,7 +86,7 @@ function FactRow({ fact, selected, busy, onSelect, act, onKeep }: RowProps) {
             <Icon name="link" size={12} /> <span dir="ltr">{sourceLabel(fact, L)}</span>
           </summary>
           <blockquote dir="auto">{fact.quote}</blockquote>
-          <a className="s12" href={fact.source_url} target="_blank" rel="noreferrer">{L("Open the source", "افتح المصدر")} <Icon name="external" size={11} /></a>
+          <a className="s12" href={sourceHref(fact.source_url)} target="_blank" rel="noreferrer">{L("Open the source", "افتح المصدر")} <Icon name="external" size={11} /></a>
         </details>
       </div>
 

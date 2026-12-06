@@ -14,11 +14,43 @@ from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI as EdrakChat
+from langchain_openai import ChatOpenAI
 
 from edrak.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+class EdrakChat(ChatOpenAI):
+    """The OpenAI-compatible chat model, with each generation linked to its prompt version.
+
+    When the messages contain a prompt rendered by ``edrak.core.prompts.get_prompt``, the
+    generation is linked to that Langfuse prompt version, or records ``prompt_source:
+    code_default`` and the prompt name. With Langfuse inactive this is a plain ChatOpenAI.
+    Structured output and tool binding go through ``invoke``/``ainvoke`` too.
+    """
+
+    def invoke(self, input, config=None, **kwargs):  # noqa: A002 - LangChain's signature
+        from edrak.core.prompts import invoke_with_prompt_link
+
+        return invoke_with_prompt_link(
+            lambda value, cfg: ChatOpenAI.invoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
+        )
+
+    async def ainvoke(self, input, config=None, **kwargs):  # noqa: A002
+        from edrak.core.prompts import ainvoke_with_prompt_link
+
+        return await ainvoke_with_prompt_link(
+            lambda value, cfg: ChatOpenAI.ainvoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
+        )
+
+    def _own_handlers(self) -> list:
+        callbacks = self.callbacks
+        if callbacks is None:
+            return []
+        if isinstance(callbacks, list):
+            return callbacks
+        return list(getattr(callbacks, "handlers", []) or [])
 
 # Credentials are resolved from os.environ, but they normally live in .env, which
 # pydantic reads into its own fields without exporting them. Load it here so the
@@ -148,21 +180,6 @@ def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_na
         session_id = get_current_session_id()
         if session_id:
             meta["langfuse_session_id"] = str(session_id)
-    except Exception:
-        return meta
-    return meta
-
-
-def _with_prompt(meta: dict) -> dict:
-    """Link the active prompt when Langfuse is on. The key is omitted when it is not."""
-    try:
-        from edrak.core.observability import get_current_prompt_obj, is_observability_enabled
-
-        if not is_observability_enabled():
-            return meta
-        prompt_obj = get_current_prompt_obj()
-        if prompt_obj is not None:
-            meta["langfuse_prompt"] = prompt_obj
     except Exception:
         return meta
     return meta
@@ -340,7 +357,7 @@ def get_structured(
 
     agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
     trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
-    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
+    trace_meta = _tracing_metadata(effective_agent, [agent_tag], trace_name)
 
     runnable = get_chat_model(
         model, agent=effective_agent, temperature=temperature,
@@ -375,7 +392,7 @@ def get_json_object(
 
     agent_tag = f"agent:{effective_agent}" if effective_agent else "agent:default"
     trace_name = f"agent-{effective_agent}" if effective_agent else "agent-default"
-    trace_meta = _with_prompt(_tracing_metadata(effective_agent, [agent_tag], trace_name))
+    trace_meta = _tracing_metadata(effective_agent, [agent_tag], trace_name)
 
     cfg = {"metadata": trace_meta, "tags": [agent_tag]}
     message = get_chat_model(

@@ -45,6 +45,7 @@ async def get_brief(
     document["document_version"] = row["document_version"]
     document["revision"] = row["revision"]
     document["latest_revision_version"] = row["latest_revision_version"]
+    document["decision"] = await _current_decision(db, row["id"])
     if row["revision"]["version"] >= row["latest_revision_version"]:
         await merge_live(db, row["id"], document)
     if document.get("cards") is not None and not document.get("deck"):
@@ -55,6 +56,24 @@ async def get_brief(
         except Exception:  # noqa: BLE001 - the frontend falls back to the document's own fields
             pass
     return document
+
+
+async def _current_decision(db: aiosqlite.Connection, brief_id: str) -> dict[str, Any] | None:
+    """The decision in force for this brief, or None. Shown on the Decisions slide."""
+    row = await _fetch_one(db, """
+        SELECT d.id, d.option_label, d.title, d.rationale, d.recorded_at, d.review_on, d.action_plan_id,
+               d.preference_tags, u.full_name AS recorded_by_name
+        FROM decisions d LEFT JOIN users u ON u.id = d.recorded_by
+        WHERE d.brief_id = ? AND d.status = 'decided' ORDER BY d.recorded_at DESC LIMIT 1""", (brief_id,))
+    if not row:
+        return None
+    from edrak.db.util import loads as _loads
+
+    tags = _loads(row.pop("preference_tags"), {}) or {}
+    # The stored rationale falls back to generated plan text when the person typed none;
+    # only call it their reason when the reason was tagged from their own words.
+    row["reason_given"] = bool(tags.get("reason")) if isinstance(tags, dict) else False
+    return row
 
 
 @router.post("/{brief_id}/refresh-stage-results")
@@ -313,8 +332,21 @@ async def record_decision(
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> dict[str, Any]:
-    """Record the decision and lock a snapshot of the brief and every source behind it."""
-    return await create_decision(db, session, brief_id, body, user_reason=body.rationale)
+    """Record the decision and lock a snapshot of the brief and every source behind it.
+
+    The action plan is optional. When the chosen option already has one, the decision links
+    to it and, if no next steps were given, takes the plan's first actions as its next steps.
+    """
+    from edrak.db.repositories import action_plans as plans_repo
+
+    plan_id: Optional[str] = None
+    if body.option_label:
+        plan = await plans_repo.current(db, brief_id, body.option_label)
+        if plan and plan["status"] in ("draft", "approved"):
+            plan_id = plan["id"]
+            if not any(step.strip() for step in body.next_steps):
+                body = body.model_copy(update={"next_steps": plans_repo.first_steps(plan["document"])})
+    return await create_decision(db, session, brief_id, body, action_plan_id=plan_id, user_reason=body.rationale)
 
 
 async def create_decision(db: aiosqlite.Connection, session: SessionOut, brief_id: str, body: DecisionIn,
@@ -325,7 +357,7 @@ async def create_decision(db: aiosqlite.Connection, session: SessionOut, brief_i
     ``user_reason`` is only text the user typed. It is kept apart from ``body.rationale``, which may
     be filled with generated plan text when the user leaves the reason blank.
     """
-    from edrak.DecisionAnalysis.personalization import tag_decision
+    from edrak.DecisionAnalysis.personalization import brief_focus, tag_decision
     from edrak.db.util import dumps as _dumps
 
     row = await _brief(db, session, brief_id)
@@ -336,7 +368,8 @@ async def create_decision(db: aiosqlite.Connection, session: SessionOut, brief_i
     document = await effective_document(db, row)
     from edrak.briefing.translate import translate_ar_to_en
 
-    tags = tag_decision(document.get("options") or [], body.option_label, user_reason, translate=translate_ar_to_en)
+    tags = tag_decision(document.get("options") or [], body.option_label, user_reason,
+                        translate=translate_ar_to_en, emphasized=brief_focus(document))
     await db.execute(
         """INSERT INTO decisions (id, workspace_id, brief_id, option_label, title, rationale, owner_id, review_on, recorded_by, action_plan_id, preference_tags)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",

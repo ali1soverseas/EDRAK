@@ -33,6 +33,7 @@ class SourceTier(str, Enum):
     OWN_SITE = "own_site"
     OWN_PDF = "own_pdf"
     OWN_SOCIAL = "own_social"
+    UPLOADED_DOCUMENT = "uploaded_document"  # a file the workspace uploaded; fills only what the other sources left empty
     THIRD_PARTY = "third_party"
 
 
@@ -90,9 +91,14 @@ def check_value(value: str, value_type: ValueType) -> str:
     return value
 
 
+# An uploaded file is cited as internal://<document id>/<url-quoted file name>, the address the knowledge base
+# gives its chunks (with the name quoted, so the address has no spaces).
+DOCUMENT_URL_PREFIX = "internal://"
+
+
 def check_url(value: str) -> str:
-    if not value.startswith(("http://", "https://")) or " " in value:
-        raise ValueError(f"not an http(s) address: {value!r}")
+    if not value.startswith(("http://", "https://", DOCUMENT_URL_PREFIX)) or " " in value:
+        raise ValueError(f"not an http(s) or uploaded-file address: {value!r}")
     return value
 
 

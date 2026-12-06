@@ -10,7 +10,8 @@ from typing import Callable, Optional, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from edrak.company_profile.models import ProfileExtraction
-from edrak.company_profile.prompts import CONTEXT_INTRO, REPAIR_PROMPT, SYSTEM_PROMPT
+from edrak.company_profile.prompts import CONTEXT_INTRO, REPAIR_PROMPT_NAME, SYSTEM_PROMPT_NAME
+from edrak.core.prompts import get_prompt
 from edrak.core.llm import (
     DEFAULT_MAX_TOKENS,
     get_chat_model,
@@ -104,7 +105,7 @@ def ask_structured(schema: type[SchemaT], messages: list[dict[str, str]], call: 
 
     messages += [
         {"role": "assistant", "content": reply},
-        {"role": "user", "content": REPAIR_PROMPT.format(error=error)},
+        {"role": "user", "content": get_prompt(REPAIR_PROMPT_NAME, error=error).text},
     ]
     reply = _ask(call, messages)
     try:
@@ -125,7 +126,7 @@ def extract_profile(context: str, llm: Optional[LLMCall] = None) -> ProfileExtra
     fails too, raises ProfileExtractionError.
     """
     messages: list[dict[str, str]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": get_prompt(SYSTEM_PROMPT_NAME).text},
         {"role": "user", "content": CONTEXT_INTRO + context},
         schema_instruction(ProfileExtraction),
     ]

@@ -31,6 +31,17 @@ export async function req<T>(method: string, path: string, body?: unknown): Prom
 
 export const apiUrl = (path: string) => `${BASE}/api${path}`;
 
+/* ---------------------------------------------------------------- company data sources (secrets never come back) */
+
+interface SourceState { status: "untested" | "ok" | "error"; last_error: string | null; tested_at: string | null; updated_at: string; description: string | null; has_secret: boolean }
+export interface DataSources {
+  key_configured: boolean;
+  demo_available: boolean;
+  database: (SourceState & { db_id: string; display: string | null; allowed_tables: string[] | null }) | null;
+  rest_api: (SourceState & { api_id: string; base_url: string; openapi_spec_url: string | null; header_names: string[]; has_inline_spec: boolean }) | null;
+}
+export interface SourceTest { ok: boolean; message: string; details: string[] }
+
 /* ---------------------------------------------------------------- types */
 
 export interface Link { platform: string; url: string; verified?: boolean; found_on_url?: string | null }
@@ -297,7 +308,7 @@ export interface ProfileDraft {
 
 export type ResearchStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 export type FactStatus = "suggested" | "approved" | "rejected";
-export type FactTier = "own_site" | "own_pdf" | "own_social" | "third_party";
+export type FactTier = "own_site" | "own_pdf" | "own_social" | "uploaded_document" | "third_party";
 export type FactValueType = "text" | "number" | "date" | "url" | "list";
 
 /** One run of the research agent. The screen polls it while `status` is queued or running. */
@@ -391,6 +402,15 @@ export const edrak = {
     req<ResearchFact>("PATCH", `/company/facts/${id}`, valueType ? { value, value_type: valueType } : { value }),
   bulkFacts: (ids: string[], action: "approve" | "reject") =>
     req<{ action: string; updated: string[]; not_found: string[] }>("POST", "/company/facts/bulk", { ids, action }),
+
+  dataSources: () => req<DataSources>("GET", "/company/data-sources"),
+  saveDatabase: (body: { connection_uri?: string; allowed_tables: string[]; description: string; password: string }) =>
+    req<DataSources>("PUT", "/company/data-sources/database", body),
+  saveRestApi: (body: { base_url: string; openapi_spec_url?: string; auth_headers?: Record<string, string>; clear_auth: boolean; description: string; password: string }) =>
+    req<DataSources>("PUT", "/company/data-sources/rest-api", body),
+  useDemoSources: (password: string) => req<DataSources>("POST", "/company/data-sources/demo", { password }),
+  testDataSource: (kind: "database" | "rest_api") => req<SourceTest>("POST", `/company/data-sources/${kind}/test`),
+  removeDataSource: (kind: "database" | "rest_api") => req<DataSources>("DELETE", `/company/data-sources/${kind}`),
 
   documents: () => req<Doc[]>("GET", "/documents"),
   upload: (files: File[]) => {

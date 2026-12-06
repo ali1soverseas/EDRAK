@@ -30,9 +30,9 @@ from edrak.core.config import settings
 from edrak.core.observability import (
     flush_observability,
     get_langfuse_client,
-    get_versioned_prompt,
     is_observability_enabled,
 )
+from edrak.core.prompts import configured_prompt_versions, get_prompt, register_prompt
 
 from langfuse.experiment import Evaluation
 
@@ -78,10 +78,10 @@ Rules:
 - Respond 'insufficient' if the evidence is missing, outdated, irrelevant, ambiguous, or only partially supports the claim.
 
 CLAIM:
-{statement}
+{{statement}}
 
 EVIDENCE:
-{evidence}
+{{evidence}}
 
 Reply in JSON format:
 {
@@ -89,6 +89,25 @@ Reply in JSON format:
   "reason": "Short 1-sentence justification based strictly on the evidence"
 }
 """
+
+VERIFICATION_PROMPT_NAME = "evaluation/verification-assess-finding"
+register_prompt(VERIFICATION_PROMPT_NAME, DEFAULT_VERIFICATION_PROMPT, tags=("evaluation",))
+
+
+def prompt_run_metadata(names: Optional[List[str]] = None) -> Dict[str, str]:
+    """``prompt:<name> -> version`` (or ``code_default``) for the experiment's metadata.
+
+    Each generation's trace is also linked to its prompt version; this puts the versions on
+    the run itself so runs can be compared by prompt version.
+    """
+    try:
+        versions = configured_prompt_versions()
+    except Exception as exc:  # noqa: BLE001 - metadata never fails an evaluation
+        logger.debug("Could not read prompt versions: %s", exc)
+        return {}
+    if names is not None:
+        versions = {name: version for name, version in versions.items() if name in names}
+    return {f"prompt:{name}": version for name, version in versions.items()}
 
 
 def _run_verification_task(*, item: Any, **kwargs: Any) -> Dict[str, Any]:
@@ -106,12 +125,7 @@ def _run_verification_task(*, item: Any, **kwargs: Any) -> Dict[str, Any]:
     if not evidence_text:
         evidence_text = "No evidence provided."
 
-    prompt_text = get_versioned_prompt(
-        "verification-assess-finding",
-        fallback_template=DEFAULT_VERIFICATION_PROMPT,
-        statement=statement,
-        evidence=evidence_text,
-    )
+    prompt_text = get_prompt(VERIFICATION_PROMPT_NAME, statement=statement, evidence=evidence_text).text
 
     model = get_chat_model(agent="verification", temperature=0)
 
@@ -248,6 +262,7 @@ def run_verification_experiment(
             "trigger": str(trigger),
             "environment": "eval",
             "dataset": str(dataset_name),
+            **prompt_run_metadata([VERIFICATION_PROMPT_NAME]),
         },
     )
 
@@ -317,6 +332,7 @@ def run_worker_experiment(
             "git_commit": str(commit),
             "worker": str(worker_name),
             "trigger": str(trigger),
+            **prompt_run_metadata(),
         },
     )
 

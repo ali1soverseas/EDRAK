@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from edrak.company_profile.validate import ALLOWED_INDUSTRIES, OTHER_INDUSTRY
+from edrak.core.prompts import register_prompt
 from edrak.guardrails.content import UNTRUSTED_RULE
 
 SYSTEM_PROMPT = f"""You fill in a profile of a company from text taken from the company's own website or documents.
@@ -30,3 +31,8 @@ REPAIR_PROMPT = """Your last reply did not validate against the schema:
 {error}
 
 Reply again with only the corrected JSON object. Keep the facts the same; fix the shape."""
+
+SYSTEM_PROMPT_NAME = "company-profile/extraction"
+REPAIR_PROMPT_NAME = "company-profile/repair"
+register_prompt(SYSTEM_PROMPT_NAME, SYSTEM_PROMPT, tags=("company_profile",))
+register_prompt(REPAIR_PROMPT_NAME, REPAIR_PROMPT, python_format=True, tags=("company_profile",))

@@ -239,7 +239,11 @@ def run_dynamic_api_pipeline(
         try:
             payload = executor.execute_endpoint_sync(path=path, method="GET", timeout=5.0)
         except Exception as e:
-            # Fallback for local mock testing if direct HTTP port is not running
+            # The bundled NVIDIA mock app stands in only for the NVIDIA demo API when its port is not running;
+            # another company's API that fails gives no evidence rather than NVIDIA's.
+            if api_config.api_id != "nvidia_ops_api":
+                logger.error("Failed to execute REST API endpoint %s: %s", path, e)
+                continue
             logger.debug("Direct HTTP request to %s failed (%s). Checking for local mock app...", path, e)
             try:
                 from mock_services.nvidia.mock_nvidia_api import app as mock_app

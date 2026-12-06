@@ -109,12 +109,43 @@ def _apply_additions(path: Path) -> None:
             conn.execute("ALTER TABLE research_runs ADD COLUMN stage text")
         if rcols and "stats" not in rcols:
             conn.execute("ALTER TABLE research_runs ADD COLUMN stats text NOT NULL DEFAULT '{}' CHECK (json_valid(stats) AND json_type(stats) = 'object')")
+        _allow_uploaded_document_facts(conn)
         from edrak.company_research.seed_keys import seed_fact_keys
 
         seed_fact_keys(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _allow_uploaded_document_facts(conn: sqlite3.Connection) -> None:
+    """Rebuild company_facts made before facts could come from an uploaded file (its CHECKs cannot be altered).
+
+    The table is copied under the definition in schema_v3.sql, then the indexes and the trigger are made again.
+    Nothing references company_facts, so the copy keeps every row and id as they were.
+    """
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'company_facts'").fetchone()
+    if not row or "uploaded_document" in (row[0] or ""):
+        return
+    script = SCHEMA_V3_PATH.read_text(encoding="utf-8")
+    start = script.index("CREATE TABLE IF NOT EXISTS company_facts (")
+    ddl = script[start:script.index("\n);", start) + 3]
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.execute("BEGIN")
+        conn.execute(ddl.replace("company_facts (", "company_facts_rebuilt (", 1))
+        columns = ", ".join(r[1] for r in conn.execute("PRAGMA table_info(company_facts)"))
+        conn.execute(f"INSERT INTO company_facts_rebuilt ({columns}) SELECT {columns} FROM company_facts")
+        conn.execute("DROP TABLE company_facts")
+        conn.execute("ALTER TABLE company_facts_rebuilt RENAME TO company_facts")
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+    conn.executescript(script)  # the indexes and the trigger went with the old table
 
 
 async def init_db() -> None:

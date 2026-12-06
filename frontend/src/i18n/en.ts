@@ -269,6 +269,7 @@ export const en = {
   "form.next.2": "You review and approve it.",
   "form.next.3": "Four workers search, then verification, then your brief.",
   "form.submit": "Draft the plan",
+  "form.submitting": "Drafting the plan…",
   "form.submitHint": "You approve the plan before any worker starts.",
   "form.draftError": "Could not draft the plan. Try again.",
   "form.sentBack": "You sent the plan back.",

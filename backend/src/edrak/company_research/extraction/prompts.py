@@ -7,6 +7,7 @@ from typing import Optional, Sequence
 from edrak.company_profile.models import ProfileFields
 from edrak.company_research.categories import CATEGORIES, OTHER
 from edrak.company_research.models import FactKeySpec
+from edrak.core.prompts import register_prompt
 from edrak.guardrails.content import UNTRUSTED_RULE
 
 SYSTEM_PROMPT = f"""You extract facts about one company from text taken from the company's own website and documents.
@@ -40,6 +41,9 @@ Values:
 """
 
 CONTEXT_INTRO = "Sources:\n\n"
+
+SYSTEM_PROMPT_NAME = "company-research/fact-extraction"
+register_prompt(SYSTEM_PROMPT_NAME, SYSTEM_PROMPT, tags=("company_research",))
 
 
 def categories_block(keys: Sequence[FactKeySpec]) -> str:

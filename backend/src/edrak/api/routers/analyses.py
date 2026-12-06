@@ -163,6 +163,11 @@ async def draft(
 ) -> dict[str, Any]:
     """Create or re-draft an analysis and write a new plan version awaiting approval."""
     company = await company_repo.get_company(db, workspace_id)
+    # The company's saved database and API go with the analysis as references; their secrets stay encrypted.
+    from edrak.data_sources import request_configs
+
+    saved_db, saved_api = await request_configs(db, workspace_id)
+    company = {**company, "db_config": saved_db, "api_config": saved_api}
     existing = await analyses_repo.get_request(db, analysis_id, workspace_id) if analysis_id else None
     # Guardrail: the question is checked before anything is planned or searched.
     verdict = check_query(

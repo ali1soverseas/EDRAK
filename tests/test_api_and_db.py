@@ -805,7 +805,12 @@ def test_discover_suggests_competitors_without_saving_them(client, monkeypatch):
 def test_discover_reports_missing_search_configuration(client, monkeypatch):
     from edrak.agents.competitor_intelligence import discovery
 
-    monkeypatch.setattr(discovery, "provider_key", lambda *args, **kwargs: ("", ""))
+    # A model key, but no search provider: neither key nor a local OpenSERP.
+    search_keys = {"SERPER_API_KEY", "TAVILY_API_KEY"}
+    monkeypatch.setattr(
+        discovery, "provider_key", lambda name, *a, **k: ("", name) if name in search_keys else ("model-key", name)
+    )
+    monkeypatch.delenv("OPENSERP_URL", raising=False)
     _account(client)
     _complete_profile(client)
 
@@ -813,7 +818,7 @@ def test_discover_reports_missing_search_configuration(client, monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "competitor_discovery_not_configured"
-    assert "TAVILY_API_KEY or SERPER_API_KEY" in response.json()["detail"]["message"]
+    assert "SERPER_API_KEY or TAVILY_API_KEY" in response.json()["detail"]["message"]
 
 
 def test_a_plan_uses_tracked_competitors_and_discovers_only_when_there_are_none(client, monkeypatch):

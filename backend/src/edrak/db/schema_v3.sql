@@ -151,7 +151,7 @@ CREATE TABLE IF NOT EXISTS company_facts (
   key               text NOT NULL CHECK (key GLOB '[a-z]*' AND key NOT GLOB '*[^a-z0-9_]*'),
   value             text NOT NULL,             -- for value_type 'list', a JSON array of strings
   value_type        text NOT NULL DEFAULT 'text' CHECK (value_type IN ('text','number','date','url','list')),
-  source_tier       text NOT NULL CHECK (source_tier IN ('own_site','own_pdf','own_social','third_party')),
+  source_tier       text NOT NULL CHECK (source_tier IN ('own_site','own_pdf','own_social','uploaded_document','third_party')),
   source_url        text NOT NULL,
   pdf_page          integer CHECK (pdf_page >= 1),
   quote             text NOT NULL,             -- the exact text on the source that supports the value
@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS company_facts (
   edited_by_user    integer NOT NULL DEFAULT 0 CHECK (edited_by_user IN (0,1)),
   CONSTRAINT company_facts_other_names_category CHECK (category <> 'other' OR proposed_category IS NOT NULL),
   CONSTRAINT company_facts_list_is_array CHECK (value_type <> 'list' OR (json_valid(value) AND json_type(value) = 'array')),
-  CONSTRAINT company_facts_source_url_shape CHECK ((source_url LIKE 'http://%' OR source_url LIKE 'https://%') AND instr(source_url, ' ') = 0)
+  CONSTRAINT company_facts_source_url_shape CHECK ((source_url LIKE 'http://%' OR source_url LIKE 'https://%' OR source_url LIKE 'internal://%') AND instr(source_url, ' ') = 0)
 );
 CREATE INDEX IF NOT EXISTS company_facts_ws_category_idx ON company_facts (workspace_id, category, key);
 CREATE INDEX IF NOT EXISTS company_facts_ws_status_idx ON company_facts (workspace_id, status);
@@ -174,6 +174,57 @@ CREATE INDEX IF NOT EXISTS company_facts_conflict_idx ON company_facts (workspac
 
 CREATE TRIGGER IF NOT EXISTS company_facts_set_updated_at AFTER UPDATE ON company_facts FOR EACH ROW WHEN NEW.updated_at IS OLD.updated_at
 BEGIN UPDATE company_facts SET updated_at = (strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE id = NEW.id; END;
+
+-- What the knowledge graph already holds of an approved fact: one row per published fact, with a hash of the
+-- published content. A fact whose hash differs is republished; a row whose fact is no longer approved (or no
+-- longer exists) is retracted. Kept apart from company_facts so syncing never touches a fact's updated_at, and
+-- without a foreign key to it so a deleted fact can still be found and removed from the graph.
+CREATE TABLE IF NOT EXISTS company_fact_graph_sync (
+  fact_id      text PRIMARY KEY,
+  workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  content_hash text NOT NULL,
+  synced_at    text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS company_fact_graph_sync_ws_idx ON company_fact_graph_sync (workspace_id);
+
+-- The company profile last written to the knowledge graph (graph/ingestion/company_profile.py), by hash, so an
+-- unchanged profile is never written twice.
+CREATE TABLE IF NOT EXISTS company_profile_graph_sync (
+  workspace_id text PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+  content_hash text NOT NULL,
+  synced_at    text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- The company's own data sources the internal worker reads: one database and one REST API per workspace
+-- (edrak/data_sources.py). `config` holds what is not secret (description, allowed tables, base URL, OpenAPI spec,
+-- a masked address to show). `secret` holds the database address or the API's auth headers, encrypted with
+-- EDRAK_SECRETS_KEY from .env (edrak/core/secrets.py); it is never stored or returned in the clear.
+CREATE TABLE IF NOT EXISTS company_data_sources (
+  workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  kind         text NOT NULL CHECK (kind IN ('database','rest_api')),
+  config       text NOT NULL DEFAULT '{}' CHECK (json_valid(config) AND json_type(config) = 'object'),
+  secret       text,
+  status       text NOT NULL DEFAULT 'untested' CHECK (status IN ('untested','ok','error')),
+  last_error   text,
+  tested_at    text,
+  updated_by   text REFERENCES users(id) ON DELETE SET NULL,
+  created_at   text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at   text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (workspace_id, kind)
+);
+
+-- Uploaded files already read to fill what the website left empty in the company's profile and facts
+-- (company_research/from_documents.py). A file is read once per content; a new upload of other content, or a
+-- retry, is read again. Kept apart from documents so the file list never changes because of it.
+CREATE TABLE IF NOT EXISTS company_document_reads (
+  workspace_id  text NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  document_id   text NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  content_hash  text,
+  facts_added   integer NOT NULL DEFAULT 0,
+  profile_filled text NOT NULL DEFAULT '[]' CHECK (json_valid(profile_filled) AND json_type(profile_filled) = 'array'),
+  read_at       text NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (workspace_id, document_id)
+);
 
 -- The canonical keys a fact is filed under. Global, not per workspace. synonyms is {"en": [...], "ar": [...]}.
 CREATE TABLE IF NOT EXISTS fact_keys (

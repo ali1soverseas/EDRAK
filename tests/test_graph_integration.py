@@ -47,7 +47,9 @@ class Graph:
 
 def test_loader_imports_and_validates_sample():
     runs = load_runs()
-    assert len(runs) == 3
+    assert [r.request.request_id for r in runs] == [
+        "req-nvidia-001", "req-nvidia-002", "req-nvidia-blackwell-003", "sample-profile-nvidia-2026-01",
+    ]
     sample = runs[-1]
     assert sample.request.request_id == "sample-profile-nvidia-2026-01"
     assert sample.profile_snapshot is not None

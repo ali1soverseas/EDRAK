@@ -24,6 +24,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from edrak.core.config import settings
+from edrak.core.prompts import get_prompt, register_prompt
 from edrak.guardrails.jev import screen_query
 from edrak.guardrails.patterns import hidden_char_count, injection_hits, redact_pii
 
@@ -81,6 +82,8 @@ QUESTION:
 <<<
 {text}
 >>>"""
+_SCOPE_PROMPT_NAME = "guardrails/query-scope"
+register_prompt(_SCOPE_PROMPT_NAME, _SCOPE_PROMPT, python_format=True, tags=("guardrails",))
 
 
 @functools.lru_cache(maxsize=512)
@@ -89,7 +92,7 @@ def _scope_cached(digest: str, text: str) -> Optional[tuple[str, str]]:
         from edrak.core.llm import get_structured, schema_instruction
 
         reply = get_structured(ScopeVerdict, agent="orchestrator", temperature=0).invoke(
-            [_SCOPE_PROMPT.format(text=text[:2000]), schema_instruction(ScopeVerdict)]
+            [get_prompt(_SCOPE_PROMPT_NAME, text=text[:2000]).text, schema_instruction(ScopeVerdict)]
         )
         if reply is None:
             return None

@@ -51,12 +51,12 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"  # or 'BAAI/bge-small-en-v1.5'
     EMBEDDING_DIMENSION: int = 384
     EMBEDDING_ALLOW_FALLBACK: bool = False
-    RETRIEVAL_MIN_SCORE: float = 0.30
+    RETRIEVAL_MIN_SCORE: float = 0.25
 
     # Internal Intelligence Worker Reranking & Retrieval Settings
-    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.58
-    INTERNAL_RERANK_MAX_ITEMS: int = 12
-    INTERNAL_RERANK_MIN_ITEMS: int = 5
+    INTERNAL_RERANK_SCORE_CUTOFF: float = 0.50
+    INTERNAL_RERANK_MAX_ITEMS: int = 20
+    INTERNAL_RERANK_MIN_ITEMS: int = 6
 
     # Storage & Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent.parent.parent
@@ -73,6 +73,9 @@ class Settings(BaseSettings):
 
     # Application database. Unset means data/edrak.db; tests point it at a temporary file.
     EDRAK_DB_PATH: Optional[Path] = None
+    # Encrypts the secrets a workspace saves for its data sources (database address, API auth headers). Kept in
+    # .env only, never in the database. Without it those secrets cannot be saved. See edrak/core/secrets.py.
+    EDRAK_SECRETS_KEY: Optional[str] = None
     # Uploaded originals live here, one folder per workspace.
     UPLOADS_PATH: Path = Field(default=Path("data/uploads"))
     # LangGraph checkpoints for paused runs (the second human checkpoint survives a restart).
@@ -83,13 +86,19 @@ class Settings(BaseSettings):
     # Off in tests and when no model is configured; the pattern checks always run.
     # Read saved decision tags into the decision analysis. Tags are stored either way.
     PERSONALIZATION_ENABLED: bool = False
-    # How many relevant past decisions are scored. The candidate pool is at least 50.
+    # How many relevant past decisions are scored. The candidate pool is at least 200.
     PERSONALIZATION_HISTORY_K: int = 20
     # Minimum cosine similarity for a past decision to count.
     PERSONALIZATION_SIMILARITY_MIN: float = 0.55
-    # Personalization stays off unless this many decisions pass the threshold, and unless
-    # one aspect has a score of at least this value or is carried by at least this many decisions.
+    # Personalization stays off unless at least this many past decisions pass the threshold.
+    PERSONALIZATION_MIN_MATCHES: int = 2
+    # A criterion is used once its score reaches this value or this many decisions carry it.
+    # A stated reason scores 2, an option tag 1.
     PERSONALIZATION_ASPECT_BAR: int = 2
+    # How many of the highest-scoring criteria the analysis is told to focus on.
+    PERSONALIZATION_FOCUS_K: int = 4
+    # A past decision's score halves every this many days. 0 turns the decay off.
+    PERSONALIZATION_HALF_LIFE_DAYS: float = 180.0
     GUARDRAIL_SCOPE_CHECK: bool = True
     # Hook A: JEV semantic second layer in check_query (2 Nouls, ~1 credit per
     # novel query). Off by default; the deterministic checks always run.
@@ -178,6 +187,14 @@ class Settings(BaseSettings):
     COMPANY_RESEARCH_THIRD_PARTY_MAX_SEARCHES: int = 4
     COMPANY_RESEARCH_THIRD_PARTY_RESULTS_PER_SEARCH: int = 3  # top results read for each search
     COMPANY_RESEARCH_THIRD_PARTY_MAX_PAGES: int = 6  # pages read in all, across searches
+    # Share the company profile and approved facts with the knowledge graph (edrak.graph). Off by default; it also needs GRAPH_ENABLED
+    # and a reachable Neo4j. A person's review is never blocked or failed by the graph.
+    COMPANY_RESEARCH_GRAPH_SYNC: bool = False
+    # When the website left parts of the profile or important fact categories empty, read the workspace's uploaded
+    # files for them and put what they say straight into the profile and the graph (company_research/from_documents.py).
+    # Needs COMPANY_RESEARCH_GRAPH_SYNC. Facts read this way are approved without review and fill only empty keys.
+    COMPANY_DOCUMENT_FILL: bool = True
+    COMPANY_DOCUMENT_FILL_MAX_BATCHES: int = 8  # model calls for facts, per fill, across all files read
 
     # Observability & Monitoring (Langfuse)
     LANGFUSE_ENABLED: bool = False
@@ -185,6 +202,14 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: Optional[str] = None
     LANGFUSE_HOST: str = "http://localhost:3000"
     LANGFUSE_RELEASE: str = "edrak-2.0.0"
+    # Prompt versioning (core/prompts.py). With Langfuse active, every registered prompt is read
+    # from Langfuse Prompt Management (the version carrying LANGFUSE_PROMPT_LABEL) and cached for
+    # LANGFUSE_PROMPT_CACHE_TTL_S seconds. The text in the code is used when this is off, Langfuse
+    # is inactive or unreachable, or the prompt has not been created there yet.
+    LANGFUSE_PROMPTS_ENABLED: bool = True
+    LANGFUSE_PROMPT_LABEL: str = "production"
+    LANGFUSE_PROMPT_CACHE_TTL_S: int = 60
+    LANGFUSE_PROMPT_FETCH_TIMEOUT_S: float = 2.0
 
     # Sessions
     SESSION_DAYS: int = 30
@@ -193,6 +218,10 @@ class Settings(BaseSettings):
 
     # Web scraping
     SCRAPE_TEXT_CHARS: int = 2000
+
+    # Market agent model calls are short JSON replies. A hung call should fail
+    # well before the provider-wide timeout so it does not hold up a task slot.
+    MARKET_LLM_TIMEOUT_S: float = 60.0
 
     # API / Server
     BACKEND_HOST: str = "127.0.0.1"

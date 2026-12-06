@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from edrak.core.prompts import register_prompt
+
 DECISION_ANALYSIS_SYSTEM_PROMPT = """
 You are the Decision Analysis Agent in EDRAK, an Agentic Enterprise
 Intelligence Platform.
@@ -87,7 +89,19 @@ OUTPUT EXPECTATIONS
 - A result with no supported opportunities or risks is acceptable if the
   evidence limitations are clearly explained.
 - Recommendations are advisory and require human judgment and approval.
+
+ANALYSIS EMPHASIS
+
+- If analysis_emphasis is given, go deeper on each criterion it names in the
+  rationale, actions, risks and success criteria wherever it is relevant.
+- It decides what to examine, not which answer to give. It does not change
+  confidence, impact, feasibility or priority.
+- Do not mention past decisions or preferences.
 """
+
+
+DECISION_ANALYSIS_PROMPT_NAME = "decision-analysis/system"
+register_prompt(DECISION_ANALYSIS_PROMPT_NAME, DECISION_ANALYSIS_SYSTEM_PROMPT, tags=("decision_analysis",))
 
 
 def build_decision_analysis_user_prompt(

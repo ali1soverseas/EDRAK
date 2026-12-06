@@ -92,6 +92,56 @@ $env:PYTHONPATH="backend/src"
 .venv\Scripts\python.exe Evaluation/run_golden_langfuse.py --sync-only          # only update the dataset
 ```
 
+## Prompt versions
+
+Every prompt EDRAK sends to a model is registered in `backend/src/edrak/core/prompts.py` under a
+stable name, such as `orchestration/planner` or `company-research/fact-extraction`. With Langfuse
+active, the app reads each prompt from **Prompts** in Langfuse (the version with the `production`
+label) and falls back to the text in the code when Langfuse is off, unreachable, or has no such
+prompt. Nothing breaks when a prompt is missing; it logs once and uses the code.
+
+**First time, or after changing a prompt in the code:**
+
+```powershell
+.venv\Scripts\python scripts\push_prompts_to_langfuse.py --dry-run
+.venv\Scripts\python scripts\push_prompts_to_langfuse.py
+```
+
+The script creates version 1 of each prompt Langfuse does not have and, when the code text
+differs from the `production` version, adds a new version and moves the label to it. Use
+`--only-missing` to keep edits made in the Langfuse UI, and `--name <prompt>` for one prompt.
+Run it again and every prompt shows as unchanged.
+
+**Trying a new version:** edit the prompt in Langfuse and save it as a new version. Give it the
+`production` label to serve it; the app picks it up within `LANGFUSE_PROMPT_CACHE_TTL_S` seconds
+(60 by default), with no restart. Move the label back to roll back. Keep the `{{variables}}`
+the code version has; a template that does not compile falls back to the code.
+
+**Where it shows:**
+
+- Each generation in a trace is linked to its prompt: the generation shows the prompt name and
+  version, and the prompt's page in Langfuse lists the generations of each version, with their
+  latency, cost and scores.
+- Each generation's metadata has `prompt_name`, `prompt_version`, `prompt_label` and
+  `prompt_source` (`langfuse`, or `code_default` when the code text was sent). When one call
+  uses two prompts, `prompts` lists both.
+- Each pipeline run writes `artifacts/runs/<run_id>/prompt_versions.json`, and the golden
+  evaluation adds `prompt:<name> = <version>` to the experiment run's metadata, so evaluation runs
+  can be compared by prompt version. The verification and worker experiments in
+  `evaluation/langfuse_runner.py` record the versions live at the time they run.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LANGFUSE_PROMPTS_ENABLED` | `true` | Read prompts from Langfuse while Langfuse is active |
+| `LANGFUSE_PROMPT_LABEL` | `production` | The label whose version is served |
+| `LANGFUSE_PROMPT_CACHE_TTL_S` | `60` | Seconds a fetched prompt, or a failed fetch, is kept |
+| `LANGFUSE_PROMPT_FETCH_TIMEOUT_S` | `2` | Timeout of one prompt fetch |
+
+To register a new prompt: call `register_prompt("<area>/<name>", TEXT)` next to the text (add
+`python_format=True` if it uses `str.format` placeholders), send `get_prompt("<area>/<name>",
+**variables).text` instead of the constant, add the module to `PROMPT_MODULES` if it is new, and
+run the push script.
+
 ## Troubleshooting
 
 | What you see | Cause and fix |
@@ -104,6 +154,7 @@ $env:PYTHONPATH="backend/src"
 | Status `failed`: "Nothing to publish" | The chosen run has no worker or stage output (unfinished). Pick a finished run |
 | uvicorn: "only one usage of each socket address" | An old port-80 server is still running. Ctrl+C it, or `netstat -ano \| findstr ":80 "` then `Stop-Process -Id <PID>` (only if it's python) |
 | Docker: "container name ... already in use" | The compose command was run from another folder. Run it from the project folder with `-p <project>` (the `com.docker.compose.project` label of `edrak-langfuse-web`) |
+| A prompt shows `prompt_source: code_default` | Langfuse has no `production` version of it: run `scripts/push_prompts_to_langfuse.py`. The app logs `Prompt '<name>': using the default from the code (...)` once with the reason |
 | "Loading weights" / HF_TOKEN warning | Harmless: the evaluator's local embedding model. Set `HF_TOKEN` in `.env` to silence it |
 
 ## Notes
