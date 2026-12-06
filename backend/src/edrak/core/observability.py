@@ -37,6 +37,14 @@ _CURRENT_AGENT: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
 _CURRENT_SESSION_ID: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "_CURRENT_SESSION_ID", default=None
 )
+# Who the LLM call is for, and which product feature made it. Every generation carries both, so
+# the Usage tab can scope usage to one workspace and group spend outside analysis runs.
+_CURRENT_WORKSPACE: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+    "_CURRENT_WORKSPACE", default=None
+)
+_CURRENT_FEATURE: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+    "_CURRENT_FEATURE", default=None
+)
 
 
 def get_current_prompt_obj() -> Optional[Any]:
@@ -67,6 +75,26 @@ def get_current_session_id() -> Optional[str]:
 def set_current_session_id(session_id: Optional[str]) -> None:
     """Set the active session/request ID in the current context."""
     _CURRENT_SESSION_ID.set(session_id)
+
+
+def get_current_workspace() -> Optional[str]:
+    """Return the workspace the current LLM work belongs to."""
+    return _CURRENT_WORKSPACE.get()
+
+
+def set_current_workspace(workspace_id: Optional[str]) -> None:
+    """Set the workspace the current LLM work belongs to (sent to Langfuse as user_id)."""
+    _CURRENT_WORKSPACE.set(workspace_id or None)
+
+
+def get_current_feature() -> Optional[str]:
+    """Return the product feature the current LLM work belongs to."""
+    return _CURRENT_FEATURE.get()
+
+
+def set_current_feature(feature: Optional[str]) -> None:
+    """Set the product feature (pipeline, chat, company_research, ...) for the current LLM work."""
+    _CURRENT_FEATURE.set(feature or None)
 
 
 def _credentials() -> tuple[Optional[str], Optional[str], str]:

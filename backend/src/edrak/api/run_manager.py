@@ -800,6 +800,21 @@ class RunManager:
         if not active:
             return
 
+        # Every LLM call this run makes, inside the graph or not (brief building, evaluation),
+        # belongs to this workspace and to this run's Langfuse session.
+        try:
+            from edrak.core.observability import (
+                set_current_feature,
+                set_current_session_id,
+                set_current_workspace,
+            )
+
+            set_current_workspace(active.workspace_id)
+            set_current_feature("pipeline")
+            set_current_session_id(analysis_id)
+        except Exception:  # noqa: BLE001 - usage attribution must never stop a run
+            pass
+
         run_view = active.run_view
         stream = active.stream
         sub_token = None
@@ -848,7 +863,9 @@ class RunManager:
                 lambda agent, message: loop.call_soon_threadsafe(self._apply_activity, active, agent, message),
             )
             company_name = getattr(getattr(request, "company_profile", None), "name", "") or ""
-            workspace_id = getattr(getattr(request, "company_profile", None), "workspace_id", "") or ""
+            # The trace's user_id is how the Usage tab scopes runs to a workspace, so prefer the run's
+            # own workspace over the profile's (which can be empty).
+            workspace_id = active.workspace_id or getattr(getattr(request, "company_profile", None), "workspace_id", "") or ""
             config = self._graph_config(analysis_id, company_name=company_name, user_id=workspace_id)
             async with AsyncSqliteSaver.from_conn_string(str(settings.get_checkpoint_path())) as saver:
                 saver.serde = _checkpoint_serializer()

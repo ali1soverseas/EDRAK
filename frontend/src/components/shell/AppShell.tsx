@@ -132,6 +132,7 @@ function Sidebar({ rail, open }: { rail: boolean; open: boolean }) {
     { to: "/reports", icon: "fileLines" as const, label: L("Reports", "التقارير"), on: at("/reports") || at("/briefs") },
     { to: "/monitors", icon: "activity" as const, label: L("Monitors", "المراقبة"), on: at("/monitors") },
     { to: "/alerts", icon: "warning" as const, label: L("Alerts", "التنبيهات"), on: at("/alerts") },
+    { to: "/usage", icon: "trend" as const, label: L("Usage", "الاستخدام"), on: at("/usage") },
   ];
   const knowledge = [
     { to: "/company", icon: "building" as const, label: L("Company", "الشركة"), on: pathname === "/company" },

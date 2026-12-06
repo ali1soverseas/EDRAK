@@ -337,8 +337,16 @@ def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_na
     """Model metadata. Langfuse keys are added only while Langfuse is active."""
     meta = {"agent": effective_agent or "default"}
     try:
-        from edrak.core.observability import get_current_session_id, is_observability_enabled
+        from edrak.core.observability import (
+            get_current_feature,
+            get_current_session_id,
+            get_current_workspace,
+            is_observability_enabled,
+        )
 
+        feature = get_current_feature()
+        if feature:
+            meta["feature"] = feature
         if not is_observability_enabled():
             return meta
         meta["langfuse_tags"] = trace_tags
@@ -346,6 +354,9 @@ def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_na
         session_id = get_current_session_id()
         if session_id:
             meta["langfuse_session_id"] = str(session_id)
+        workspace = get_current_workspace()
+        if workspace:
+            meta["langfuse_user_id"] = str(workspace)
     except Exception:
         return meta
     return meta

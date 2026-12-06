@@ -208,6 +208,10 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: Optional[str] = None
     LANGFUSE_HOST: str = "http://localhost:3000"
     LANGFUSE_RELEASE: str = "edrak-2.0.0"
+    # Usage tab (usage/). LANGFUSE_UI_URL is where the browser opens "Open in Langfuse" links when that
+    # differs from LANGFUSE_HOST. USAGE_DEMO fills the tab with generated data (development only).
+    LANGFUSE_UI_URL: Optional[str] = None
+    USAGE_DEMO: bool = False
     # Prompt versioning (core/prompts.py). With Langfuse active, every registered prompt is read
     # from Langfuse Prompt Management (the version carrying LANGFUSE_PROMPT_LABEL) and cached for
     # LANGFUSE_PROMPT_CACHE_TTL_S seconds. The text in the code is used when this is off, Langfuse

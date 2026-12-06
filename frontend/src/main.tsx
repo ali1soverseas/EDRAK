@@ -17,6 +17,7 @@ import "./styles/product.css";
 import "./styles/deck.css";
 import "./styles/competitor-kb.css";
 import "./styles/research.css";
+import "./styles/usage.css";
 
 const root = document.getElementById("root");
 

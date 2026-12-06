@@ -14,6 +14,8 @@ import { Onboarding } from "./pages/Onboarding";
 import { PlanReview } from "./pages/PlanReview";
 import { Report } from "./pages/Report";
 import { SignIn } from "./pages/SignIn";
+import { Usage } from "./pages/Usage";
+import { UsageRun } from "./pages/UsageRun";
 import { AuthProvider } from "./state/auth";
 
 export function App() {
@@ -36,6 +38,8 @@ export function App() {
               <Route path="evidence" element={<EvidenceExplorer />} />
               <Route path="evidence/:briefId" element={<EvidenceExplorer />} />
               <Route path="decisions" element={<Decisions />} />
+              <Route path="usage" element={<Usage />} />
+              <Route path="usage/runs/:id" element={<UsageRun />} />
               <Route path="settings" element={<Settings />} />
               <Route path="company" element={<CompanyProfile />} />
               <Route path="company/research" element={<CompanyResearch />} />

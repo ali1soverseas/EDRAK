@@ -82,6 +82,15 @@ class ResearchRunManager:
             )
 
     async def _execute(self, run_id: str, workspace_id: str, seed_url: str) -> None:
+        # Group this job's LLM calls under one Langfuse session, scoped to the workspace.
+        try:
+            from edrak.core.observability import set_current_feature, set_current_session_id, set_current_workspace
+
+            set_current_workspace(workspace_id)
+            set_current_feature("company_research")
+            set_current_session_id(f"research-{run_id}")
+        except Exception:  # noqa: BLE001 - usage attribution must never stop a research run
+            pass
         try:
             async with get_db() as db:
                 await runs_repo.update_research_run(db, run_id, status=ResearchRunStatus.RUNNING, stage="seed")

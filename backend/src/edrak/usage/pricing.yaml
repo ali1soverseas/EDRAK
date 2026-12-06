@@ -1,0 +1,40 @@
+# Model prices, USD per one million tokens, used by the Usage tab.
+#
+# Langfuse's own cost (from the model prices set in Langfuse -> Settings -> Models) always wins.
+# These figures are only used when Langfuse reports no cost for a call, and the Usage tab then
+# marks the figure as an estimate (≈). A model with no entry here is reported as "unpriced",
+# never as $0: "we did not price it" and "it cost nothing" are different claims.
+#
+# Environment variables override this file:
+#   LLM_PRICE_<MODEL>_INPUT_PER_MILLION
+#   LLM_PRICE_<MODEL>_OUTPUT_PER_MILLION
+#   LLM_PRICE_<MODEL>_CACHED_INPUT_PER_MILLION
+#   LLM_PRICE_<MODEL>_FREE_TIER              true | false
+# and a generic pair for any model with no entry of its own:
+#   LLM_PRICE_INPUT_PER_MILLION / LLM_PRICE_OUTPUT_PER_MILLION
+#
+# <MODEL> is the model name upper-cased with every run of non-alphanumerics turned into a single
+# underscore: gpt-oss:120b -> GPT_OSS_120B,
+# nvidia/nemotron-3.5-super-vl-120b-a12b -> NVIDIA_NEMOTRON_3_5_SUPER_VL_120B_A12B.
+models:
+  "gpt-oss:120b":
+    # Published Ollama Cloud rates (ollama.com/pricing, checked 2026-10-17).
+    input_per_million: 0.15
+    output_per_million: 0.60
+    cached_input_per_million: 0.014
+  "gpt-oss-120b":
+    input_per_million: 0.15
+    output_per_million: 0.60
+    cached_input_per_million: 0.014
+  "minimax-m3.1-flash":
+    input_per_million: 0.15
+    output_per_million: 0.60
+    cached_input_per_million: 0.015
+  "gpt-4o-mini":
+    # Published OpenAI rates.
+    input_per_million: 0.15
+    output_per_million: 0.60
+    cached_input_per_million: 0.075
+  # The default NVIDIA model has no published per-token price here. Set one with
+  # LLM_PRICE_NVIDIA_NEMOTRON_3_5_SUPER_VL_120B_A12B_INPUT_PER_MILLION / _OUTPUT_PER_MILLION,
+  # mark it free with ..._FREE_TIER=true, or define it in Langfuse.

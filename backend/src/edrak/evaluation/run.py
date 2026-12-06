@@ -236,7 +236,9 @@ async def evaluate_run(request_id: str) -> dict[str, float]:
             )
         await db.commit()
 
-    # Mirror evaluation scores to Langfuse trace when observability is enabled
+    # Mirror evaluation scores to Langfuse when observability is enabled. The run is a Langfuse
+    # session (session_id = request_id; a resumed run adds a second trace to it), so the scores
+    # attach to the session. request_id is not a trace id, so trace_id=request_id left them orphaned.
     try:
         from edrak.core.observability import get_langfuse_client, is_observability_enabled
 
@@ -247,7 +249,7 @@ async def evaluate_run(request_id: str) -> dict[str, float]:
                     client.create_score(
                         name=metric,
                         value=float(value),
-                        trace_id=request_id,
+                        session_id=request_id,
                         comment=detail.get("reason") if isinstance(detail, dict) else None,
                         metadata=detail if isinstance(detail, dict) else {},
                     )

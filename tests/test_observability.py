@@ -305,6 +305,58 @@ def test_chat_model_includes_langfuse_metadata_when_active(monkeypatch):
     assert model.metadata["langfuse_tags"] == ["agent:default"]
 
 
+def _run_in_fresh_context(fn):
+    import contextvars
+
+    return contextvars.copy_context().run(fn)
+
+
+def test_chat_model_carries_workspace_and_feature_when_active(monkeypatch):
+    monkeypatch.setattr(observability, "_LANGFUSE_HEALTHY", True)
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", True)
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-token")
+    monkeypatch.setattr(observability, "get_langfuse_callback_handler", lambda **kwargs: None)
+
+    def build():
+        observability.set_current_workspace("ws-1")
+        observability.set_current_feature("chat")
+        return get_chat_model(agent="orchestrator")
+
+    model = _run_in_fresh_context(build)
+
+    assert model.metadata["langfuse_user_id"] == "ws-1"
+    assert model.metadata["feature"] == "chat"
+    assert model.metadata["agent"] == "orchestrator"
+
+
+def test_chat_model_keeps_feature_but_no_langfuse_keys_when_inactive(monkeypatch):
+    monkeypatch.setattr(settings, "LANGFUSE_ENABLED", False)
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-token")
+
+    def build():
+        observability.set_current_workspace("ws-1")
+        observability.set_current_feature("pipeline")
+        return get_chat_model()
+
+    model = _run_in_fresh_context(build)
+
+    assert model.metadata["feature"] == "pipeline"
+    assert "langfuse_user_id" not in model.metadata
+
+
+def test_feature_for_path_groups_api_routes():
+    from edrak.api.deps import feature_for_path
+
+    assert feature_for_path("/api/chat/threads/1/messages") == "chat"
+    assert feature_for_path("/api/company/research/runs") == "company_research"
+    assert feature_for_path("/api/company/profile/import/url") == "profile_import"
+    assert feature_for_path("/api/briefs/b1/action-plan") == "action_plan"
+    assert feature_for_path("/api/analyses/draft") == "pipeline"
+    assert feature_for_path("/api/usage/overview") == "other"
+
+
 def test_model_call_is_traced_once_and_only_agents_that_ran_are_tagged(monkeypatch):
     """The graph and the model both carry the handler: one generation, tagged with the agent that ran."""
     import asyncio

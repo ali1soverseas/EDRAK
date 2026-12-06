@@ -30,6 +30,45 @@ def _token(session_token: Optional[str], authorization: Optional[str]) -> Option
     return None
 
 
+# Which product feature an API path belongs to, for grouping LLM usage. First match wins.
+_FEATURE_BY_PATH: tuple[tuple[str, str], ...] = (
+    ("/api/chat", "chat"),
+    ("/api/company/research", "company_research"),
+    ("/api/company/facts", "company_research"),
+    ("/api/company/profile/import", "profile_import"),
+    ("/api/competitor-kb", "competitor_kb"),
+    ("/api/entities", "watchlist"),
+    ("/api/action-plans", "action_plan"),
+    ("/api/briefs", "briefs"),
+    ("/api/analyses", "pipeline"),
+    ("/api/monitors", "monitors"),
+    ("/api/documents", "documents"),
+)
+
+
+def feature_for_path(path: str) -> str:
+    for prefix, feature in _FEATURE_BY_PATH:
+        if path.startswith(prefix):
+            if feature == "briefs" and "/action-plan" in path:
+                return "action_plan"
+            return feature
+    return "other"
+
+
+def _scope_llm_usage(workspace_id: str, path: str) -> None:
+    """Attribute any LLM call made while serving this request to the workspace and feature.
+
+    The values are context variables, so background tasks started from the request inherit them.
+    """
+    try:
+        from edrak.core.observability import set_current_feature, set_current_workspace
+
+        set_current_workspace(workspace_id)
+        set_current_feature(feature_for_path(path))
+    except Exception:  # noqa: BLE001 - usage attribution must never block a request
+        pass
+
+
 async def get_current_session(
     request: Request,
     session_token: Optional[str] = Cookie(None),
@@ -43,6 +82,7 @@ async def get_current_session(
     if not resolved:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="not_signed_in")
     user, workspace = resolved
+    _scope_llm_usage(workspace["workspace_id"], request.url.path)
     onboarding = await onboarding_state(db, workspace["workspace_id"])
     return SessionOut(
         user=UserOut(**user),
