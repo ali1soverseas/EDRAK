@@ -47,6 +47,7 @@ from edrak.agents.competitor_intelligence.sources import LOW_VALUE_HOSTS, SOCIAL
 from edrak.agents.market_intelligence.source_tiers import DEFAULT_SOURCE_TIERS, source_weight
 from edrak.core.action_log import log_action
 from edrak.core.llm import get_structured, provider_key, schema_instruction
+from edrak.core.concurrency import llm_parallelism
 
 if TYPE_CHECKING:  # contracts are only read through attributes
     from edrak.contracts import BusinessContext, CompanyProfile
@@ -870,7 +871,7 @@ class CompetitorDiscovery:
             return batch, self.extractor(ctx, batch, max(limit * 2, 6))
 
         try:
-            with ThreadPoolExecutor(max_workers=2) as pool:
+            with ThreadPoolExecutor(max_workers=llm_parallelism(2, 6)) as pool:
                 replies = list(pool.map(extract, batches))
         except Exception as exc:  # noqa: BLE001
             logger.warning("Competitor discovery failed: %s", exc)

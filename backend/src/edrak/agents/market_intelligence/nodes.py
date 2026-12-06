@@ -64,6 +64,7 @@ from edrak.agents.market_intelligence.state import (
 )
 from edrak.core.action_log import log_action
 from edrak.core.config import settings
+from edrak.core.concurrency import llm_parallelism, map_in_context  # noqa: F401 - re-exported
 from edrak.core.llm import get_chat_model
 from edrak.mcp.web_tools import (
     ALL_SCRAPER_TOOLS,
@@ -118,23 +119,6 @@ def _jsonable(value: Any) -> Any:
         except Exception:
             pass
     return _jsonable(str(value))
-
-
-def map_in_context(func: Callable[[Any], Any], items: list, max_workers: int) -> list:
-    """`pool.map` that keeps this thread's context variables in every worker.
-
-    A ThreadPoolExecutor thread starts with an empty context, so the trace IDs
-    and the DeepEval parent span were lost and spans landed in "unscoped".
-    Each item gets its own copy: one Context cannot be entered by two threads.
-    """
-    if len(items) <= 1 or max_workers <= 1:
-        return [func(item) for item in items]
-    with ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as pool:
-        futures = [
-            pool.submit(contextvars.copy_context().run, func, item)
-            for item in items
-        ]
-        return [future.result() for future in futures]
 
 
 def _state_from_call(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:

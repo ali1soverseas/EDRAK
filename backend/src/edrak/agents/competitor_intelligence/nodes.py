@@ -11,6 +11,7 @@ from typing import List, Dict, Any
 from urllib.parse import urlparse
 
 from edrak.core.action_log import log_action
+from edrak.core.concurrency import llm_parallelism, map_in_context
 from edrak.core.llm import DEFAULT_MAX_TOKENS, get_chat_model, schema_instruction
 from dotenv import load_dotenv
 from tavily import TavilyClient
@@ -1729,7 +1730,10 @@ def synthesize_node(
         if r.get("stage") == stage
     ]
 
-    all_new = []
+    # Every (competitor, batch) prompt is fixed before any call is made, so the
+    # calls are independent: they run side by side across the NVIDIA key pool and
+    # their findings are merged back in the original order.
+    jobs = []
 
     for competitor in state["competitors"]:
         comp_results = [
@@ -1774,62 +1778,77 @@ def synthesize_node(
                 evidence,
             )
 
-            result = call_structured(
-                prompt,
-                FindingList,
-            )
+            jobs.append((competitor, prompt, id_map))
 
-            if result is None:
+    def synthesize_batch(job) -> list:
+        competitor, prompt, id_map = job
+
+        result = call_structured(
+            prompt,
+            FindingList,
+        )
+
+        if result is None:
+            print(
+                "WARNING: synthesis failed for "
+                f"{competitor} (batch skipped)"
+            )
+            return []
+
+        batch_findings = []
+
+        for f in result.findings:
+            item = f.model_dump()
+
+            item["competitor"] = competitor
+
+            rid = (
+                item.get(
+                    "requirement_id"
+                )
+                or ""
+            ).strip()
+
+            if (
+                rid not in reqs
+                or reqs[rid]["competitor"]
+                != competitor
+            ):
                 print(
-                    "WARNING: synthesis failed for "
-                    f"{competitor} (batch skipped)"
+                    "WARNING: dropping finding "
+                    f"with invalid requirement_id "
+                    f"'{rid}'"
                 )
                 continue
 
-            batch_findings = []
+            item["requirement_id"] = rid
 
-            for f in result.findings:
-                item = f.model_dump()
+            batch_findings.append(item)
 
-                item["competitor"] = competitor
+        batch_findings = attach_evidence(
+            batch_findings,
+            id_map,
+        )
 
-                rid = (
-                    item.get(
-                        "requirement_id"
-                    )
-                    or ""
-                ).strip()
+        kept = []
 
-                if (
-                    rid not in reqs
-                    or reqs[rid]["competitor"]
-                    != competitor
-                ):
-                    print(
-                        "WARNING: dropping finding "
-                        f"with invalid requirement_id "
-                        f"'{rid}'"
-                    )
-                    continue
+        for f in batch_findings:
+            if f.get("evidence"):
+                kept.append(f)
+            else:
+                print(
+                    "WARNING: dropping finding "
+                    "(no valid evidence attached): "
+                    f"{f.get('finding', '')[:120]}"
+                )
 
-                item["requirement_id"] = rid
+        return kept
 
-                batch_findings.append(item)
-
-            batch_findings = attach_evidence(
-                batch_findings,
-                id_map,
-            )
-
-            for f in batch_findings:
-                if f.get("evidence"):
-                    all_new.append(f)
-                else:
-                    print(
-                        "WARNING: dropping finding "
-                        "(no valid evidence attached): "
-                        f"{f.get('finding', '')[:120]}"
-                    )
+    all_new = [
+        finding
+        for batch_findings in map_in_context(synthesize_batch, jobs, llm_parallelism())
+        for finding in batch_findings
+    ]
 
     new_unique = merge_findings(
         [],
@@ -2673,22 +2692,26 @@ def final_report_node(
     log_action("competitor_intelligence", "writing the final report")
     _banner("NODE: final_report")
 
-    profiles = {}
-
-    for competitor in state[
-        "competitors"
-    ]:
+    # One consolidation call per competitor, independent of the others: they run
+    # side by side across the NVIDIA key pool, and the profiles keep their order.
+    def consolidate(competitor: str) -> Dict[str, Any]:
         print(
             f"Consolidating profile: "
             f"{competitor}"
         )
 
-        profiles[competitor] = (
-            consolidate_competitor(
-                state,
-                competitor,
-            )
+        return consolidate_competitor(
+            state,
+            competitor,
         )
+
+    competitors = list(state["competitors"])
+    profiles = dict(
+        zip(
+            competitors,
+            map_in_context(consolidate, competitors, llm_parallelism()),
+        )
+    )
 
     final_report = {
         "agent": "competitor_intelligence",

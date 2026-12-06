@@ -2,6 +2,8 @@ from typing import Any
 
 from typing_extensions import TypedDict
 
+from edrak.core.concurrency import llm_parallelism as _llm_parallelism
+
 
 class MarketAgentState(TypedDict):
     run_id: str
@@ -38,7 +40,8 @@ MAX_TOOL_FALLBACK = 2
 MAX_URLS_PER_TASK = 3
 MAX_URL_CANDIDATES = 5
 # How many tasks run at once. A finished task frees its slot for the next one.
-TASK_BATCH = 3
+# Open tasks run side by side; grows with the NVIDIA key pool (see core/concurrency.py).
+TASK_BATCH = _llm_parallelism(3, 8)
 # The planner's list is capped before per-market copies, and the copies after.
 MAX_PLANNED_TASKS = 7
 MAX_TOTAL_TASKS = 12

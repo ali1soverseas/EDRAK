@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     NVIDIA_API_KEY: Optional[SecretStr] = None
+    # Extra NVIDIA keys, comma separated. Calls are spread over NVIDIA_API_KEY plus these.
+    NVIDIA_API_KEY_POOL: Optional[SecretStr] = None
+    # Model calls a stage keeps in flight per pooled key. LLM_PARALLELISM, when set, overrides
+    # the product (pool size x LLM_CALLS_PER_KEY).
+    LLM_CALLS_PER_KEY: int = 3
+    LLM_PARALLELISM: Optional[int] = None
     NVIDIA_TEMPERATURE: float = 0.2
     NVIDIA_TIMEOUT_S: float = 180.0
     # Generic LLM_* names are retained as backward-compatible fallbacks.

@@ -28,6 +28,7 @@ from edrak.briefing.extract import Candidates, to_observation
 from edrak.contracts import Evidence, WorkerResult, WorkerStatus, WorkerType
 from edrak.contracts.evidence import SourceType
 from edrak.core.action_log import log_action
+from edrak.core.concurrency import llm_parallelism
 from edrak.guardrails.content import sanitize
 from edrak.metrics import requirements as req
 from edrak.metrics.contracts import (
@@ -51,7 +52,7 @@ WINDOW = 600  # characters each side of a metric mention
 MAX_WINDOWS = 16  # passages per model call
 MAX_HUNT_CELLS = 20  # cells hunted per round, required ones first
 PAGES_PER_HUNT = 3
-PARALLEL = 4
+PARALLEL = llm_parallelism(4, 10)  # grows with the NVIDIA key pool
 _STANCES = ("positive", "neutral", "negative", "mixed")
 _OFFICIAL_TYPES = {SourceType.PRICING_PAGE, SourceType.OFFICIAL_DOCUMENTATION, SourceType.RELEASE_NOTES, SourceType.ANNOUNCEMENT}
 

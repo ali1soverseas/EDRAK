@@ -16,8 +16,10 @@ from typing import Any, Optional
 
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
+from pydantic import PrivateAttr
 
 from edrak.core.config import settings
+from edrak.core.key_pool import KeyPool, shared_pool
 
 logger = logging.getLogger(__name__)
 
@@ -99,15 +101,60 @@ class EdrakChat(ChatOpenAI):
 
     edrak_prose: bool = False
 
+    # Set by get_chat_model when more than one key is configured: each call then
+    # leases the least busy key and runs through a copy of this model built on it.
+    _edrak_pool: Optional[KeyPool] = PrivateAttr(default=None)
+    _edrak_init: dict = PrivateAttr(default_factory=dict)
+    _edrak_delegates: dict = PrivateAttr(default_factory=dict)
+
     def _language(self, input: Any) -> Any:
         return _with_language(input) if self.edrak_prose else _with_twin_rule(input)
+
+    def _delegate(self, key: str) -> ChatOpenAI:
+        delegate = self._edrak_delegates.get(key)
+        if delegate is None:
+            delegate = ChatOpenAI(**self._edrak_init, api_key=key)
+            self._edrak_delegates[key] = delegate
+        return delegate
+
+    def _pooled_invoke(self, value, cfg, **kwargs):
+        pool = self._edrak_pool
+        if pool is None or len(pool) < 2:
+            return ChatOpenAI.invoke(self, value, cfg, **kwargs)
+        tried: set[int] = set()
+        while True:
+            with pool.lease(tried) as (index, key):
+                try:
+                    return self._delegate(key).invoke(value, cfg, **kwargs)
+                except Exception as exc:
+                    if not _is_rate_limit(exc) or len(tried) + 1 >= len(pool):
+                        raise
+                    pool.cool_down(index)
+                    tried.add(index)
+                    logger.warning("LLM key #%d rate-limited; retrying on another pooled key", index + 1)
+
+    async def _pooled_ainvoke(self, value, cfg, **kwargs):
+        pool = self._edrak_pool
+        if pool is None or len(pool) < 2:
+            return await ChatOpenAI.ainvoke(self, value, cfg, **kwargs)
+        tried: set[int] = set()
+        while True:
+            with pool.lease(tried) as (index, key):
+                try:
+                    return await self._delegate(key).ainvoke(value, cfg, **kwargs)
+                except Exception as exc:
+                    if not _is_rate_limit(exc) or len(tried) + 1 >= len(pool):
+                        raise
+                    pool.cool_down(index)
+                    tried.add(index)
+                    logger.warning("LLM key #%d rate-limited; retrying on another pooled key", index + 1)
 
     def invoke(self, input, config=None, **kwargs):  # noqa: A002 - LangChain's signature
         from edrak.core.prompts import invoke_with_prompt_link
 
         input = self._language(input)
         return invoke_with_prompt_link(
-            lambda value, cfg: ChatOpenAI.invoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
+            lambda value, cfg: self._pooled_invoke(value, cfg, **kwargs), input, config, self._own_handlers()
         )
 
     async def ainvoke(self, input, config=None, **kwargs):  # noqa: A002
@@ -115,7 +162,7 @@ class EdrakChat(ChatOpenAI):
 
         input = self._language(input)
         return await ainvoke_with_prompt_link(
-            lambda value, cfg: ChatOpenAI.ainvoke(self, value, cfg, **kwargs), input, config, self._own_handlers()
+            lambda value, cfg: self._pooled_ainvoke(value, cfg, **kwargs), input, config, self._own_handlers()
         )
 
     def _own_handlers(self) -> list:
@@ -125,6 +172,17 @@ class EdrakChat(ChatOpenAI):
         if isinstance(callbacks, list):
             return callbacks
         return list(getattr(callbacks, "handlers", []) or [])
+
+def _is_rate_limit(exc: BaseException) -> bool:
+    try:
+        import openai
+
+        if isinstance(exc, openai.RateLimitError):
+            return True
+    except Exception:
+        pass
+    return getattr(exc, "status_code", None) == 429
+
 
 # Credentials are resolved from os.environ, but they normally live in .env, which
 # pydantic reads into its own fields without exporting them. Load it here so the
@@ -218,6 +276,40 @@ def nvidia_key(agent: str | None = None) -> str:
         getattr(settings, "LLM_PROVIDER", "nvidia"),
     ).strip().lower()
     return provider_api_key(provider, agent)
+
+
+def _split_keys(raw: str) -> list[str]:
+    return [part.strip() for part in re.split(r"[,\s]+", raw or "") if part.strip()]
+
+
+def nvidia_key_pool() -> list[str]:
+    """Extra NVIDIA keys from NVIDIA_API_KEY_POOL (comma separated)."""
+    raw = os.getenv("NVIDIA_API_KEY_POOL", "")
+    if not raw.strip():
+        configured = getattr(settings, "NVIDIA_API_KEY_POOL", None)
+        raw = str(getattr(configured, "get_secret_value", lambda: configured)() or "")
+    return _split_keys(raw)
+
+
+def provider_api_keys(provider: str, agent: str | None = None) -> list[str]:
+    """Every key a call for this agent may use, the primary first.
+
+    An agent with its own NVIDIA_API_KEY_<AGENT> (or _BACKUP) keeps using only
+    that key. Otherwise NVIDIA calls share the pool: NVIDIA_API_KEY (or legacy
+    LLM_API_KEY) plus NVIDIA_API_KEY_POOL.
+    """
+    primary = provider_api_key(provider, agent)
+    if provider != "nvidia":
+        return [primary]
+    if agent:
+        scoped = f"NVIDIA_API_KEY_{agent.upper()}"
+        if os.getenv(scoped, "").strip() or os.getenv(f"{scoped}_BACKUP", "").strip():
+            return [primary]
+    keys = [primary]
+    for key in nvidia_key_pool():
+        if key not in keys:
+            keys.append(key)
+    return keys
 
 
 DEFAULT_MAX_TOKENS = 16384
@@ -364,17 +456,21 @@ def get_chat_model(
         )
     if configured_base_url and not configured_base_url.rstrip("/").endswith("/v1") and "api.openai.com" not in configured_base_url:
         configured_base_url = configured_base_url.rstrip("/") + "/v1"
-    return EdrakChat(
+    init = dict(
         model=model or configured_model,
         base_url=configured_base_url,
-        api_key=provider_api_key(provider, agent),
         temperature=configured_temperature if temperature is None else temperature,
         max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
         timeout=timeout_seconds if timeout_seconds is not None else configured_timeout,
         max_retries=2,
-        edrak_prose=prose,
         **extra_kwargs,
     )
+    keys = provider_api_keys(provider, agent)
+    chat = EdrakChat(api_key=keys[0], edrak_prose=prose, **init)
+    if len(keys) > 1:
+        chat._edrak_pool = shared_pool(keys)
+        chat._edrak_init = init
+    return chat
 
 
 def message_text(message: object) -> str:
