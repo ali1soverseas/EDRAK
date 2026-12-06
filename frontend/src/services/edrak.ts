@@ -1,5 +1,6 @@
 /** Typed calls to the product endpoints beyond the MVP screens. Same cookie session as httpApi. */
 import type { ActionPlanDoc, ActionPlanRow, BriefRevision, ChallengeResult } from "../types/brief3";
+import type { UsageOverview, UsageRange, UsageRunDetail, UsageRuns } from "../types/usage";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
@@ -361,6 +362,13 @@ export interface NewThread { scope: "workspace" | "brief" | "card" | "signal"; b
 /* ---------------------------------------------------------------- endpoints */
 
 export const edrak = {
+  usageOverview: (range: UsageRange) => req<UsageOverview>("GET", `/usage/overview?range=${range}`),
+  usageRuns: (range: UsageRange, q: { sort?: string; status?: string; page?: number } = {}) => {
+    const params = new URLSearchParams({ range, sort: q.sort ?? "started", page: String(q.page ?? 1) });
+    if (q.status) params.set("status", q.status);
+    return req<UsageRuns>("GET", `/usage/runs?${params}`);
+  },
+  usageRun: (id: string) => req<UsageRunDetail>("GET", `/usage/runs/${encodeURIComponent(id)}`),
   onboarding: () => req<Onboarding>("GET", "/onboarding"),
   saveOnboarding: (patch: Dict) => req<Onboarding>("PUT", "/onboarding", patch),
   completeOnboarding: () => req<Onboarding>("POST", "/onboarding/complete"),
