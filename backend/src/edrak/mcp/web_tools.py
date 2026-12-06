@@ -12,6 +12,7 @@ from edrak.mcp.paths import ensure_repo_on_path
 ensure_repo_on_path()
 
 from mcp_servers.web.scrapers import (  # noqa: E402
+    _key,
     fetch_alphavantage,
     fetch_arxiv,
     fetch_dbnomics,
@@ -309,9 +310,32 @@ ALL_SCRAPER_TOOLS = [
 
 TOOL_MAP = {tool.name: tool for tool in ALL_SCRAPER_TOOLS}
 
+# The key each keyed search tool reads, with the scope its fetcher passes to _key.
+# Keep in step with the fetch_* functions in mcp_servers.web.scrapers.
+_TOOL_KEYS: dict[str, tuple[str, str | None]] = {
+    "tool_serper": ("SERPER_API_KEY", "market"),
+    "tool_web_search": ("TAVILY_API_KEY", "market"),
+    "tool_newsapi": ("NEWS_API_KEY", None),
+}
+
+
+def tool_is_configured(tool_name: str) -> bool:
+    """False when the tool needs an API key that is not set.
+
+    Such a tool returns an empty result on every call, so a caller can skip it
+    instead of spending its attempts there. Tools without a key are always on.
+    """
+    spec = _TOOL_KEYS.get(tool_name)
+    if spec is None:
+        return True
+    value, _name = _key(*spec)
+    return bool(value)
+
+
 __all__ = [
     "ALL_SCRAPER_TOOLS",
     "TOOL_MAP",
     "extract_urls_from_tool_result",
     "scrape_url_content",
+    "tool_is_configured",
 ]

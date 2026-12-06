@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -1657,75 +1658,57 @@ class CrossSignalNodes:
             max_tokens=self.settings.max_output_tokens,
         )
 
-        for lens in LENSES:
-
+        async def run_lens(lens: str) -> tuple[list[CrossSignal], str | None]:
+            """One lens: its signals, or no signals and a warning."""
             logger.info(
                 "Running Cross-Signal lens=%s",
                 lens,
             )
-
-            system_prompt = (
-                _lens_system_prompt(
-                    lens
-                )
-            )
-
-            human_prompt = (
-                _lens_human_prompt(
-                    lens=lens,
-                    business_digest=business_digest,
-                    findings_digest=findings_digest,
-                    max_signals=per_lens_limit,
-                )
-            )
-
-            try:
-                response = await (
-                    structured_llm.ainvoke(
-                        [
-                            SystemMessage(
-                                content=system_prompt
-                            ),
-                            HumanMessage(
-                                content=human_prompt
-                            ),
-                            HumanMessage(
-                                content=schema_instruction(
-                                    SignalDetectionResult
-                                )["content"]
-                            ),
-                        ]
+            messages = [
+                SystemMessage(content=_lens_system_prompt(lens)),
+                HumanMessage(
+                    content=_lens_human_prompt(
+                        lens=lens,
+                        business_digest=business_digest,
+                        findings_digest=findings_digest,
+                        max_signals=per_lens_limit,
                     )
-                )
-
-                if isinstance(
-                    response,
-                    SignalDetectionResult,
-                ):
+                ),
+                HumanMessage(
+                    content=schema_instruction(SignalDetectionResult)["content"]
+                ),
+            ]
+            try:
+                response = await structured_llm.ainvoke(messages)
+                if isinstance(response, SignalDetectionResult):
                     signals = response.signals
                 else:
-                    signals = (
-                        SignalDetectionResult
-                        .model_validate(response)
-                        .signals
-                    )
+                    signals = SignalDetectionResult.model_validate(response).signals
             except Exception as exc:  # noqa: BLE001 - one lens must not discard another
                 logger.warning(
                     "Cross-Signal lens=%s failed; no signals emitted: %s",
                     lens,
                     exc,
                 )
-                warnings.append(
+                return [], (
                     f"Cross-Signal lens '{lens}' failed; no signals were emitted for this lens."
                 )
-                signals = []
-
             logger.info(
                 "Lens %s produced %d candidates",
                 lens,
                 len(signals),
             )
+            return list(signals), None
 
+        # The lenses read the same digests and do not depend on each other, so
+        # their model calls run together. With a reasoning model each call takes
+        # minutes; one after another they took about three times as long.
+        # gather keeps LENSES order, so the merged output matches the old loop.
+        results = await asyncio.gather(*(run_lens(lens) for lens in LENSES))
+
+        for signals, warning in results:
+            if warning:
+                warnings.append(warning)
             for signal in signals:
 
                 # Do not apply keyword-based recommendation filtering.

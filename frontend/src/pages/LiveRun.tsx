@@ -50,6 +50,17 @@ function titleKey(run: RunView): { key: TKey; params?: Record<string, number> } 
   }
 }
 
+/**
+ * Run time without the time spent waiting at checkpoint 2. While a review is
+ * open the clock stands at the moment it opened, also after a reload.
+ */
+function runElapsed(run: RunView, now: number): number {
+  const end = run.finished_at ? Date.parse(run.finished_at) : now;
+  const openSince = run.paused_since ? Date.parse(run.paused_since) : NaN;
+  const openPause = Number.isFinite(openSince) ? Math.max(0, end - openSince) : 0;
+  return Math.max(0, end - Date.parse(run.started_at) - (run.paused_ms ?? 0) - openPause);
+}
+
 function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const hours = Math.floor(total / 3600);
@@ -308,6 +319,9 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [allMissing, setAllMissing] = useState(false);
+  const missingNotes = review.missing_notes ?? [];
+  const MISSING_SHOWN = 6;
   const decide = async (decision: "continue" | "replan" | "stop") => {
     setBusy(true);
     setError(null);
@@ -338,11 +352,27 @@ function ReviewPanel({ run, onDone }: { run: RunView; onDone: () => void }) {
           </div>
         </div>
       )}
-      {(review.conflicts.length > 0 || review.missing_information.length > 0) && (
-        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          {review.conflicts.length > 0 && <div className="stack gap4"><b className="s13">{L("Conflicts", "تعارضات")}</b>{review.conflicts.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>}
-          {review.missing_information.length > 0 && <div className="stack gap4"><b className="s13">{L("Still missing", "ما زال ناقصًا")}</b>{review.missing_information.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>}
+      {review.conflicts.length > 0 && (
+        <div className="stack gap4"><b className="s13">{L("Conflicts", "تعارضات")}</b>{review.conflicts.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>
+      )}
+      {missingNotes.length > 0 ? (
+        <div className="stack gap6">
+          <b className="s13">{L("Still missing", "ما زال ناقصًا")}</b>
+          {(allMissing ? missingNotes : missingNotes.slice(0, MISSING_SHOWN)).map((n, i) => (
+            <div key={`${i}-${n.subject}-${n.text}`} className="s13 lh14" style={{ opacity: 0.9 }} dir="auto">
+              {n.subject && <b style={{ fontWeight: 600 }}>{n.subject}</b>}
+              {n.subject && " — "}
+              <span style={{ opacity: 0.85 }}>{n.text}</span>
+            </div>
+          ))}
+          {missingNotes.length > MISSING_SHOWN && (
+            <button type="button" className="btn ghost" style={{ alignSelf: "flex-start", height: 28, color: "inherit" }} onClick={() => setAllMissing((v) => !v)}>
+              {allMissing ? L("Show fewer", "اعرض أقل") : L(`Show all ${missingNotes.length}`, `اعرض الكل (${missingNotes.length})`)}
+            </button>
+          )}
         </div>
+      ) : review.missing_information.length > 0 && (
+        <div className="stack gap4"><b className="s13">{L("Still missing", "ما زال ناقصًا")}</b>{review.missing_information.slice(0, 5).map((c) => <span key={c} className="s13" style={{ opacity: 0.85 }} dir="auto">· {c}</span>)}</div>
       )}
       {/* Finding Cards */}
       {review.findings && review.findings.length > 0 && (
@@ -531,7 +561,7 @@ export function LiveRun() {
   }
 
   const title = titleKey(data);
-  const elapsed = (data.finished_at ? Date.parse(data.finished_at) : now) - Date.parse(data.started_at);
+  const elapsed = runElapsed(data, now);
   // Until the person opens or closes a card, show the log of every worker that is working or has
   // failed, so what each one is doing is visible without a click.
   const isOpen = (task: RunTaskView) =>

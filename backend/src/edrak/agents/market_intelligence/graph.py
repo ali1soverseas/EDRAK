@@ -5,8 +5,10 @@ from urllib.parse import urlparse
 from langgraph.graph import END, START, StateGraph
 
 from edrak.agents.market_intelligence.nodes import (
+    begin_trace,
     bind_trace_context,
     conclude,
+    end_trace,
     fill_gaps,
     log_block,
     output_node,
@@ -56,7 +58,11 @@ _CLOSE_TASKS = {"comparison", "momentum", "implication"}
 
 
 def task_router(state: MarketAgentState) -> str:
-    """Route: more tasks -> executor; open gaps -> one search pass; else conclude."""
+    """Route: more tasks -> executor; skipped tasks -> one retry pass; else conclude.
+
+    A retry is for skipped tasks only. Gaps from finished tasks, such as a
+    missing adoption stage, are not fixed by searching again.
+    """
     idx = state.get("current_task_idx", 0)
     task_list = state.get("task_list", [])
     remaining = [task for task in task_list[idx:] if task["status"] in ("pending", "running")]
@@ -64,9 +70,9 @@ def task_router(state: MarketAgentState) -> str:
         label = remaining[0]["description"][:50]
         print(f"\n  [market_intelligence] TASK ROUTER: Next task: {label}")
         return "task_executor"
-    gaps = [gap for gap in (state.get("market_gaps") or []) if gap]
-    if gaps and not state.get("gap_fill_done"):
-        print(f"\n  [market_intelligence] TASK ROUTER: {len(gaps)} gap(s) -- searching again")
+    skipped = [task for task in task_list if task.get("status") == "skipped"]
+    if skipped and not state.get("gap_fill_done"):
+        print(f"\n  [market_intelligence] TASK ROUTER: {len(skipped)} skipped task(s) -- searching again")
         return "fill_gaps"
     print("\n  [market_intelligence] TASK ROUTER: All tasks complete -- proceeding to conclude")
     return "conclude"
@@ -76,8 +82,8 @@ def build_graph():
     """
     Graph:
       task_planner
-        -> task_executor  (a batch of tasks, then loops until the list is done)
-        -> fill_gaps once, when gaps remain, then the same batch executor again
+        -> task_executor  (every open task, TASK_BATCH at a time)
+        -> fill_gaps once, when tasks were skipped, then the same executor again
         -> conclude
         -> output_node
     """
@@ -210,6 +216,9 @@ def worker_result_from_state(
     started = started_at or utcnow()
     evidence: list[Evidence] = []
     findings: list[Finding] = []
+    # One record per page excerpt. Claims citing the same excerpt share its ID;
+    # each claim used to get its own copy of the page.
+    by_source: dict[tuple[str, str, str], Evidence] = {}
 
     for item in state.get("market_findings", []):
         claim = item.get("claim", "").strip()
@@ -218,9 +227,18 @@ def worker_result_from_state(
         raw_evidence = item.get("evidence", [])
         refs: list[EvidenceRef] = []
         for raw in raw_evidence:
-            ev = _evidence_from_private_item(raw)
-            evidence.append(ev)
-            refs.append(EvidenceRef(evidence_id=ev.evidence_id))
+            key = (
+                str(raw.get("type") or ""),
+                str(raw.get("source") or ""),
+                str(raw.get("text") or raw.get("excerpt") or ""),
+            )
+            ev = by_source.get(key)
+            if ev is None:
+                ev = _evidence_from_private_item(raw)
+                by_source[key] = ev
+                evidence.append(ev)
+            if all(ref.evidence_id != ev.evidence_id for ref in refs):
+                refs.append(EvidenceRef(evidence_id=ev.evidence_id))
         stored = item.get("confidence")
         # A finding carries the confidence its analysis node computed. The
         # fallback is deliberately low: this path receives private evidence
@@ -290,6 +308,8 @@ def run(task: ResearchTask) -> WorkerResult:
         str(task.task_id),
         task.attempt,
     )
+    trace_run_id = str(task.parent_request_id)
+    begin_trace(trace_run_id)
     try:
         final_state = app.invoke(
             empty_market_state(
@@ -303,6 +323,7 @@ def run(task: ResearchTask) -> WorkerResult:
             },
         )
     finally:
+        end_trace(trace_run_id)
         reset_trace_context(trace_token)
     return worker_result_from_state(task, final_state, started_at=started_at)
 

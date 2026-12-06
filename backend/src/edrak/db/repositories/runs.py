@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Optional
 
 import aiosqlite
@@ -182,6 +183,38 @@ async def resolve_review(
     )
     await db.commit()
     return cursor.rowcount == 1
+
+
+async def review_pause(db: aiosqlite.Connection, request_id: str) -> tuple[int, Optional[str]]:
+    """Time the run spent waiting at checkpoint 2.
+
+    Returns the milliseconds of every decided review, and when the open review
+    started (None when no review is open). The run clock leaves both out.
+    """
+    rows = await fetch_all(
+        db,
+        "SELECT created_at, decided_at, status FROM run_reviews WHERE request_id = ? ORDER BY round",
+        (request_id,),
+    )
+    closed_ms = 0
+    open_since: Optional[str] = None
+    for row in rows:
+        if row["status"] == "pending":
+            open_since = row["created_at"]
+            continue
+        start, end = _parse_iso(row["created_at"]), _parse_iso(row["decided_at"])
+        if start and end and end > start:
+            closed_ms += int((end - start).total_seconds() * 1000)
+    return closed_ms, open_since
+
+
+def _parse_iso(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
 
 
 async def list_reviews(db: aiosqlite.Connection, request_id: str) -> list[dict[str, Any]]:

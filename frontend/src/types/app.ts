@@ -219,6 +219,10 @@ export interface RunView {
   approved_by: string;
   started_at: string;
   finished_at: string | null;
+  /** Time spent at checkpoint 2 in decided reviews. Not run time. */
+  paused_ms?: number;
+  /** When the open checkpoint-2 review started, or null. */
+  paused_since?: string | null;
   tasks: RunTaskView[];
   events: RunEvent[];
   verification: "waiting" | "running" | "done";
@@ -257,6 +261,8 @@ export interface RunReview {
   findings_verified: number;
   findings_weak: number;
   missing_information: string[];
+  /** The same gaps, grouped by claim and written for the reviewer. Absent on older runs. */
+  missing_notes?: Array<{ subject: string; text: string; worker?: string }>;
   conflicts: string[];
   failures: string[];
   proposed_tasks: Array<{ task_id: string; worker: string; goal: string; focus: string }>;

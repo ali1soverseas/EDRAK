@@ -194,6 +194,10 @@ class Settings(BaseSettings):
     # Web scraping
     SCRAPE_TEXT_CHARS: int = 2000
 
+    # Market agent model calls are short JSON replies. A hung call should fail
+    # well before the provider-wide timeout so it does not hold up a task slot.
+    MARKET_LLM_TIMEOUT_S: float = 60.0
+
     # API / Server
     BACKEND_HOST: str = "127.0.0.1"
     BACKEND_PORT: int = 8000

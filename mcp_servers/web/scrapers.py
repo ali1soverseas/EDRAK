@@ -6,6 +6,7 @@ import json
 import os
 import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -57,6 +58,16 @@ def _request(method: str, url: str, retries: int = 2, **kwargs):
 
 
 MAX_QUERIES = 10
+# Search queries of one call run together. Four stays clear of provider rate limits.
+QUERY_WORKERS = 4
+
+
+def _parallel(func, items: list) -> list:
+    """func over items, results in input order. One item runs inline."""
+    if len(items) <= 1:
+        return [func(item) for item in items]
+    with ThreadPoolExecutor(max_workers=min(QUERY_WORKERS, len(items))) as pool:
+        return list(pool.map(func, items))
 COUNTRY_ISO3 = "EGY"
 START_YEAR = 2018
 EUROSTAT_FILTERS = {"geo": "EA", "freq": "M", "coicop": "CP00", "unit": "I15"}
@@ -688,13 +699,7 @@ def fetch_serper(queries):
         f"[SCRAPER]  Fetching Serper search results for {len(queries)} queries "
         f"(key: {key_name})..."
     )
-    all_items = []
-    queries_run = []
-
-    for query in queries[:MAX_QUERIES]:
-        spec = _query_spec(query)
-        if not spec["q"]:
-            continue
+    def one(spec: dict) -> dict | None:
         data = None
         for with_domains in (True, False):
             if not with_domains and not spec.get("include_domains"):
@@ -710,18 +715,24 @@ def fetch_serper(queries):
                 data = resp.json() if resp is not None else {}
             except Exception as exc:
                 print(f"[SCRAPER]  SKIP query '{spec['q']}' ({type(exc).__name__}: {exc})")
-                data = None
-                break
+                return None
             if data.get("organic") or not with_domains or not spec.get("include_domains"):
                 break
             print(f"[SCRAPER]  No Serper hits in include_domains for '{spec['q'][:50]}'; retrying without them")
         if not isinstance(data, dict):
-            continue
+            return None
         _annotate_serper_scores(data)
         data["query_used"] = spec["q"]
         data["method"] = "serper"
-        all_items.append(data)
-        queries_run.append(spec["q"])
+        return data
+
+    specs = [spec for spec in (_query_spec(query) for query in queries[:MAX_QUERIES]) if spec["q"]]
+    all_items = []
+    queries_run = []
+    for spec, data in zip(specs, _parallel(one, specs)):
+        if data is not None:
+            all_items.append(data)
+            queries_run.append(spec["q"])
 
     print(f"[SCRAPER]  OK {len(all_items)} results from {len(queries_run)} Serper queries")
     return all_items, queries_run
@@ -793,16 +804,11 @@ def fetch_web_search(queries):
     print(f"[SCRAPER]  key: {key_name}")
 
     print(f"[SCRAPER]  Fetching Tavily search results for {len(queries)} queries...")
+    specs = [spec for spec in (_query_spec(query) for query in queries[:MAX_QUERIES]) if spec["q"]]
     all_items = []
     queries_run = []
-
-    for query in queries[:MAX_QUERIES]:
-        spec = _query_spec(query)
-        if not spec["q"]:
-            continue
-
-        items = _fetch_tavily_search(spec["q"], api_key, spec)
-
+    results = _parallel(lambda spec: _fetch_tavily_search(spec["q"], api_key, spec), specs)
+    for spec, items in zip(specs, results):
         if items:
             all_items.extend(items)
             queries_run.append(spec["q"])
@@ -812,20 +818,73 @@ def fetch_web_search(queries):
     return all_items, queries_run
 
 
+# Bigger bodies are cut: the market agent keeps a 2,000-character excerpt.
+MAX_PAGE_BYTES = 2_000_000
+_TEXT_TYPES = ("text/html", "application/xhtml", "text/plain", "application/xml", "text/xml")
+
+
 def scrape_url_content(url):
     headers = {"User-Agent": "Mozilla/5.0"}
-    response = _request("get", url, headers=headers, timeout=TIMEOUT)
+    response = _request("get", url, headers=headers, timeout=TIMEOUT, stream=True)
     if response is None or response.status_code != 200:
         status = getattr(response, "status_code", "none")
+        if response is not None:
+            response.close()
         return f"Error: Failed to retrieve page (Status {status})"
-    soup = BeautifulSoup(response.text, "html.parser")
-    for script in soup(["script", "style"]):
+    try:
+        content_type = (response.headers.get("Content-Type") or "").lower()
+        if content_type and not any(kind in content_type for kind in _TEXT_TYPES):
+            # A PDF or image parsed as HTML comes out as noise.
+            return f"Error: Failed to retrieve page (unsupported content type {content_type.split(';')[0]})"
+        body = b""
+        for chunk in response.iter_content(chunk_size=65536):
+            body += chunk
+            if len(body) >= MAX_PAGE_BYTES:
+                break
+        encoding = response.encoding or response.apparent_encoding or "utf-8"
+        html = body.decode(encoding, errors="replace")
+    finally:
+        response.close()
+    try:
+        soup = BeautifulSoup(html, "lxml")
+    except Exception:
+        soup = BeautifulSoup(html, "html.parser")
+    for script in soup(["script", "style", "noscript"]):
         script.extract()
     return soup.get_text(separator="\n", strip=True)
 
 
+SERIALIZED_LIMIT = 40_000
+_SHORT_TEXT = 500
+
+
+def _shorten_strings(value, limit: int):
+    if isinstance(value, str):
+        return value if len(value) <= limit else value[:limit] + "..."
+    if isinstance(value, dict):
+        return {key: _shorten_strings(item, limit) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_shorten_strings(item, limit) for item in value]
+    return value
+
+
 def serialize_items(items: list) -> str:
-    raw = json.dumps(items[:50], ensure_ascii=False)
-    if len(raw) > 40_000:
-        raw = raw[:40_000] + "\n... [truncated]"
+    """JSON for the items, always valid and at most SERIALIZED_LIMIT characters.
+
+    Cutting the string made the JSON unreadable, and every caller that parses
+    the result then saw no results at all. Long text fields are shortened
+    first, then whole items are dropped from the end.
+    """
+    kept = list(items[:50])
+    raw = json.dumps(kept, ensure_ascii=False)
+    if len(raw) <= SERIALIZED_LIMIT:
+        return raw
+    kept = _shorten_strings(kept, _SHORT_TEXT)
+    raw = json.dumps(kept, ensure_ascii=False)
+    while len(raw) > SERIALIZED_LIMIT and len(kept) > 1:
+        kept.pop()
+        raw = json.dumps(kept, ensure_ascii=False)
+    if len(raw) > SERIALIZED_LIMIT:
+        kept = _shorten_strings(kept, 120)
+        raw = json.dumps(kept, ensure_ascii=False)
     return raw
