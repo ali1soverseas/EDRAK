@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
+from edrak.core.prompts import get_prompt, register_prompt
+
 ANALYZE_THEMES = """You label public posts, comments, reviews and news items for a market study.
 The items are in Arabic, English or both. Read every item in its own language and never translate
 it first.
@@ -91,7 +93,13 @@ def _text(value: Any) -> str:
 
 
 def render(template: str, values: Mapping[str, Any]) -> str:
-    """Fill `{name}` placeholders; names without a value become an empty string."""
+    """Fill `{name}` placeholders; names without a value become an empty string.
+
+    A template registered below is read from Langfuse when it has a version there.
+    """
+    name = _PROMPT_NAMES.get(template)
+    if name is not None:
+        return get_prompt(name, **{key: _text(value) for key, value in values.items()}).text
     return template.format_map(_Defaults({key: _text(value) for key, value in values.items()}))
 
 
@@ -336,3 +344,20 @@ only numbers that appear in CONTEXT. No recommendation, no verdict.
 
 Reply with only a JSON object: {{"headline": "..."}}."""
 )
+
+# Stable names in Langfuse Prompt Management. render() looks the template up here.
+ANALYZE_THEMES_PROMPT_NAME = "customer-trends/analyze-themes"
+register_prompt(ANALYZE_THEMES_PROMPT_NAME, ANALYZE_THEMES, tags=("customer_trends",))
+_PROMPT_NAMES: dict[str, str] = {
+    RELEVANCE_FILTER: "customer-trends/relevance-filter",
+    PLAN_QUERIES: "customer-trends/plan-queries",
+    REPLAN_NOTE: "customer-trends/replan-note",
+    BRANCH_SOCIAL: "customer-trends/branch-social",
+    BRANCH_DEMAND: "customer-trends/branch-demand",
+    BRANCH_REVIEWS: "customer-trends/branch-reviews",
+    WRITE_FINDINGS: "customer-trends/write-findings",
+    REPAIR_FINDINGS: "customer-trends/repair-findings",
+    WRITE_HEADLINE: "customer-trends/write-headline",
+}
+for _template, _name in _PROMPT_NAMES.items():
+    register_prompt(_name, _template, python_format=True, tags=("customer_trends",))

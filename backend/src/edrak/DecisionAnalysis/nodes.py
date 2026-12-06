@@ -17,8 +17,9 @@ from ..contracts.DecisionAnalysis import (
 from ..core.llm import LONG_FORM_NUM_PREDICT, get_chat_model, schema_instruction
 from .options import generate_options
 from .personalization import emphasis_text
+from ..core.prompts import get_prompt
 from .prompts import (
-    DECISION_ANALYSIS_SYSTEM_PROMPT,
+    DECISION_ANALYSIS_PROMPT_NAME,
     build_decision_analysis_user_prompt,
 )
 from .schemas import DecisionAnalysisDraft
@@ -181,7 +182,7 @@ MANDATORY DECISION-QUESTION REQUIREMENT:
         messages = [
             SystemMessage(
                 content=(
-                    DECISION_ANALYSIS_SYSTEM_PROMPT
+                    get_prompt(DECISION_ANALYSIS_PROMPT_NAME).text
                     + "\n\n"
                     + question_answering_instruction
                 )

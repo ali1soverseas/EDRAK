@@ -523,6 +523,17 @@ def _evaluation_cls() -> Any:
     return Evaluation
 
 
+def _run_prompt_versions(run_id: str) -> dict[str, str]:
+    """``prompt:<name> -> version`` from the run's prompt_versions.json, written while it ran."""
+    from edrak.core.prompts import run_prompt_metadata
+
+    try:
+        path = resolve_run_dir(run_id) / "prompt_versions.json"
+        return run_prompt_metadata(json.loads(path.read_text(encoding="utf-8")))
+    except Exception:  # noqa: BLE001 - older runs have no record
+        return {}
+
+
 def publish_report(
     client: Any,
     report: dict[str, Any],
@@ -569,6 +580,7 @@ def publish_report(
         "evaluation_mode": str(report.get("evaluation_mode")),
         "ground_truth": str(report.get("ground_truth")),
         "report_path": str(report.get("output")),
+        **_run_prompt_versions(run_id),
     }
     result = dataset.run_experiment(
         name=EXPERIMENT_NAME,

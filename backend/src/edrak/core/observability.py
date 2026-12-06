@@ -354,43 +354,18 @@ def get_versioned_prompt(
     prompt_name: str,
     fallback_template: str,
     *,
-    label: str = "production",
+    label: Optional[str] = None,
     **kwargs: Any,
 ) -> str:
-    """Fetch prompt from Langfuse with offline fallback to Python code templates.
+    """Older entry point to :func:`edrak.core.prompts.get_prompt`.
 
-    Also caches the fetched Langfuse prompt object in contextvars so subsequent
-    LLM generations automatically link to this prompt in the Langfuse Prompts catalog.
-
-    Args:
-        prompt_name: Unique prompt identifier in Langfuse prompt catalog.
-        fallback_template: Hardcoded prompt template in code if offline or unconfigured.
-        label: Prompt label (default 'production').
-        **kwargs: Variables to compile into the prompt template.
-
-    Returns:
-        The formatted prompt text.
+    Fills both ``{{key}}`` and ``{key}`` placeholders. The prompt comes from Langfuse when it
+    has one (``label`` is ignored; ``LANGFUSE_PROMPT_LABEL`` decides), else from
+    ``fallback_template``, and the generation that sends it is linked to that version.
     """
-    client = get_langfuse_client()
-    if client is not None:
-        try:
-            prompt_obj = client.get_prompt(
-                name=prompt_name,
-                label=label,
-                fallback=fallback_template,
-                fetch_timeout_seconds=2,
-            )
-            # Register active prompt object for linkage in Langfuse dashboard
-            _CURRENT_PROMPT_OBJ.set(prompt_obj)
+    from edrak.core.prompts import render_with
 
-            if hasattr(prompt_obj, "compile"):
-                compiled = prompt_obj.compile(**kwargs)
-                return _safe_format(compiled, **kwargs)
-        except Exception as exc:
-            _CURRENT_PROMPT_OBJ.set(None)
-            logger.debug("Langfuse prompt fetch for '%s' failed, using fallback: %s", prompt_name, exc)
-
-    return _safe_format(fallback_template, **kwargs)
+    return render_with(prompt_name, fallback_template, lambda template: _safe_format(template, **kwargs)).text
 
 
 def flush_observability() -> None:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from edrak.core.prompts import get_prompt, register_prompt
+
 PLANNER_SYSTEM_PROMPT = """You are the EDRAK control-plane planner.
 
 Your role is to decompose a business research objective into bounded worker assignments only.
@@ -53,17 +55,17 @@ Rules:
 """
 
 
+PLANNER_PROMPT_NAME = "orchestration/planner"
+REQUEST_BUILDER_PROMPT_NAME = "orchestration/request-builder"
+register_prompt(PLANNER_PROMPT_NAME, PLANNER_SYSTEM_PROMPT, tags=("orchestration",))
+register_prompt(REQUEST_BUILDER_PROMPT_NAME, REQUEST_BUILDER_SYSTEM_PROMPT, tags=("orchestration",))
+
+
 def get_planner_prompt() -> str:
-    try:
-        from edrak.core.observability import get_versioned_prompt
-        return get_versioned_prompt("edrak-planner-prompt", PLANNER_SYSTEM_PROMPT)
-    except Exception:
-        return PLANNER_SYSTEM_PROMPT
+    """The planner's system prompt: the Langfuse version when there is one, else the text above."""
+    return get_prompt(PLANNER_PROMPT_NAME).text
 
 
 def get_request_builder_prompt() -> str:
-    try:
-        from edrak.core.observability import get_versioned_prompt
-        return get_versioned_prompt("edrak-request-builder-prompt", REQUEST_BUILDER_SYSTEM_PROMPT)
-    except Exception:
-        return REQUEST_BUILDER_SYSTEM_PROMPT
+    """The request builder's system prompt, from Langfuse or the text above."""
+    return get_prompt(REQUEST_BUILDER_PROMPT_NAME).text

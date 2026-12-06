@@ -25,7 +25,8 @@ from edrak.agents.customer_trends.llm.client import (
     structured_call,
 )
 from edrak.agents.customer_trends.logging import get_logger
-from edrak.agents.customer_trends.prompts import ANALYZE_THEMES
+from edrak.agents.customer_trends.prompts import ANALYZE_THEMES_PROMPT_NAME
+from edrak.core.prompts import get_prompt
 from edrak.agents.customer_trends.schemas.analysis import (
     MAX_QUOTE_CHARS,
     MAX_QUOTES,
@@ -242,7 +243,7 @@ def _messages(
         f"Entities: {', '.join(entities) if entities else 'none'}\n"
         f"Items:\n{json.dumps(items, ensure_ascii=False)}"
     )
-    return [SystemMessage(content=ANALYZE_THEMES), HumanMessage(content=human)]
+    return [SystemMessage(content=get_prompt(ANALYZE_THEMES_PROMPT_NAME).text), HumanMessage(content=human)]
 
 
 async def label_chunks(

@@ -1,5 +1,7 @@
 """The one model call of the metrics agent: point at numbers in passages. It never writes one."""
 
+from edrak.core.prompts import get_prompt, register_prompt
+
 FIND_NUMBERS = """You find numbers in source passages for a business brief. You never compute, estimate,
 convert, round or remember a number. You only point at numbers that are written in the passages.
 
@@ -25,5 +27,10 @@ PASSAGES:
 """
 
 
+FIND_NUMBERS_PROMPT_NAME = "metrics/find-numbers"
+register_prompt(FIND_NUMBERS_PROMPT_NAME, FIND_NUMBERS, python_format=True, tags=("metrics",))
+
+
 def render(**values: str) -> str:
-    return FIND_NUMBERS.format(**values)
+    """The metric finder prompt, from Langfuse when it has a version, else FIND_NUMBERS."""
+    return get_prompt(FIND_NUMBERS_PROMPT_NAME, **values).text

@@ -196,6 +196,14 @@ class Settings(BaseSettings):
     LANGFUSE_SECRET_KEY: Optional[str] = None
     LANGFUSE_HOST: str = "http://localhost:3000"
     LANGFUSE_RELEASE: str = "edrak-2.0.0"
+    # Prompt versioning (core/prompts.py). With Langfuse active, every registered prompt is read
+    # from Langfuse Prompt Management (the version carrying LANGFUSE_PROMPT_LABEL) and cached for
+    # LANGFUSE_PROMPT_CACHE_TTL_S seconds. The text in the code is used when this is off, Langfuse
+    # is inactive or unreachable, or the prompt has not been created there yet.
+    LANGFUSE_PROMPTS_ENABLED: bool = True
+    LANGFUSE_PROMPT_LABEL: str = "production"
+    LANGFUSE_PROMPT_CACHE_TTL_S: int = 60
+    LANGFUSE_PROMPT_FETCH_TIMEOUT_S: float = 2.0
 
     # Sessions
     SESSION_DAYS: int = 30

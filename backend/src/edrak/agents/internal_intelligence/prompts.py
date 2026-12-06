@@ -1,5 +1,7 @@
 """Prompts and templates for Internal Intelligence Worker."""
 
+from edrak.core.prompts import register_prompt
+
 INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT = """You are the Internal Intelligence Query Planning Agent for EDRAK.
 Your role is to formulate up to 6 targeted natural-language search queries to retrieve relevant internal documents from the target company's knowledge base, architecture specifications, pricing models, roadmaps, and OKRs.
 
@@ -122,3 +124,7 @@ OUTPUT JSON SCHEMA:
 }
 """
 
+QUERY_PLANNING_PROMPT_NAME = "internal-intelligence/query-planning"
+SYNTHESIS_PROMPT_NAME = "internal-intelligence/synthesis"
+register_prompt(QUERY_PLANNING_PROMPT_NAME, INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT, tags=("internal_intelligence",))
+register_prompt(SYNTHESIS_PROMPT_NAME, INTERNAL_SYNTHESIS_SYSTEM_PROMPT, tags=("internal_intelligence",))

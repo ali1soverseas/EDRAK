@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from edrak.core.prompts import register_prompt
+
 DECISION_ANALYSIS_SYSTEM_PROMPT = """
 You are the Decision Analysis Agent in EDRAK, an Agentic Enterprise
 Intelligence Platform.
@@ -88,6 +90,10 @@ OUTPUT EXPECTATIONS
   evidence limitations are clearly explained.
 - Recommendations are advisory and require human judgment and approval.
 """
+
+
+DECISION_ANALYSIS_PROMPT_NAME = "decision-analysis/system"
+register_prompt(DECISION_ANALYSIS_PROMPT_NAME, DECISION_ANALYSIS_SYSTEM_PROMPT, tags=("decision_analysis",))
 
 
 def build_decision_analysis_user_prompt(

@@ -7,10 +7,8 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 import uuid
 
-from edrak.agents.internal_intelligence.prompts import (
-    INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
-    INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
-)
+from edrak.agents.internal_intelligence.prompts import QUERY_PLANNING_PROMPT_NAME, SYNTHESIS_PROMPT_NAME
+from edrak.core.prompts import get_prompt
 from edrak.agents.internal_intelligence.state import InternalAgentState
 from edrak.contracts.evidence import Evidence, EvidenceRef, EvidenceRelation, SourceType
 from edrak.contracts.result import Conflict, Finding, FindingCategory, WorkerResult, WorkerStatus
@@ -51,7 +49,7 @@ def plan_queries_node(state: InternalAgentState) -> Dict[str, Any]:
             "Formulate up to 6 precise natural-language queries covering the checklist topics as JSON."
         )
         resp = get_json_object(
-            INTERNAL_QUERY_PLANNING_SYSTEM_PROMPT,
+            get_prompt(QUERY_PLANNING_PROMPT_NAME).text,
             user_prompt,
             agent="internal",
             temperature=0.1,
@@ -285,7 +283,7 @@ def analyze_and_synthesize_node(state: InternalAgentState) -> Dict[str, Any]:
             "Analyze the evidence strictly according to the grounding rules, coverage checklist, and JSON schema."
         )
         res_data = get_json_object(
-            INTERNAL_SYNTHESIS_SYSTEM_PROMPT,
+            get_prompt(SYNTHESIS_PROMPT_NAME).text,
             user_prompt,
             agent="internal",
             temperature=0.1,

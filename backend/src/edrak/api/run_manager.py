@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from edrak.api.brief_builder import build_brief
 from edrak.api.schemas import RunEvent, RunEventCallout, RunTaskView, RunViewOut
 from edrak.api.streaming import EventStream
+from edrak.core.prompts import record_prompt_versions
 from edrak.contracts import (
     BusinessContext,
     BusinessRequest,
@@ -98,6 +99,8 @@ from edrak.orchestration.registry import get_default_registry
 from edrak.orchestration.stage_artifacts import save_stage_artifacts
 
 logger = logging.getLogger(__name__)
+
+PROMPT_VERSIONS_FILE = "prompt_versions.json"
 
 
 def _planning_artifact_path(analysis_id: str) -> Path:
@@ -762,6 +765,9 @@ class RunManager:
         flusher = asyncio.create_task(self._flusher(active))
         resuming = resume is not None or from_checkpoint
         bundle = active.evaluation_bundle
+        # Which prompt versions this run used, for its traces' evaluations (core/prompts.py).
+        prompt_record = record_prompt_versions(_planning_artifact_path(analysis_id).parent / PROMPT_VERSIONS_FILE)
+        prompt_record.__enter__()
 
         try:
             if bundle is None:
@@ -896,6 +902,7 @@ class RunManager:
                 await db.commit()
 
         finally:
+            prompt_record.__exit__(None, None, None)
             flusher.cancel()
             await self._flush(active)
             action_log.unsubscribe(analysis_id, sub_token)
