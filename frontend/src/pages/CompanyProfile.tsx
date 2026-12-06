@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { DataSourcesCard } from "../components/company/DataSources";
 import { PageChrome } from "../components/shell/AppShell";
 import { Icon } from "../components/ui/Icon";
 import { useAsync } from "../lib/hooks";
@@ -101,6 +102,8 @@ export function CompanyProfile() {
         </header>
 
         <ResearchCard />
+
+        <DataSourcesCard />
 
         <div className="profile-grid">
           <Section title={L("What you offer", "ما تقدمه")} step={2}>

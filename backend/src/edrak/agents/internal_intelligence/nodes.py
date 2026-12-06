@@ -136,20 +136,27 @@ def retrieve_evidence_node(state: InternalAgentState) -> Dict[str, Any]:
             logger.error("Error retrieving evidence for query '%s': %s", q, e)
 
     # 2. Dynamic Database Retrieval (Direct DB / SQL)
-    if task and task.company_profile and getattr(task.company_profile, "db_config", None):
+    # A saved company source carries a reference, not its secret: it is decrypted here, for this call only.
+    from edrak.data_sources import resolve_api_config, resolve_db_config
+
+    db_config = getattr(task.company_profile, "db_config", None) if task and task.company_profile else None
+    db_config = resolve_db_config(db_config, workspace_id) if db_config else None
+    if db_config:
         try:
             log_action("internal_intelligence", "querying relational database via text-to-SQL")
-            db_evidence = run_dynamic_sql_pipeline(task.company_profile.db_config, queries, task.goal)
+            db_evidence = run_dynamic_sql_pipeline(db_config, queries, task.goal)
             logger.info("Dynamic SQL retrieval returned %d evidence items", len(db_evidence))
             candidates.extend(db_evidence)
         except Exception as e:
             logger.error("Error during dynamic SQL retrieval: %s", e)
 
     # 3. Dynamic REST API Retrieval (OpenAPI / Endpoints)
-    if task and task.company_profile and getattr(task.company_profile, "api_config", None):
+    api_config = getattr(task.company_profile, "api_config", None) if task and task.company_profile else None
+    api_config = resolve_api_config(api_config, workspace_id) if api_config else None
+    if api_config:
         try:
             log_action("internal_intelligence", "querying operational microservice REST API")
-            api_evidence = run_dynamic_api_pipeline(task.company_profile.api_config, queries, task.goal)
+            api_evidence = run_dynamic_api_pipeline(api_config, queries, task.goal)
             logger.info("Dynamic REST API retrieval returned %d evidence items", len(api_evidence))
             candidates.extend(api_evidence)
         except Exception as e:
