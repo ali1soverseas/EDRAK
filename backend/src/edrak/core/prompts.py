@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
+import re
 import string
 import threading
 import time
@@ -244,13 +245,20 @@ def _fetch(name: str, label: str) -> Optional[Any]:
     return prompt_obj
 
 
-def _compile(template: str, variables: Iterable[str], values: Mapping[str, Any]) -> str:
-    from langfuse.model import TemplateParser
+_VARIABLE = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
 
+
+def _compile(template: str, variables: Iterable[str], values: Mapping[str, Any]) -> str:
     data = {key: ("" if value is None else value) for key, value in values.items()}
     # Declared variables the caller left out become empty, as the code templates always did.
     for name in variables:
         data.setdefault(name, "")
+    try:
+        from langfuse.model import TemplateParser
+    except ImportError:
+        # Langfuse is optional. Without it the same {{name}} substitution is done here, so a prompt
+        # still renders (an unknown name is left as written, as Langfuse does).
+        return _VARIABLE.sub(lambda m: str(data[m.group(1)]) if m.group(1) in data else m.group(0), template)
     return TemplateParser.compile_template(template, data)
 
 
