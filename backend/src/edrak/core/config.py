@@ -100,6 +100,8 @@ class Settings(BaseSettings):
     # A past decision's score halves every this many days. 0 turns the decay off.
     PERSONALIZATION_HALF_LIFE_DAYS: float = 180.0
     GUARDRAIL_SCOPE_CHECK: bool = True
+    # A model names each drafted analysis in the background; off, the name comes from the form only.
+    ANALYSIS_TITLE_MODEL: bool = True
     # Hook A: JEV semantic second layer in check_query (2 Nouls, ~1 credit per
     # novel query). Off by default; the deterministic checks always run.
     JEVSTATION_API_KEY: Optional[str] = None

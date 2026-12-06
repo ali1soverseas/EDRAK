@@ -14,11 +14,11 @@ from edrak.api.analysis_service import (
     discover_for,
     allowed_source_types,
     build_request,
-    derive_title,
     draft_plan as plan_for,
     estimate_minutes,
     workers_for,
 )
+from edrak.api.analysis_title import choose_title, rename_later, unique_title
 from edrak.api.deps import get_current_session, get_db_conn
 from edrak.api.run_manager import run_manager
 from edrak.api.schemas import (
@@ -160,8 +160,14 @@ async def draft(
     workspace_id: str,
     user_id: Optional[str],
     analysis_id: Optional[str] = None,
+    name_with_model: bool = True,
+    reuse_title: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Create or re-draft an analysis and write a new plan version awaiting approval."""
+    """Create or re-draft an analysis and write a new plan version awaiting approval.
+
+    `name_with_model` off names it by the form's rule only (monitors name their own runs);
+    `reuse_title` keeps a rerun under its original name, with the month added.
+    """
     company = await company_repo.get_company(db, workspace_id)
     # The company's saved database and API go with the analysis as references; their secrets stay encrypted.
     from edrak.data_sources import request_configs
@@ -214,7 +220,8 @@ async def draft(
                 request_id=request_id, form=form, company=company, workspace_id=workspace_id,
                 rejection_feedback=existing.get("rejection_reason") if existing else None,
             )
-    title = derive_title(form)
+    title, model_names_it = choose_title(form=form, existing=existing, reuse=reuse_title)
+    title = await unique_title(db, workspace_id, title, exclude_request_id=existing["request_id"] if existing else None)
     app_fields = dict(
         title=title, form=form.model_dump(mode="json"), competitors=inputs["competitors"], markets=inputs["markets"],
         offering=inputs["offering"], target_customers=inputs["target_customers"],
@@ -237,6 +244,9 @@ async def draft(
     await analyses_repo.set_request_status(db, request_id, "awaiting_approval")
     row = await analyses_repo.get_request(db, request_id)
     assert row is not None
+    if model_names_it and name_with_model and settings.ANALYSIS_TITLE_MODEL:
+        # The model names the decision in the background; the plan does not wait for it.
+        rename_later(request_id, workspace_id, form, str(company.get("name") or ""), title)
     return row
 
 
@@ -307,7 +317,8 @@ async def rerun_analysis(
     """A new analysis from the same form, with a fresh plan to approve. The old run stays as it was."""
     row = await _require(db, session, analysis_id)
     form = AnalysisForm(**(row["form"] or {"use_case": row["use_case"], "goal": row["goal"]}))
-    new_row = await draft(db, form=form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id)
+    new_row = await draft(db, form=form, workspace_id=session.workspace.workspace_id, user_id=session.user.user_id,
+                          reuse_title=row["title"])
     return {"analysis_id": new_row["request_id"]}
 
 

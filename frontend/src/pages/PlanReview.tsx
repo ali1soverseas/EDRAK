@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { PageChrome } from "../components/shell/AppShell";
 import { useL } from "../lib/useL";
@@ -147,6 +147,36 @@ function RejectDialog({ onSend, onClose, busy }: { onSend: (reason: string) => v
   );
 }
 
+/** Seconds after the page opens to look again for the name the model gives a newly drafted analysis. */
+const RENAME_CHECKS = [8, 20, 40];
+
+/** The analysis name, picking up the model's name when it replaces the form's while the plan waits. */
+function useRenamedTitle(id: string, initial: string | undefined, status: string | undefined): string | undefined {
+  const [renamed, setRenamed] = useState<string | undefined>();
+  useEffect(() => {
+    setRenamed(undefined);
+    if (!initial || status !== "awaiting_approval") return;
+    let stopped = false;
+    const timers = RENAME_CHECKS.map((seconds) => window.setTimeout(async () => {
+      if (stopped) return;
+      try {
+        const fresh = await api.getAnalysis(id);
+        if (fresh.title !== initial) {
+          stopped = true;
+          setRenamed(fresh.title);
+        }
+      } catch {
+        /* the current name stays */
+      }
+    }, seconds * 1000));
+    return () => {
+      stopped = true;
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [id, initial, status]);
+  return renamed ?? initial;
+}
+
 export function PlanReview() {
   const { t, tn } = useI18n();
   const { id = "" } = useParams();
@@ -158,9 +188,10 @@ export function PlanReview() {
 
   const L = useL();
   const detail = analysis.data;
+  const title = useRenamedTitle(id, detail?.title, detail?.status);
   const crumbs = [
     { label: t("nav.analyses"), to: "/" },
-    { label: detail?.title ?? "…" },
+    { label: title ?? "…" },
     { label: t("plan.crumb") },
   ];
   const chrome = <PageChrome crumbs={crumbs} title={t("plan.crumb")} />;

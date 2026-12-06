@@ -63,16 +63,38 @@ def workers_for(source_types: list[str]) -> list[WorkerType]:
     return workers or list(WorkerType)
 
 
+MAX_TITLE = 72
+QUALIFIER = 40
+
+
+def _clip(text: str, limit: int) -> str:
+    """`text` cut at a word boundary to at most `limit` characters, with an ellipsis when cut."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0] if " " in text[: limit - 1] else text[: limit - 1]
+    return cut.rstrip(" ,;:-·") + "…"
+
+
+def _with(head: str, qualifier: str) -> str:
+    qualifier = qualifier.strip()
+    return _clip(f"{head} · {_clip(qualifier, QUALIFIER)}" if qualifier else head, MAX_TITLE)
+
+
 def derive_title(form: AnalysisForm) -> str:
-    if form.use_case == UseCase.PRODUCT_LAUNCH and form.offering.strip():
-        return form.offering.strip()[:64]
-    if form.use_case == UseCase.MARKET_ENTRY_EXPANSION and form.market.strip():
-        return f"Expansion into {form.market.strip()[:48]}"
-    if form.competitors:
-        comps = [c for c in form.competitors if c.strip()][:2]
-        extra = len(form.competitors) - 2
-        return (f"Competitors: {', '.join(comps)}" + (f" +{extra}" if extra > 0 else ""))[:64]
-    return (form.goal.strip() or "Untitled analysis")[:64]
+    """The name from the form, when the model does not name it: what is studied, then what sets it apart."""
+    market, offering = form.market.strip(), form.offering.strip()
+    customers = (form.target_customers or "").strip()
+    focus = next((FOCUS_PHRASE[f].split(" and ")[0] for f in form.focus if f in FOCUS_PHRASE), "")
+    competitors = [c.strip() for c in form.competitors if c.strip()]
+    if form.use_case == UseCase.PRODUCT_LAUNCH and offering:
+        return _with(f"Launch: {_clip(offering, QUALIFIER)}", market or customers)
+    if form.use_case == UseCase.MARKET_ENTRY_EXPANSION and market:
+        return _with(f"Expansion into {_clip(market, QUALIFIER)}", customers or offering)
+    if competitors:
+        names = ", ".join(competitors[:2]) + (f" +{len(competitors) - 2}" if len(competitors) > 2 else "")
+        return _with(f"Competitors: {_clip(names, QUALIFIER)}", focus or market)
+    return _clip(form.goal, MAX_TITLE) or "Untitled analysis"
 
 
 def standard_inputs(form: AnalysisForm, company: dict[str, Any]) -> dict[str, Any]:

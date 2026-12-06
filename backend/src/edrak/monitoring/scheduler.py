@@ -74,7 +74,8 @@ async def launch(monitor_id: str, *, manual: bool = False) -> Optional[str]:
             time_window_days=7 if m["frequency"] in ("daily", "weekly") else 31,
             sources={k: True for k in TOGGLE_TO_SOURCE_TYPES},
         )
-        row = await draft(db, form=form, workspace_id=m["workspace_id"], user_id=owner["owner_id"] if owner else None)
+        row = await draft(db, form=form, workspace_id=m["workspace_id"], user_id=owner["owner_id"] if owner else None,
+                          name_with_model=False)
         rid = row["request_id"]
         await db.execute(
             "UPDATE business_requests SET launched_by = 'monitor', monitor_id = ?, trigger = 'scheduled', title = ? WHERE request_id = ?",
