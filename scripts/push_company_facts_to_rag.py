@@ -35,7 +35,7 @@ def main():
     logger.info("==================================================================")
 
     # 1. Index Profile Fixture / Model into RAG
-    profile = COMPANY_PROFILES.get(workspace_id) or COMPANY_PROFILES.get("nvidia")
+    profile = COMPANY_PROFILES.get(workspace_id)  # a built-in demo profile only when the workspace is one by name
     if profile:
         profile_chunks = index_company_profile(workspace_id, profile)
         logger.info("Successfully indexed profile for '%s' (%d chunks) into RAG.", profile.name, profile_chunks)

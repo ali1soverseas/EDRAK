@@ -113,6 +113,14 @@ def standard_inputs(form: AnalysisForm, company: dict[str, Any]) -> dict[str, An
     }
 
 
+NVIDIA_DEMO_NAMES = frozenset({"nvidia", "nvda", "nvidia corporation"})
+
+
+def is_nvidia_demo_company(name: str) -> bool:
+    """Whether the workspace's company is NVIDIA, the one company the bundled mock sources describe."""
+    return " ".join((name or "").lower().split()) in NVIDIA_DEMO_NAMES
+
+
 def build_request(
     *,
     request_id: str,
@@ -128,7 +136,9 @@ def build_request(
     db_config = getattr(form, "db_config", None) or company.get("db_config")
     api_config = getattr(form, "api_config", None) or company.get("api_config")
 
-    # Auto-attach mock database & REST API for NVIDIA or when mock services exist
+    # The company's saved sources (Company profile > Data sources) come in `company`. Without them, the NVIDIA
+    # demo's mock database and REST API are attached for a workspace whose company is NVIDIA, and never for another
+    # company, an unnamed one, or a goal that only mentions an NVIDIA product.
     from pathlib import Path
     import json
     from edrak.contracts.request import DatabaseConnectionConfig, RESTAPIConfig
@@ -138,9 +148,9 @@ def build_request(
     mock_spec_file = repo_root / "mock_services" / "nvidia" / "nvidia_openapi_spec.json"
 
     company_name = (company.get("name") or "").lower()
-    is_nvidia_or_demo = "nvidia" in company_name or "blackwell" in (form.goal or "").lower() or not company_name
+    is_nvidia = is_nvidia_demo_company(company_name)
 
-    if not db_config and is_nvidia_or_demo and mock_db_file.exists():
+    if not db_config and is_nvidia and mock_db_file.exists():
         db_config = DatabaseConnectionConfig(
             db_id="nvidia_enterprise_db",
             connection_uri=f"sqlite:///{mock_db_file.as_posix()}",
@@ -149,7 +159,7 @@ def build_request(
         )
         logger.info("Auto-attached mock relational database for %s: %s", company.get("name"), db_config.db_id)
 
-    if not api_config and is_nvidia_or_demo and mock_spec_file.exists():
+    if not api_config and is_nvidia and mock_spec_file.exists():
         spec_inline = None
         try:
             with open(mock_spec_file, "r", encoding="utf-8") as f:

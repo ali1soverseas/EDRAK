@@ -213,7 +213,7 @@ export function ProfileImport<T extends ImportableForm>({ form, onApply, industr
               <span className="doc-icon"><Icon name="upload" size={18} /></span>
               <span className="stack grow">
                 <b className="s13">{L("Drop a profile JSON here, or choose one", "أفلت ملف JSON للشركة هنا، أو اختر ملفًا")}</b>
-                <span className="s12 t3">{L("NVIDIA, GitLab or any structured company profile.", "ملف شركة لشركة NVIDIA أو GitLab أو أي ملف منظم.")}</span>
+                <span className="s12 t3">{L("Any structured company profile.", "أي ملف منظم لملف الشركة.")}</span>
               </span>
               <input type="file" className="sr-only" accept=".json,application/json" disabled={busy}
                 aria-label={L("Choose a profile JSON", "اختر ملف JSON للشركة")}
