@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any, Optional
 
 import aiosqlite
 
 from edrak.db.util import dumps, fetch_all, fetch_one, loads, new_id, now_iso
+
+# A draft runs in the backend process. One still 'generating' after this long was lost
+# (the server restarted or the task died) and would otherwise block the option forever.
+GENERATING_LIMIT = timedelta(minutes=8)
+INTERRUPTED = "The draft was interrupted before it finished. Try again."
+TIMED_OUT = "The draft took too long and was stopped. Try again."
 
 
 def _row(r: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
@@ -34,12 +41,49 @@ async def start(db: aiosqlite.Connection, *, brief_id: str, workspace_id: str, o
 
 
 async def finish(db: aiosqlite.Connection, plan_id: str, document: dict[str, Any]) -> None:
-    await db.execute("UPDATE action_plans SET status = 'draft', document = ? WHERE id = ?", (dumps(document), plan_id))
+    """Store the finished draft, unless the plan was already given up on (timed out or replaced)."""
+    await db.execute("UPDATE action_plans SET status = 'draft', document = ? WHERE id = ? AND status = 'generating'",
+                     (dumps(document), plan_id))
     await db.commit()
 
 
 async def fail(db: aiosqlite.Connection, plan_id: str, error: str) -> None:
-    await db.execute("UPDATE action_plans SET status = 'failed', error = ? WHERE id = ?", (error[:500], plan_id))
+    await db.execute("UPDATE action_plans SET status = 'failed', error = ? WHERE id = ? AND status = 'generating'",
+                     (error[:500], plan_id))
+    await db.commit()
+
+
+async def fail_interrupted(db: aiosqlite.Connection) -> int:
+    """At startup: no draft can still be running, so every 'generating' plan failed."""
+    cur = await db.execute("UPDATE action_plans SET status = 'failed', error = ? WHERE status = 'generating'", (INTERRUPTED,))
+    await db.commit()
+    return cur.rowcount or 0
+
+
+async def expire_stale(db: aiosqlite.Connection, brief_id: str) -> int:
+    """Mark this brief's drafts that ran past GENERATING_LIMIT as failed."""
+    cur = await db.execute(
+        "UPDATE action_plans SET status = 'failed', error = ? WHERE brief_id = ? AND status = 'generating' AND created_at < ?",
+        (TIMED_OUT, brief_id, now_iso(-GENERATING_LIMIT)))
+    if cur.rowcount:
+        await db.commit()
+    return cur.rowcount or 0
+
+
+def first_steps(document: dict[str, Any], limit: int = 6) -> list[str]:
+    """The plan's earliest actions, by start week, as decision next steps."""
+    actions = [a for w in document.get("workstreams") or [] for a in w.get("actions") or []]
+    actions.sort(key=lambda a: (a.get("start_week") or 0, a.get("id") or ""))
+    return [a["title"] for a in actions if a.get("title")][:limit]
+
+
+async def link_decision(db: aiosqlite.Connection, plan_id: str) -> None:
+    """Point the decision in force for this plan's option at this plan version."""
+    await db.execute(
+        """UPDATE decisions SET action_plan_id = ?
+           WHERE status = 'decided' AND (brief_id, option_label) =
+                 (SELECT brief_id, option_key FROM action_plans WHERE id = ? AND status IN ('draft', 'approved'))""",
+        (plan_id, plan_id))
     await db.commit()
 
 

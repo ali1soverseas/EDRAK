@@ -10,14 +10,20 @@ from __future__ import annotations
 import logging
 import math
 import re
+import threading
+from collections import OrderedDict
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 from edrak.db.util import fetch_all, loads
 
 logger = logging.getLogger(__name__)
 
-TAGS_VERSION = 2
-HISTORY_POOL = 50
+# 3: whole-word matching, negation, density against the other options, emphasized tags.
+TAGS_VERSION = 3
+# Past decisions read from the database before the similarity check. Their
+# embeddings are cached, so a larger pool costs little after the first run.
+HISTORY_POOL = 200
 CRITERIA: dict[str, dict[str, Any]] = {
     "speed": {
         "label": "implementation time",
@@ -123,16 +129,54 @@ RELATIONS: dict[frozenset[str], dict[str, str]] = {
 RELATION_BY_ID = {spec["id"]: spec for spec in RELATIONS.values()}
 REASON_WEIGHT = 2.0
 OPTION_WEIGHT = 1.0
+# An option tag the brief was already told to focus on counts this much. The
+# analysis wrote more about that criterion because it was asked to, so the text
+# alone is weak evidence that the user still prefers it.
+EMPHASIZED_OPTION_WEIGHT = 0.5
 # How many of the highest-scoring criteria the focus prompt names.
 FOCUS_K = 3
+# Earlier decisions named in the note under the options; the rest are counted.
+NOTE_TITLES = 3
 NONE: dict[str, Any] = {"status": "none"}
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
 Embedder = Callable[[list[str]], list[list[float]]]
 
 
+def _keyword_pattern(keywords: tuple[str, ...]) -> re.Pattern[str]:
+    # Whole words only, with a plural, verb or comparison ending: "costs", "cheapest"
+    # and "faster" count, "costume" does not.
+    words = "|".join(re.escape(word) for word in sorted(keywords, key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{words})(?:s|es|d|ed|ing|er|est|ly)?(?!\w)")
+
+
+_PATTERNS = {criterion: _keyword_pattern(spec["keywords"]) for criterion, spec in CRITERIA.items()}
+# "not urgent", "wasn't about cost", "never cared about speed". "no" and "without"
+# are left out on purpose: "no lock-in" and "without risk" state the criterion.
+_NEGATION = re.compile(r"\b(?:not|never|nor|hardly)\b|n't\b")
+_NEGATION_WORDS = 4
+_CLAUSE_BREAK = re.compile(r"[.;:!?,]|\b(?:but|however|although|though)\b")
+
+
+def _negated(lowered: str, start: int) -> bool:
+    """True when a negation sits in the few words before ``start``, in the same clause."""
+    before = lowered[max(0, start - 60):start]
+    clause = _CLAUSE_BREAK.split(before)[-1]
+    window = " ".join(clause.split()[-_NEGATION_WORDS:])
+    return bool(_NEGATION.search(window))
+
+
 def _hits(text: str) -> dict[str, int]:
     lowered = (text or "").lower()
-    return {criterion: sum(lowered.count(word) for word in spec["keywords"]) for criterion, spec in CRITERIA.items()}
+    return {
+        criterion: sum(1 for match in pattern.finditer(lowered) if not _negated(lowered, match.start()))
+        for criterion, pattern in _PATTERNS.items()
+    }
+
+
+def _density(text: str) -> dict[str, float]:
+    """Keyword hits per 100 words, so a longer write-up does not win more tags."""
+    words = max(len(text.split()), 1)
+    return {criterion: count * 100.0 / words for criterion, count in _hits(text).items()}
 
 
 def _option_text(option: dict[str, Any]) -> str:
@@ -152,21 +196,26 @@ def tag_decision(
     chosen_key: str | None,
     user_reason: str | None,
     translate: Callable[[str], str] | None = None,
+    emphasized: list[str] | None = None,
 ) -> dict[str, Any]:
     """Every aspect the chosen option stresses more than the alternatives, and every aspect the reason names.
 
     Trade-offs and risks are left out: they describe what the option gives up, not what the user preferred.
-    A criterion mentioned equally by every option is not a preference. The option text stays as written.
+    A criterion mentioned equally by every option is not a preference, and with no alternative there is
+    nothing to compare, so a single option gives no option tags. Mentions are compared per 100 words.
+    ``emphasized`` is the brief's own focus; it is stored so those option tags can count for less.
     An Arabic reason is translated before the English keywords are counted. The stored reason is unchanged.
     """
-    chosen = next((option for option in options if isinstance(option, dict) and option.get("key") == chosen_key), None)
+    valid = [option for option in options if isinstance(option, dict)]
+    chosen = next((option for option in valid if option.get("key") == chosen_key), None)
     option_tags: list[str] = []
-    if chosen:
-        mine = _hits(_option_text(chosen))
-        others = [_hits(_option_text(option)) for option in options if isinstance(option, dict) and option is not chosen]
-        for criterion, count in mine.items():
-            baseline = sum(hits[criterion] for hits in others) / len(others) if others else 0
-            if count > 0 and count > baseline:
+    others = [option for option in valid if option is not chosen]
+    if chosen and others:
+        mine = _density(_option_text(chosen))
+        theirs = [_density(_option_text(option)) for option in others]
+        for criterion, density in mine.items():
+            baseline = sum(item[criterion] for item in theirs) / len(theirs)
+            if density > 0 and density > baseline:
                 option_tags.append(criterion)
     reason_text = user_reason or ""
     if _ARABIC.search(reason_text):
@@ -179,7 +228,16 @@ def tag_decision(
                 logger.exception("Arabic rationale could not be translated")
                 reason_text = ""
     reason_tags = [criterion for criterion, count in _hits(reason_text).items() if count > 0]
-    return {"version": TAGS_VERSION, "option": option_tags, "reason": reason_tags}
+    tags: dict[str, Any] = {"version": TAGS_VERSION, "option": option_tags, "reason": reason_tags}
+    focus = [criterion for criterion in emphasized or [] if criterion in CRITERIA]
+    if focus:
+        tags["emphasized"] = focus
+    return tags
+
+
+def brief_focus(document: dict[str, Any] | None) -> list[str]:
+    """The criteria a brief was told to focus on, from its stored personalization."""
+    return _focus_names((document or {}).get("personalization"))
 
 
 async def load_history(db, workspace_id: str, use_case: str, limit: int = HISTORY_POOL) -> list[dict[str, Any]]:
@@ -248,12 +306,39 @@ def _cosine(left: list[float], right: list[float]) -> float:
     return dot / (math.sqrt(norm_left) * math.sqrt(norm_right))
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
-    """One batch from the local embedding model already used for document search."""
-    from edrak.rag.embeddings import get_embedding_function
+_EMBED_CACHE: "OrderedDict[str, list[float]]" = OrderedDict()
+_EMBED_CACHE_SIZE = 4096
+_EMBED_LOCK = threading.Lock()
+_EMBEDDER: Any = None
 
-    vectors = get_embedding_function()(texts)
-    return [[float(value) for value in vector] for vector in vectors]
+
+def _embedder() -> Any:
+    global _EMBEDDER
+    if _EMBEDDER is None:
+        from edrak.rag.embeddings import get_embedding_function
+
+        _EMBEDDER = get_embedding_function()
+    return _EMBEDDER
+
+
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    """Vectors from the local embedding model already used for document search.
+
+    Past decisions embed to the same vector every run, so vectors are cached by
+    text and only new texts reach the model.
+    """
+    with _EMBED_LOCK:
+        missing = list(dict.fromkeys(text for text in texts if text not in _EMBED_CACHE))
+        if missing:
+            vectors = _embedder()(missing)
+            for text, vector in zip(missing, vectors):
+                _EMBED_CACHE[text] = [float(value) for value in vector]
+            while len(_EMBED_CACHE) > _EMBED_CACHE_SIZE:
+                _EMBED_CACHE.popitem(last=False)
+        for text in texts:
+            if text in _EMBED_CACHE:
+                _EMBED_CACHE.move_to_end(text)
+        return [_EMBED_CACHE[text] for text in texts]
 
 
 def select_relevant(
@@ -262,12 +347,12 @@ def select_relevant(
     *,
     k: int,
     threshold: float,
-    aspect_bar: int,
+    min_matches: int,
     embed: Embedder,
 ) -> list[dict[str, Any]]:
     """Past decisions at or above the similarity threshold, highest first, at most k.
 
-    Fewer passes than the aspect bar means personalization is not used.
+    Fewer passes than ``min_matches`` means personalization is not used.
     A failure of the embedder means the same: no rows, and the run continues.
     """
     if not rows or k <= 0:
@@ -286,28 +371,55 @@ def select_relevant(
         score = _cosine(current, vector)
         if score >= threshold:
             passed.append((score, str(row.get("recorded_at") or ""), row))
-    if len(passed) < aspect_bar:
+    if len(passed) < min_matches:
         return []
     passed.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return [row for _, _, row in passed[:k]]
 
 
-def _parsed(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _recorded(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        when = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
+def _decay(recorded: datetime | None, half_life_days: float | None, now: datetime) -> float:
+    """Halve a decision's weight every ``half_life_days``. No date or no half-life: full weight."""
+    if recorded is None or not half_life_days or half_life_days <= 0:
+        return 1.0
+    age_days = max((now - recorded).total_seconds() / 86400.0, 0.0)
+    return 0.5 ** (age_days / half_life_days)
+
+
+def _parsed(rows: list[dict[str, Any]], half_life_days: float | None = None,
+            now: datetime | None = None) -> list[dict[str, Any]]:
+    now = now or datetime.now(timezone.utc)
     parsed = []
     for row in rows:
         tags = loads(row.get("preference_tags"), {}) or {}
         if not isinstance(tags, dict):
             continue
-        scored = {criterion: OPTION_WEIGHT for criterion in tags.get("option") or [] if criterion in CRITERIA}
+        emphasized = set(tags.get("emphasized") or [])
+        scored = {
+            criterion: EMPHASIZED_OPTION_WEIGHT if criterion in emphasized else OPTION_WEIGHT
+            for criterion in tags.get("option") or [] if criterion in CRITERIA
+        }
         for criterion in tags.get("reason") or []:
             if criterion in CRITERIA:
                 scored[criterion] = REASON_WEIGHT
+        recorded = _recorded(row.get("recorded_at"))
+        factor = _decay(recorded, half_life_days, now)
         parsed.append({
             "id": row.get("id"),
             "title": row.get("title"),
             "option": row.get("option_label"),
             "aspects": set(scored),
-            "scores": scored,
+            "scores": {criterion: score * factor for criterion, score in scored.items()},
+            "recorded": recorded,
         })
     return parsed
 
@@ -335,33 +447,46 @@ def _joined_labels(names: list[str]) -> str:
     return ", ".join(labels[:-1]) + ", and " + labels[-1]
 
 
-def infer_preference(rows: list[dict[str, Any]], aspect_bar: int = 2, focus_k: int = FOCUS_K) -> dict[str, Any]:
+def infer_preference(
+    rows: list[dict[str, Any]],
+    aspect_bar: int = 2,
+    focus_k: int = FOCUS_K,
+    half_life_days: float | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
     """Score every tag that appears and keep the highest-scoring ones, at most focus_k.
 
     A stated reason scores higher than the same tag coming only from the chosen option.
+    With ``half_life_days``, a decision's score halves every that many days.
     A tag is eligible once its score, or the number of decisions that carry it, reaches
     the bar. Scores are kept for every tag that appeared. The focus list is the eligible
-    tags, highest score first, then criteria order.
+    tags, highest score first; ties go to the tag more decisions carry, then the more
+    recent one, then criteria order.
     """
-    parsed = _parsed(rows)
+    parsed = _parsed(rows, half_life_days, now)
     weight: dict[str, float] = {}
+    count: dict[str, int] = {}
+    latest: dict[str, float] = {}
     for row in parsed:
+        stamp = row["recorded"].timestamp() if row["recorded"] else 0.0
         for criterion, score in row["scores"].items():
             weight[criterion] = weight.get(criterion, 0.0) + score
+            count[criterion] = count.get(criterion, 0) + 1
+            latest[criterion] = max(latest.get(criterion, 0.0), stamp)
     if not weight or focus_k <= 0:
         return dict(NONE)
     order = _criterion_order()
 
-    def count(criterion: str) -> int:
-        return sum(1 for row in parsed if criterion in row["aspects"])
+    def rank(criterion: str) -> tuple[float, int, float, int]:
+        return (-round(weight[criterion], 6), -count[criterion], -latest[criterion], order[criterion])
 
     eligible = [
         criterion for criterion in weight
-        if weight[criterion] >= aspect_bar or count(criterion) >= aspect_bar
+        if weight[criterion] >= aspect_bar or count[criterion] >= aspect_bar
     ]
     if not eligible:
         return dict(NONE)
-    ranked = sorted(eligible, key=lambda criterion: (-weight[criterion], order[criterion]))
+    ranked = sorted(eligible, key=rank)
     chosen = ranked[:focus_k]
     chosen_set = set(chosen)
     seen: set[Any] = set()
@@ -371,11 +496,11 @@ def infer_preference(rows: list[dict[str, Any]], aspect_bar: int = 2, focus_k: i
             continue
         seen.add(row["id"])
         decisions.append({"id": row["id"], "title": row["title"], "option": row["option"]})
-    scored = sorted(weight, key=lambda criterion: (-weight[criterion], order[criterion]))
+    scored = sorted(weight, key=rank)
     return {
         "status": "applied",
         "criteria": chosen,
-        "scores": {criterion: weight[criterion] for criterion in scored},
+        "scores": {criterion: round(weight[criterion], 3) for criterion in scored},
         "decisions": decisions,
     }
 
@@ -400,8 +525,11 @@ def note_text(preference: dict[str, Any] | None) -> str | None:
     status = (preference or {}).get("status")
     if status not in ("applied", "uncertain"):
         return None
-    titles = ", ".join(item.get("title") or "" for item in (preference or {}).get("decisions") or [] if item.get("title"))
-    basis = f", based on earlier decisions: {titles}" if titles else ""
+    names = [item.get("title") for item in (preference or {}).get("decisions") or [] if item.get("title")]
+    shown = ", ".join(names[:NOTE_TITLES])
+    if len(names) > NOTE_TITLES:
+        shown += f" and {len(names) - NOTE_TITLES} more"
+    basis = f", based on earlier decisions: {shown}" if shown else ""
     named = _focus_names(preference)
     if named:
         return f"This analysis looks more closely at {_joined_labels(named)}{basis}."

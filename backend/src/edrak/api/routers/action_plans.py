@@ -109,6 +109,7 @@ async def _generate(plan_id: str, brief_doc: dict[str, Any], option: dict[str, A
         doc["notes"] = [*doc.get("notes", []), *warnings]
         async with get_db() as db:
             await plans_repo.finish(db, plan_id, doc)
+            await plans_repo.link_decision(db, plan_id)
     except Exception as exc:  # noqa: BLE001
         logger.exception("Action plan generation failed")
         async with get_db() as db:
@@ -124,6 +125,7 @@ def _spawn(coro: Any) -> None:
 @router.get("/briefs/{brief_id}/action-plans")
 async def list_plans(brief_id: str, session: SessionOut = Depends(get_current_session), db: aiosqlite.Connection = Depends(get_db_conn)) -> list[dict[str, Any]]:
     await _brief_doc(db, session, brief_id)
+    await plans_repo.expire_stale(db, brief_id)
     rows = await plans_repo.for_brief(db, brief_id)
     keys = sorted({r["option_key"] for r in rows})
     out = []
@@ -145,6 +147,7 @@ async def create_plan(brief_id: str, body: CreateIn, session: SessionOut = Depen
         verdict = check_plan_text(body.note)
         if verdict:
             raise HTTPException(status_code=422, detail=verdict)
+    await plans_repo.expire_stale(db, brief_id)
     current = await plans_repo.current(db, brief_id, body.option_key)
     if current and current["status"] == "approved":
         raise HTTPException(status_code=409, detail="plan_approved_undo_decision_first")
@@ -169,6 +172,8 @@ async def get_plan(plan_id: str, session: SessionOut = Depends(get_current_sessi
     row = await plans_repo.get(db, plan_id, session.workspace.workspace_id)
     if not row:
         raise HTTPException(status_code=404, detail="not_found")
+    if row["status"] == "generating" and await plans_repo.expire_stale(db, row["brief_id"]):
+        row = await plans_repo.get(db, plan_id, session.workspace.workspace_id) or row
     versions = [r for r in await plans_repo.for_brief(db, row["brief_id"]) if r["option_key"] == row["option_key"]]
     return _present(row, versions)
 
@@ -202,6 +207,7 @@ async def edit_plan(plan_id: str, body: EditIn, session: SessionOut = Depends(ge
             k.target_status = "edited"
     document = mark_origins(plan.model_dump(mode="json"), prev_doc)
     new_id = await plans_repo.save_version(db, row, document, session.user.user_id, body.note)
+    await plans_repo.link_decision(db, new_id)
     await audit_repo.record(db, workspace_id=session.workspace.workspace_id, action="action_plan.edited", target_type="action_plan",
                             target_id=new_id, actor_id=session.user.user_id)
     saved = await plans_repo.get(db, new_id, session.workspace.workspace_id)
@@ -241,12 +247,11 @@ async def approve_plan(plan_id: str, body: ApproveIn, session: SessionOut = Depe
         rationale=body.rationale or plan.chosen_option.why or plan.objective, review_on=review_on, next_steps=steps)
     # One transaction: the decision, the plan's approval and the earlier approved version's retirement happen together or not at all.
     try:
-        prior = await db.execute(
-            "SELECT id FROM action_plans WHERE brief_id = ? AND status = 'approved' AND id <> ?", (row["brief_id"], plan_id))
-        if await prior.fetchone():  # approving a newer version: the earlier decision stays in the log as superseded
-            await db.execute("UPDATE decisions SET status = 'superseded' WHERE brief_id = ? AND status = 'decided'", (row["brief_id"],))
-            await db.execute("UPDATE action_plans SET status = 'superseded' WHERE brief_id = ? AND status = 'approved' AND id <> ?",
-                             (row["brief_id"], plan_id))
+        # Approving replaces the decision in force, whether it came from an earlier approved plan
+        # or was recorded without one. The earlier decision and plan stay in the log as superseded.
+        await db.execute("UPDATE decisions SET status = 'superseded' WHERE brief_id = ? AND status = 'decided'", (row["brief_id"],))
+        await db.execute("UPDATE action_plans SET status = 'superseded' WHERE brief_id = ? AND status = 'approved' AND id <> ?",
+                         (row["brief_id"], plan_id))
         result = await briefs_router.create_decision(
             db, session, row["brief_id"], decision, action_plan_id=plan_id, commit=False,
             user_reason=body.rationale,

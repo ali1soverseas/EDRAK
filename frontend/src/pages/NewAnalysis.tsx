@@ -237,8 +237,17 @@ export function NewAnalysis() {
                 </div>
               )}
               <button type="button" className="btn pri lg" style={{ width: "100%" }} disabled={busy} aria-busy={busy} onClick={() => void submit()}>
-                {t("form.submit")}
-                <Icon name="arrow" size={18} flip />
+                {busy ? (
+                  <>
+                    <span className="btn-spin" aria-hidden="true" />
+                    {t("form.submitting")}
+                  </>
+                ) : (
+                  <>
+                    {t("form.submit")}
+                    <Icon name="arrow" size={18} flip />
+                  </>
+                )}
               </button>
               <div className="s12 t3" style={{ textAlign: "center" }}>
                 {t("form.submitHint")}

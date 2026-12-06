@@ -662,6 +662,43 @@ class RunManager:
             await db.commit()
 
     @staticmethod
+    async def _decision_preference(active: ActiveRun, request: Any) -> dict[str, Any]:
+        """The focus read from earlier decisions, or {"status": "none"}.
+
+        Personalization is optional: any error here is logged and the run goes on without it.
+        Embedding runs in a worker thread so the event loop keeps serving other requests.
+        """
+        none: dict[str, Any] = {"status": "none"}
+        if not settings.PERSONALIZATION_ENABLED or not active.workspace_id:
+            return none
+        try:
+            k = settings.PERSONALIZATION_HISTORY_K
+            async with get_db() as db:
+                history = await load_history(
+                    db, active.workspace_id, request.business_context.use_case.value,
+                    limit=max(HISTORY_POOL, k),
+                )
+            if not history:
+                return none
+            chosen = await asyncio.to_thread(
+                select_relevant,
+                history, request, k=k, threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
+                min_matches=settings.PERSONALIZATION_MIN_MATCHES, embed=embed_texts,
+            )
+            if not chosen:
+                return none
+            return infer_preference(
+                chosen,
+                aspect_bar=settings.PERSONALIZATION_ASPECT_BAR,
+                focus_k=settings.PERSONALIZATION_FOCUS_K,
+                half_life_days=settings.PERSONALIZATION_HALF_LIFE_DAYS,
+            )
+        except Exception:
+            logger.exception("Decision personalization failed for %s; the run continues without it",
+                             active.run_view.analysis_id)
+            return none
+
+    @staticmethod
     def _graph_config(
         request_id: str,
         *,
@@ -813,24 +850,7 @@ class RunManager:
                     stream_input: Any = Command(resume=resume) if resume is not None else None
                 else:
                     # Run the plan that was approved. Without it the graph plans again by itself.
-                    preference: dict[str, Any] = {"status": "none"}
-                    if settings.PERSONALIZATION_ENABLED and active.workspace_id:
-                        k = settings.PERSONALIZATION_HISTORY_K
-                        async with get_db() as db:
-                            history = await load_history(
-                                db, active.workspace_id, request.business_context.use_case.value,
-                                limit=max(HISTORY_POOL, k),
-                            )
-                        chosen = select_relevant(
-                            history, request, k=k, threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
-                            aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, embed=embed_texts,
-                        )
-                        if chosen:
-                            preference = infer_preference(
-                                chosen,
-                                aspect_bar=settings.PERSONALIZATION_ASPECT_BAR,
-                                focus_k=settings.PERSONALIZATION_FOCUS_K,
-                            )
+                    preference = await self._decision_preference(active, request)
                     state = {"request": request, "plan": plan, "decision_preference": preference}
                     stream_input = {"request": request, "plan": plan, "decision_preference": preference}
                 logger.info("Running the orchestration graph for %s (resume=%s)", analysis_id, resuming)

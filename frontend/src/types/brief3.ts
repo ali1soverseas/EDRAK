@@ -62,11 +62,20 @@ export interface BriefRevision {
   evidence_status?: string; document_version?: number;
 }
 
+export interface BriefDecision {
+  id: string; option_label: string; title: string; rationale: string | null; recorded_at: string;
+  review_on: string | null; action_plan_id: string | null; recorded_by_name: string | null;
+  /** True when the rationale is the person's own words, not generated plan text. */
+  reason_given: boolean;
+}
+
 export interface BriefV3 {
   brief_id: string; brief_no: number; analysis_id: string; analysis_title: string; title: string; question: string; use_case: string;
   lifecycle: string; evidence_status: string; document_version: number; created_at: string; partial: boolean;
   revision?: BriefRevision;
   latest_revision_version?: number;
+  /** The decision in force for this brief, or null when none is recorded. */
+  decision?: BriefDecision | null;
   headline: string; summary_text: string;
   kpis: KpiItem[];
   coverage: { score: number | null; met: number; required: number; items: { metric_id: string; entity: string; met: boolean }[] };

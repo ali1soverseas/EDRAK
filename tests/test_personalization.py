@@ -193,10 +193,10 @@ def test_select_relevant_keeps_the_closest_and_stops_when_too_few_pass():
         {"id": "3", "title": "mid entry", "question": "mid", "recorded_at": "2026-02-01", "preference_tags": "{}"},
         {"id": "4", "title": "closer entry", "question": "close", "recorded_at": "2026-04-01", "preference_tags": "{}"},
     ]
-    kept = select_relevant(rows, request, k=2, threshold=0.7, aspect_bar=2, embed=embed)
+    kept = select_relevant(rows, request, k=2, threshold=0.7, min_matches=2, embed=embed)
     assert [row["id"] for row in kept] == ["4", "2"]
-    assert select_relevant(rows[:1], request, k=2, threshold=0.7, aspect_bar=2, embed=embed) == []
-    assert infer_preference(select_relevant(rows[:1], request, k=2, threshold=0.7, aspect_bar=2, embed=embed))["status"] == "none"
+    assert select_relevant(rows[:1], request, k=2, threshold=0.7, min_matches=2, embed=embed) == []
+    assert infer_preference(select_relevant(rows[:1], request, k=2, threshold=0.7, min_matches=2, embed=embed))["status"] == "none"
 
 
 def test_each_new_aspect_is_examined_on_its_own():
@@ -218,3 +218,86 @@ def test_an_option_that_mentions_the_preference_is_rejected():
                         opportunities=[DraftOpportunity(text="Avoid a wrong bet")], risks=[DraftRisk(text="A rival moves first")],
                         would_change_if="A verified integration cost appears")
     assert any("ranks" in item for item in problems([left, right], {"s1"}, set()))
+
+
+def test_keywords_match_whole_words_and_skip_negation():
+    from edrak.DecisionAnalysis.personalization import _hits
+
+    def found(text):
+        return {criterion for criterion, count in _hits(text).items() if count}
+
+    assert found("android breakfast costume undoubtedly") == set()
+    assert found("a low-cost path with lower costs") == {"cost"}
+    assert found("the cheapest route") == {"cost"} and found("a faster launch") == {"speed"}
+    assert found("this was not urgent") == set()
+    assert found("we didn't pick it for cost") == set()
+    # Negation stops at the clause: "not cheap, but fast" still says speed.
+    assert found("not cheap, but fast") == {"speed"}
+    # "no lock-in" states the criterion; it is not a negation.
+    assert found("no lock-in") == {"reversibility"}
+
+
+def test_option_tags_compare_density_and_need_an_alternative():
+    short = _option("A", "Ship fast")
+    long_other = _option("B", "Plan", " ".join(["steady work"] * 20) + " then move fast and quickly")
+    # A mentions speed once in 2 words; B twice in 46: A stresses speed more.
+    assert tag_decision([short, long_other], "A", None)["option"] == ["speed"]
+    assert tag_decision([long_other, short], "B", None)["option"] == []
+    # With no alternative there is nothing to compare against.
+    assert tag_decision([short], "A", None)["option"] == []
+
+
+def test_a_criterion_the_brief_already_focused_on_counts_for_less():
+    options = [_option("A", "Launch fast"), _option("B", "Build in-house")]
+    tags = tag_decision(options, "A", None, emphasized=["speed", "unknown"])
+    assert tags["option"] == ["speed"] and tags["emphasized"] == ["speed"]
+    rows = [
+        {"id": "1", "title": "One", "option_label": "A", "preference_tags": json.dumps(tags)},
+        {"id": "2", "title": "Two", "option_label": "A", "preference_tags": json.dumps({"version": 3, "option": ["cost"], "reason": []})},
+    ]
+    preference = infer_preference(rows, aspect_bar=1)
+    assert preference["scores"] == {"cost": 1.0, "speed": 0.5}
+    # Both are carried by one decision; the emphasized one ranks second.
+    assert preference["criteria"] == ["cost", "speed"]
+
+
+def test_older_decisions_fade_and_ties_go_to_more_decisions():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 6, tzinfo=timezone.utc)
+
+    def dated(criterion, when, title):
+        return {**_row(criterion, title=title), "recorded_at": when}
+
+    rows = [
+        dated("speed", "2026-12-01T00:00:00Z", "Recent"),
+        dated("speed", "2026-11-30T00:00:00Z", "Recent too"),
+        dated("cost", "2025-12-06T00:00:00Z", "Old"),
+        dated("cost", "2025-12-01T00:00:00Z", "Old too"),
+    ]
+    faded = infer_preference(rows, half_life_days=180, now=now)
+    assert faded["criteria"][0] == "speed"
+    assert faded["scores"]["cost"] < 0.5 < faded["scores"]["speed"]
+    # Without decay both score 2; ties fall to the more recent criterion.
+    assert infer_preference(rows, now=now)["criteria"] == ["speed", "cost"]
+
+
+def test_the_note_names_three_decisions_and_counts_the_rest():
+    rows = [_row("speed", title=f"D{i}") for i in range(5)]
+    assert note_text(infer_preference(rows)).endswith("based on earlier decisions: D0, D1, D2 and 2 more.")
+
+
+def test_embeddings_are_cached_by_text(monkeypatch):
+    from edrak.DecisionAnalysis import personalization
+
+    calls = []
+
+    def fake(texts):
+        calls.append(list(texts))
+        return [[float(len(text)), 1.0] for text in texts]
+
+    monkeypatch.setattr(personalization, "_EMBEDDER", fake)
+    monkeypatch.setattr(personalization, "_EMBED_CACHE", personalization.OrderedDict())
+    assert personalization.embed_texts(["aa", "b"]) == [[2.0, 1.0], [1.0, 1.0]]
+    assert personalization.embed_texts(["b", "ccc", "aa"]) == [[1.0, 1.0], [3.0, 1.0], [2.0, 1.0]]
+    assert calls == [["aa", "b"], ["ccc"]]

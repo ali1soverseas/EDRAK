@@ -57,6 +57,11 @@ async def lifespan(app: FastAPI):
         if interrupted:
             logger.warning("Marked %d interrupted research run(s) as failed: %s", len(interrupted), ", ".join(interrupted))
         await purge_expired_sessions(db)
+        from edrak.db.repositories import action_plans as action_plans_repo
+
+        lost_plans = await action_plans_repo.fail_interrupted(db)
+        if lost_plans:
+            logger.warning("Marked %d interrupted action plan draft(s) as failed", lost_plans)
         # Files that were waiting for or in the middle of indexing are queued again.
         pending = await fetch_all(db, "SELECT id, workspace_id FROM documents WHERE status IN ('uploaded','indexing')")
         from edrak.db.repositories import competitor_kb as competitor_kb_repo

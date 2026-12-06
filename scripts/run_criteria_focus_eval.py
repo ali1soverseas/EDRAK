@@ -301,7 +301,7 @@ async def run_case(account: dict[str, Any], fixture: dict[str, Any], *, skip_llm
         _request(goal),
         k=settings.PERSONALIZATION_HISTORY_K,
         threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
-        aspect_bar=settings.PERSONALIZATION_ASPECT_BAR,
+        min_matches=settings.PERSONALIZATION_MIN_MATCHES,
         embed=embed_texts,
     )
     preference = infer_preference(chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, focus_k=settings.PERSONALIZATION_FOCUS_K)
