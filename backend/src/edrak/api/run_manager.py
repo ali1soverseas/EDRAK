@@ -799,6 +799,21 @@ class RunManager:
         if not active:
             return
 
+        # Every LLM call this run makes, inside the graph or not (brief building, evaluation),
+        # belongs to this workspace and to this run's Langfuse session.
+        try:
+            from edrak.core.observability import (
+                set_current_feature,
+                set_current_session_id,
+                set_current_workspace,
+            )
+
+            set_current_workspace(active.workspace_id)
+            set_current_feature("pipeline")
+            set_current_session_id(analysis_id)
+        except Exception:  # noqa: BLE001 - usage attribution must never stop a run
+            pass
+
         run_view = active.run_view
         stream = active.stream
         sub_token = None

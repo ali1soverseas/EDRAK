@@ -2341,6 +2341,15 @@ async def build_for_entity(workspace_id: str, entity_id: str, *, force: bool = F
     from edrak.db.repositories import competitor_kb as kb_repo
     from edrak.db.repositories import entities as entities_repo
 
+    # Builds also start at server startup, outside any request, so scope LLM usage here.
+    try:
+        from edrak.core.observability import set_current_feature, set_current_workspace
+
+        set_current_workspace(workspace_id)
+        set_current_feature("competitor_kb")
+    except Exception:  # noqa: BLE001 - usage attribution must never stop a build
+        pass
+
     global _semaphore
     if _semaphore is None:
         _semaphore = asyncio.Semaphore(MAX_PARALLEL_BUILDS)
