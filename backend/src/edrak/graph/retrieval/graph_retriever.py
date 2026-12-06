@@ -275,7 +275,7 @@ LIMIT $limit
 Q_NEIGHBOURHOOD = """
 MATCH (c {id: $id})
 WHERE (c:Company OR c:Product OR c:Market OR c:Topic OR c:Feature OR c:PricingPlan OR c:Regulation OR c:Theme OR c:Platform)
-OPTIONAL MATCH (c)-[r:COMPETES_WITH|OPERATES_IN|OFFERS|INTEGRATES|MONETIZES_VIA|APPLIES_IN]-(n)
+OPTIONAL MATCH (c)-[r:COMPETES_WITH|OPERATES_IN|OFFERS|INTEGRATES|MONETIZES_VIA|APPLIES_IN|COMPLIES_WITH|IN_INDUSTRY]-(n)
 RETURN c {.id, .name} AS entity, labels(c)[0] AS label,
        collect({rel: type(r), outgoing: startNode(r) = c, name: n.name, id: n.id,
                 finding_ids: coalesce(r.finding_ids, [])}) AS links

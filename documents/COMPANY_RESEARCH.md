@@ -39,6 +39,7 @@ Arabic label (`GET /api/company/fact-categories`).
 | `own_site` | Pages of the company's own website (its registered domain and subdomains) | on |
 | `own_pdf` | PDFs linked from those pages, including PDFs on a file host or CDN the company's pages point to | on |
 | `own_social` | Public bio or about text of the company's own social profiles. Never logs in. Used only when a reader for it is plugged in; the project has none, so the step is skipped with a warning | skipped |
+| `uploaded_document` | The workspace's uploaded files, read only for what the other sources left empty (see [Filling the gaps from uploaded files](#filling-the-gaps-from-uploaded-files)). Facts are approved without review | on with the graph sync |
 | `third_party` | Top results of a web search (Serper) for categories still empty | **off** |
 
 A third-party fact never replaces one from the company's own site or PDFs. If it disagrees, both are
@@ -149,7 +150,9 @@ workers can read what a person confirmed about the company. It is **off by defau
 SQLite stays the source of truth; the graph is a copy that can be rebuilt from it.
 
 **What is shared.** Only approved facts. A run produces suggestions, so nothing reaches the graph until a
-person approves it, and rejecting or changing a fact removes or replaces it.
+person approves it, and rejecting or changing a fact removes or replaces it. Facts read from uploaded files
+are the exception: they are approved when read (see below), and link to their file's `Document` node
+(`FROM_DOCUMENT`), the same node a run's evidence from that file links to.
 
 **How it is stored.**
 
@@ -196,6 +199,31 @@ to an agent is a separate decision.
 - The queries have been checked with a recording connection, not against a running Neo4j. See the
   verification steps in `graph/README.md`.
 
+## Filling the gaps from uploaded files
+
+When the website leaves gaps, the workspace's uploaded files fill them, and what they say goes straight
+into the profile and the knowledge graph without review (`company_research/from_documents.py`). It needs
+`COMPANY_RESEARCH_GRAPH_SYNC=true` and `COMPANY_DOCUMENT_FILL=true` (the default).
+
+- **What is a gap.** An empty part of the profile (description, offerings, industries, markets, target
+  customer groups) or an important category (`COMPANY_RESEARCH_IMPORTANT_CATEGORIES`) with no fact a person
+  has not rejected. With no gap, no file is read.
+- **When.** The search comes first: files are read only once a company research run has finished (or when
+  the company has no website, so there is nothing to search). A file indexed before the first search, or
+  while one runs, waits; the end of the search reads it. A company with no website gets its profile and
+  facts from its files alone.
+- **Facts.** The same extraction and quote check as the website, with each file's indexed chunks as the
+  sources (chunks that mention a missing category first, at most `COMPANY_DOCUMENT_FILL_MAX_BATCHES` model
+  calls). Only facts for keys no fact holds yet are kept, so the website wins wherever it found something.
+  They are stored as **approved**, tier `uploaded_document`, cited as `internal://<document id>/<file name>`.
+  A person can still reject or edit one; the graph follows.
+- **Profile.** The profile importer's model step reads the files, and only empty fields are filled.
+- **Once per file.** `company_document_reads` remembers each file and its content hash. A retry reads the
+  file again; quarantined files and excluded chunks are never read.
+- **Removing a file** removes the facts it gave, unless a person edited them, and the graph with them.
+- A later search can still find a key a file filled. The website's fact then arrives as a suggestion in a
+  conflict group with the file's, for a person to decide.
+
 ## Configuration
 
 All keys are environment variables (see `.env.example`).
@@ -231,6 +259,8 @@ All keys are environment variables (see `.env.example`).
 | `COMPANY_RESEARCH_THIRD_PARTY_RESULTS_PER_SEARCH` | 3 | Top results read per search |
 | `COMPANY_RESEARCH_THIRD_PARTY_MAX_PAGES` | 6 | Third-party pages read per run |
 | `COMPANY_RESEARCH_GRAPH_SYNC` | false | Share approved facts with the knowledge graph (also needs `GRAPH_ENABLED` and Neo4j) |
+| `COMPANY_DOCUMENT_FILL` | true | With the sync on, fill profile and fact gaps from uploaded files, straight into the graph |
+| `COMPANY_DOCUMENT_FILL_MAX_BATCHES` | 8 | Model calls for facts per fill, across all files read |
 
 Company research extraction and company profile URL/PDF imports use the shared
 NVIDIA model (`NVIDIA_API_KEY`, `NVIDIA_MODEL`). Invalid extracted replies are

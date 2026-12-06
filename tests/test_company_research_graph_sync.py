@@ -110,7 +110,7 @@ def test_only_approved_facts_are_published_and_remembered(sync_on):
     assert (result.published, result.retracted, result.failed, result.skipped_reason) == (1, 0, 0, None)
     assert graph.published() == [approved]
     assert graph.schema_applied == 1
-    company_call = next(p for q, p in graph.calls if "MERGE (c:Company" in q and "CompanyFact" not in q)
+    company_call = next(p for q, p in graph.calls if "MERGE (c:Company" in q and "company_name" in p)
     assert company_call["company_name"] == "Acme Industries" and company_call["company_id"] == "acme-industries"
     assert set(run(lambda db: sync_repo.list_synced(db, ws))) == {approved}
 

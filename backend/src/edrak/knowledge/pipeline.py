@@ -146,6 +146,19 @@ def schedule_indexing(workspace_id: str, document_id: str) -> None:
     task.add_done_callback(_jobs.discard)
 
 
+def schedule_company_fill(workspace_id: str) -> None:
+    """Read indexed files for what the company's profile and facts lack, outside the indexing slots.
+
+    Off unless COMPANY_RESEARCH_GRAPH_SYNC and COMPANY_DOCUMENT_FILL are on; never raises."""
+    from edrak.company_research.from_documents import enabled, fill_in_background
+
+    if not enabled():
+        return
+    task = asyncio.get_running_loop().create_task(fill_in_background(workspace_id))
+    _jobs.add(task)
+    task.add_done_callback(_jobs.discard)
+
+
 async def wait_for_indexing() -> None:
     """Tests use this to wait for queued indexing jobs."""
     while _jobs:
@@ -224,6 +237,8 @@ async def index_document(workspace_id: str, document_id: str) -> None:
                         detail={"chunks": len(chunks), "flagged": len(flagged), "excluded": len(excluded), "notes": notes[:10]},
                     )
             await _after_indexing(workspace_id, document_id)
+            if status != "quarantined":
+                schedule_company_fill(workspace_id)
         except ExtractionError as exc:
             await update(status="failed", error_message=str(exc), index_progress=0)
         except Exception as exc:  # noqa: BLE001 - a crash must show as a failed file, not hang
@@ -302,6 +317,11 @@ async def _maybe_ingest_profile(workspace_id: str, data: Any) -> None:
             fields["website"] = str(data["website"])
         if fields:
             await company_repo.save_company(db, workspace_id, fields)
+            # A profile filled from a document sets the company up in the knowledge graph too. The sync is
+            # off unless COMPANY_RESEARCH_GRAPH_SYNC is on, and never raises.
+            from edrak.company_research.graph_sync import sync_workspace
+
+            await sync_workspace(db, workspace_id)
 
 
 async def _after_indexing(workspace_id: str, document_id: str) -> None:
@@ -346,6 +366,10 @@ async def remove_document(db: Any, workspace_id: str, document_id: str) -> bool:
     path = resolve_storage(doc["storage_uri"])
     if path is not None and _inside(path, settings.get_uploads_path()):
         path.unlink(missing_ok=True)   # only uploads are deleted; seeded files stay
+    # Facts the file gave the company (and so the graph) go with it, unless a person edited them.
+    from edrak.company_research.from_documents import remove_document_facts
+
+    await remove_document_facts(db, workspace_id, document_id)
     return await documents_repo.delete_document(db, workspace_id, document_id)
 
 
@@ -354,5 +378,8 @@ async def retry_document(db: Any, workspace_id: str, document_id: str) -> bool:
     if not doc or doc["status"] == "indexing":
         return False
     await documents_repo.update_document(db, document_id, status="uploaded", index_progress=0, error_message=None)
+    from edrak.company_research.from_documents import forget_document
+
+    await forget_document(db, workspace_id, document_id, drop_facts=False)  # read it again once indexed
     schedule_indexing(workspace_id, document_id)
     return True

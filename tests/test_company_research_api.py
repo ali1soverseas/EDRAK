@@ -443,7 +443,9 @@ def test_a_bulk_review_shares_every_approved_fact_in_one_sync(client, graph):
 def test_a_suggested_fact_that_is_rejected_never_reaches_the_graph(client, graph):
     ws, fact = company_with_fact(client)
     assert client.patch(f"{FACTS}/{fact.id}", json={"status": "rejected"}).status_code == 200
-    assert graph.calls == [] and graph.available_checks == 0
+    # The review may set the company profile up in the graph, but the rejected fact never goes there.
+    assert graph.published() == [] and graph.retracted() == []
+    assert not any("CompanyFact" in q for q, _ in graph.calls)
 
 
 def test_reviews_do_not_touch_the_graph_unless_the_sync_is_on(client, monkeypatch):
@@ -466,7 +468,10 @@ def test_a_review_still_succeeds_when_the_graph_is_down_and_a_later_sync_catches
     graph.is_available = True
     synced = client.post(f"{FACTS}/graph-sync")
     assert synced.status_code == 200
-    assert synced.json() == {"published": 1, "retracted": 0, "failed": 0, "pending": 0, "skipped_reason": None, "error": None}
+    assert synced.json() == {
+        "published": 1, "retracted": 0, "failed": 0, "pending": 0, "profile_published": True,
+        "skipped_reason": None, "error": None,
+    }
     assert graph.published() == [fact.id]
 
 

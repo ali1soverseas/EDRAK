@@ -31,7 +31,10 @@ from edrak.company_research.models import (
 from edrak.db.util import new_id
 
 # Best first. A lower number wins; a third-party source never beats a company one.
-TIER_RANK = {SourceTier.OWN_SITE: 0, SourceTier.OWN_PDF: 1, SourceTier.OWN_SOCIAL: 2, SourceTier.THIRD_PARTY: 3}
+TIER_RANK = {
+    SourceTier.OWN_SITE: 0, SourceTier.OWN_PDF: 1, SourceTier.OWN_SOCIAL: 2, SourceTier.UPLOADED_DOCUMENT: 3,
+    SourceTier.THIRD_PARTY: 4,
+}
 CONFIDENCE_RANK = {Confidence.HIGH: 0, Confidence.MEDIUM: 1, Confidence.LOW: 2}
 
 # Keys a company has several of: more than one value is expected, so different values are not a

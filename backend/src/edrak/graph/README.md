@@ -138,6 +138,24 @@ New relationships between existing labels:
 
 Two fixes came with this. SQL and REST evidence used to become `Document` nodes, because their `sql://` and `api://` URLs fell into the internal-document branch; they are now `DataAsset`s. And a market evidence item with an `endpoint` key (a public API) is not mistaken for a company API: only `metadata.channel` decides.
 
+## 3a. The company profile: where a workspace's graph starts
+
+The company profile (onboarding, the company screen, profile import, documents that fill it) is written to the graph before any analysis runs, for any company, by `ingestion/company_profile.py`. It runs inside the same sync as the facts below (`company_research/graph_sync.py`, switched on by `COMPANY_RESEARCH_GRAPH_SYNC=true`), first, and only when the profile changed (its hash is kept in `company_profile_graph_sync`).
+
+| Written | From the profile |
+|---|---|
+| `(Workspace)-[:OWNS_PROFILE]->(Company {id: slug(name), name, aliases, website, domains, summary})` | name, aliases, website, description |
+| `(Company)-[:OFFERS]->(Product)` | offerings |
+| `(Company)-[:IN_INDUSTRY]->(Industry)` | industries (plus the "other" text) |
+| `(Company)-[:OPERATES_IN {relation}]->(Market)` | markets, `relation` = serves / considers |
+| `(Company)-[:COMPETES_WITH]->(Company {domains})` | tracked competitors |
+| `(Company)-[:SERVES]->(CustomerSegment)` | target customer groups |
+| `(Workspace)-[:TRACKS]->(Product, Industry, Market, Company)` | so later runs link findings to them |
+
+- The company id is `slugify(name)`, the same id runs and facts use. The domains let the competitor knowledge base, which matches by domain, land on the same node.
+- Profile links are merged on `{source: 'company_profile'}` and carry `workspace_id`: they never take over a link a run or a fact wrote, and a later save removes only its own links whose target left the profile. A rename moves `OWNS_PROFILE` and the profile links to the new node.
+- **When the website is not enough**, the workspace's uploaded files fill the gaps before the first analysis run (`company_research/from_documents.py`, `COMPANY_DOCUMENT_FILL=true`): empty profile fields are filled, and facts for keys nothing holds yet are stored approved and published at once, each linked `(CompanyFact)-[:FROM_DOCUMENT]->(Document)` to the file's knowledge base node. See `documents/COMPANY_RESEARCH.md`.
+
 ## 3b. Company research facts
 
 Company research (`edrak.company_research`) collects facts about the user's own company and a person approves them. With `COMPANY_RESEARCH_GRAPH_SYNC=true` the approved ones are written here; rejecting or changing one removes or replaces it. SQLite stays the source of truth. Written by `ingestion/company_facts.py`, read by `GraphRetriever.company_facts`. How and when it runs is described in `documents/COMPANY_RESEARCH.md`.
@@ -148,10 +166,16 @@ Company research (`edrak.company_research`) collects facts about the user's own 
 | `Person` | leadership facts (`ceo`, `cfo`, `cto`, `coo`, `chairman`, `managing_director`, `board_member`, `executive_team_member`, `founder`) | `(Company)-[:LED_BY {role}]->`, `(Company)-[:FOUNDED_BY]->` |
 | `Location` | locations facts (`headquarters`, `branch`, `factory`, `warehouse`, `country_presence`) | `(Company)-[:LOCATED_IN {kind}]->` |
 | `Company` (other organisations) | shareholder, investor, subsidiary, parent, partner, supplier, distributor, customer facts | `HAS_SHAREHOLDER`, `FUNDED_BY`, `HAS_SUBSIDIARY`, `SUBSIDIARY_OF`, `PARTNERS_WITH`, `SUPPLIED_BY`, `DISTRIBUTED_BY`, `HAS_CUSTOMER` |
+| `PricingPlan` | `pricing.pricing_plan` | `(Company)-[:MONETIZES_VIA]->`, `(Workspace)-[:TRACKS]->` |
+| `Feature` | `technology.platform`, `technology.integration`, `technology.ai_capability` | `(Company)-[:INTEGRATES]->`, `(Workspace)-[:TRACKS]->` |
+| `Regulation` | `regulatory.license`, `regulatory.compliance` | `(Company)-[:COMPLIES_WITH]->`, `(Workspace)-[:TRACKS]->` |
+| `CustomerSegment` | `customers.customer_segment` | `(Company)-[:SERVES]->` |
+
+The tracked ones (pricing plans, features, regulations) are read back by every later run (`writers.read_catalog`), so the run's findings link to them: approved facts are the company's catalog, without a hand-made list.
 
 - Every link carries `fact_id` and `workspace_id`, so removing a fact removes exactly its own links.
-- `Person` and `Location` nodes carry `source = 'company_research'` and are removed only when nothing points at them. `Company` nodes are shared with the competitor analyses: they are created when missing, never changed, and never deleted by this feature.
-- A fact is read with `GraphRetriever.company_facts(workspace_id)`. It does not apply the 14-day and verified-only filters of `find_findings`: a person approving a fact is the verification, and a chief executive does not age out. No agent calls it yet.
+- `Person`, `Location` and the catalog nodes above carry `source = 'company_research'` and are removed only when nothing points at them. `Company` nodes are shared with the competitor analyses: they are created when missing, never changed, and never deleted by this feature.
+- A fact is read with `GraphRetriever.company_facts(workspace_id)`. It does not apply the 14-day and verified-only filters of `find_findings`: a person approving a fact is the verification, and a chief executive does not age out. Every worker gets the approved facts it needs in its prior knowledge (`agent_context.py`, `WorkerProfile.company_fact_categories`): all of them for the internal worker, pricing/technology/customers/partners/certifications for the competitor worker, locations/regulatory/customers/financials for the market worker, and customers/pricing/technology for the customer worker.
 
 **Not yet verified against a running Neo4j.** The writer and reader are tested with a recording connection, which checks the queries and parameters but not that Neo4j accepts the Cypher. To check it:
 

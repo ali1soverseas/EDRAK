@@ -10,17 +10,26 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from edrak.api.deps import get_current_session, get_db_conn
 from edrak.api.routers.documents import document_out
 from edrak.api.schemas import CompanyFields, CompanyLink, CompanySetupOut, SessionOut
+from edrak.company_research.graph_sync import sync_in_background
+from edrak.core.config import settings
 from edrak.db.repositories import audit as audit_repo
 from edrak.db.repositories import company as company_repo
 from edrak.db.repositories import documents as documents_repo
 
 router = APIRouter(tags=["company"])
+
+
+def _share_with_graph(background: BackgroundTasks, workspace_id: str) -> None:
+    """Set up (or update) the company in the knowledge graph once the response is sent, never as part of it.
+    The sync writes the profile only when it changed, then any approved facts that are pending."""
+    if settings.COMPANY_RESEARCH_GRAPH_SYNC:
+        background.add_task(sync_in_background, workspace_id)
 
 
 async def _setup_out(db: aiosqlite.Connection, workspace_id: str) -> CompanySetupOut:
@@ -55,6 +64,7 @@ async def get_company(
 @router.put("/company", response_model=CompanySetupOut)
 async def save_company(
     fields: CompanyFields,
+    background: BackgroundTasks,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> CompanySetupOut:
@@ -82,6 +92,7 @@ async def save_company(
     )
     if fields.name.strip():
         await company_repo.mark_completed(db, ws)
+    _share_with_graph(background, ws)
     return await _setup_out(db, ws)
 
 
@@ -171,6 +182,7 @@ async def get_onboarding(
 @router.put("/onboarding", response_model=OnboardingOut)
 async def save_onboarding(
     update: OnboardingUpdate,
+    background: BackgroundTasks,
     session: SessionOut = Depends(get_current_session),
     db: aiosqlite.Connection = Depends(get_db_conn),
 ) -> OnboardingOut:
@@ -180,6 +192,7 @@ async def save_onboarding(
     if "markets" in fields:
         fields["markets"] = [m for m in fields["markets"] if m["relation"] in ("serves", "considers")]
     await company_repo.save_company(db, session.workspace.workspace_id, fields, user_id=session.user.user_id)
+    _share_with_graph(background, session.workspace.workspace_id)
     return await _onboarding_out(db, session.workspace.workspace_id)
 
 

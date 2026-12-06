@@ -126,6 +126,7 @@ class GraphSyncOut(BaseModel):
     retracted: int = Field(description="Facts removed from the graph because they are no longer approved.")
     failed: int = Field(description="Facts the graph refused; they stay pending and the next sync retries them.")
     pending: int = Field(description="Facts waiting because the graph is off or unreachable.")
+    profile_published: bool = Field(False, description="The company profile was (re)written to the graph.")
     skipped_reason: Optional[str] = None
     error: Optional[str] = None
 

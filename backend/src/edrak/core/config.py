@@ -73,6 +73,9 @@ class Settings(BaseSettings):
 
     # Application database. Unset means data/edrak.db; tests point it at a temporary file.
     EDRAK_DB_PATH: Optional[Path] = None
+    # Encrypts the secrets a workspace saves for its data sources (database address, API auth headers). Kept in
+    # .env only, never in the database. Without it those secrets cannot be saved. See edrak/core/secrets.py.
+    EDRAK_SECRETS_KEY: Optional[str] = None
     # Uploaded originals live here, one folder per workspace.
     UPLOADS_PATH: Path = Field(default=Path("data/uploads"))
     # LangGraph checkpoints for paused runs (the second human checkpoint survives a restart).
@@ -178,9 +181,14 @@ class Settings(BaseSettings):
     COMPANY_RESEARCH_THIRD_PARTY_MAX_SEARCHES: int = 4
     COMPANY_RESEARCH_THIRD_PARTY_RESULTS_PER_SEARCH: int = 3  # top results read for each search
     COMPANY_RESEARCH_THIRD_PARTY_MAX_PAGES: int = 6  # pages read in all, across searches
-    # Share approved facts with the knowledge graph (edrak.graph). Off by default; it also needs GRAPH_ENABLED
+    # Share the company profile and approved facts with the knowledge graph (edrak.graph). Off by default; it also needs GRAPH_ENABLED
     # and a reachable Neo4j. A person's review is never blocked or failed by the graph.
     COMPANY_RESEARCH_GRAPH_SYNC: bool = False
+    # When the website left parts of the profile or important fact categories empty, read the workspace's uploaded
+    # files for them and put what they say straight into the profile and the graph (company_research/from_documents.py).
+    # Needs COMPANY_RESEARCH_GRAPH_SYNC. Facts read this way are approved without review and fill only empty keys.
+    COMPANY_DOCUMENT_FILL: bool = True
+    COMPANY_DOCUMENT_FILL_MAX_BATCHES: int = 8  # model calls for facts, per fill, across all files read
 
     # Observability & Monitoring (Langfuse)
     LANGFUSE_ENABLED: bool = False

@@ -57,6 +57,8 @@ class WorkerProfile:
     focus_hint: bool = True
     # Run-scoped history to read back (retrieval/history.py): "assessments", "themes", "trends".
     history: tuple[str, ...] = ()
+    # Approved company research facts worth showing (company_research categories); None = all, () = none.
+    company_fact_categories: tuple[str, ...] | None = ()
 
 
 WORKER_PROFILES: dict[str, WorkerProfile] = {
@@ -64,25 +66,31 @@ WORKER_PROFILES: dict[str, WorkerProfile] = {
         ("pilot", "offering"),
         ("product_feature", "pricing_packaging", "positioning", "strength", "gap"),
         focus_hint=False,
+        company_fact_categories=None,
     ),
     "competitor_intelligence": WorkerProfile(
         ("competitors",),
         ("product_feature", "pricing_packaging", "positioning", "target_customer", "strength", "gap"),
         focus_hint=False,
         history=("assessments",),
+        # What the company itself offers, so the comparison has a side to compare against.
+        company_fact_categories=("pricing", "technology", "customers", "partners", "certifications"),
     ),
     "market_intelligence": WorkerProfile(
         ("markets", "offering"),
         ("market_signal", "risk", "opportunity", "target_customer"),
         with_metrics=False,
+        company_fact_categories=("locations", "regulatory", "customers", "financials"),
     ),
     "customer_trends": WorkerProfile(
         ("pilot", "competitors"),
         ("customer_sentiment", "target_customer", "gap"),
         history=("themes", "trends"),
+        company_fact_categories=("customers", "pricing", "technology"),
     ),
 }
 _DEFAULT_PROFILE = WorkerProfile(("pilot", "competitors", "markets"), None)
+MAX_COMPANY_FACTS = 15
 
 
 # ============================================================================= prior knowledge
@@ -98,11 +106,13 @@ class PriorKnowledge:
     assessments: list[AssessmentPoint] = field(default_factory=list)
     themes: list[ThemePoint] = field(default_factory=list)
     trends: list[TrendPoint] = field(default_factory=list)
+    company_facts: list[Any] = field(default_factory=list)  # Evidence contracts of approved company facts
 
     @property
     def is_empty(self) -> bool:
         return not (
-            self.findings or self.signals or self.gaps or self.metrics or self.assessments or self.themes or self.trends
+            self.findings or self.signals or self.gaps or self.metrics or self.assessments or self.themes
+            or self.trends or self.company_facts
         )
 
     def gap_queries(self, limit: int = 3) -> list[str]:
@@ -118,6 +128,9 @@ class PriorKnowledge:
             "Use it to avoid repeating research and to look for what changed or is still missing.",
             "Do not cite it as evidence: every new finding needs a source collected in this run.",
         ]
+        if self.company_facts:
+            lines.append("\nWhat a person approved about the company itself (from its own site, PDFs or reviewed sources):")
+            lines += [_company_fact_line(e) for e in self.company_facts]
         if self.findings:
             lines.append("\nVerified findings:")
             lines += [f"- {f.statement} ({f.label()})" for f in self.findings]
@@ -166,6 +179,31 @@ class PriorKnowledge:
         parts.append("Prioritise what changed or is still missing.")
         text = " ".join(parts)
         return text if len(text) <= max_chars else text[: max_chars - 1].rstrip() + "…"
+
+
+def _company_fact_line(evidence: Any) -> str:
+    meta = get(evidence, "metadata") or {}
+    category = str(meta.get("category") or "").replace("_", " ")
+    url = get(evidence, "source_url")
+    return f"- [{category}] {get(evidence, 'extracted_fact')}" + (f" (source: {url})" if url else "")
+
+
+def _company_facts(retriever: Any, workspace_id: str, categories: tuple[str, ...] | None) -> list[Any]:
+    """Approved facts for this worker. Optional context: a retriever without the reader, or a failing read,
+    gives none rather than hiding the rest of the prior knowledge."""
+    if categories == ():
+        return []
+    reader = getattr(retriever, "company_facts", None)
+    if reader is None:
+        return []
+    try:
+        facts = list(reader(workspace_id, limit=200))
+    except Exception:  # noqa: BLE001
+        logger.warning("Company fact lookup failed; continuing without it", exc_info=True)
+        return []
+    if categories is not None:
+        facts = [e for e in facts if (get(e, "metadata") or {}).get("category") in categories]
+    return facts[:MAX_COMPANY_FACTS]
 
 
 def task_entity_ids(task: Any, scope: Sequence[str]) -> list[str]:
@@ -224,6 +262,7 @@ def prior_knowledge_for_task(
                 findings.append(f)
                 seen.add(f.finding_id)
     prior.findings = findings
+    prior.company_facts = _company_facts(retriever, workspace_id, profile.company_fact_categories)
     prior.signals = retriever.signals(workspace_id, entity_ids=entity_ids, exclude_request_id=exclude, limit=4)
     gaps = retriever.open_gaps(
         workspace_id, workers=[worker], exclude_request_id=exclude,
@@ -332,6 +371,7 @@ class GraphAwareWorker:
                 "assessments": len(prior.assessments),
                 "themes": len(prior.themes),
                 "trends": len(prior.trends),
+                "company_facts": len(prior.company_facts),
                 "focus_hint": bool(hint),
             }
         return result

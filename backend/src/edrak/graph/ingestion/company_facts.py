@@ -9,6 +9,10 @@ rejected or changed. It knows nothing about SQLite or the research agent: the ca
 * A fact whose key names a person, an organisation or a place also gets a typed link to that entity
   (``LED_BY`` a ``Person``, ``PARTNERS_WITH`` a ``Company``, ``LOCATED_IN`` a ``Location``). The value is
   free text, so the link is keyed by the slug of the name and no entity resolution is attempted.
+* A fact that names a pricing plan, a capability or a licence becomes a catalog entity (``MONETIZES_VIA`` a
+  ``PricingPlan``, ``INTEGRATES`` a ``Feature``, ``COMPLIES_WITH`` a ``Regulation``) that the workspace
+  ``TRACKS``. Runs read tracked entities back (writers.read_catalog), so their findings link to them: the
+  approved facts become the company's catalog, for any company, without a hand-made list.
 * Every link carries ``fact_id`` and ``workspace_id``, so retracting a fact removes exactly its own links.
 * Every write is a ``MERGE`` on a stable id, so publishing the same fact twice changes nothing.
 """
@@ -18,11 +22,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
+from urllib.parse import unquote
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..connection import GraphConnection
-from ..entities import COMPANY, now_iso, slugify, stable_id
+from ..entities import COMPANY, FEATURE, PRICING_PLAN, REGULATION, SEGMENT, now_iso, slugify, stable_id
 
 SOURCE = "company_research"
 PERSON = "Person"
@@ -68,10 +73,30 @@ LINK_RULES: dict[tuple[str, str], LinkRule] = {
         ("locations", key): LinkRule("LOCATED_IN", LOCATION, kind_from_key=True)
         for key in ("headquarters", "branch", "factory", "warehouse", "country_presence")
     },
+    # Catalog entities. Relationship names match the run catalog (entities.OWNER_RELATIONSHIPS), so the
+    # retriever's neighbourhood query reads them like any other catalog link.
+    ("pricing", "pricing_plan"): LinkRule("MONETIZES_VIA", PRICING_PLAN),
+    ("technology", "platform"): LinkRule("INTEGRATES", FEATURE),
+    ("technology", "integration"): LinkRule("INTEGRATES", FEATURE),
+    ("technology", "ai_capability"): LinkRule("INTEGRATES", FEATURE),
+    ("regulatory", "license"): LinkRule("COMPLIES_WITH", REGULATION),
+    ("regulatory", "compliance"): LinkRule("COMPLIES_WITH", REGULATION),
+    ("customers", "customer_segment"): LinkRule("SERVES", SEGMENT),
 }
+
+# Targets the workspace TRACKS, so later runs add them to their entity index. Segments are not read back
+# by the run catalog, so they are linked from the company only.
+TRACKED_LABELS = (PRICING_PLAN, FEATURE, REGULATION)
+# Nodes this module created and may delete once nothing links to them. Companies never.
+SWEPT_LABELS = (PERSON, LOCATION, PRICING_PLAN, FEATURE, REGULATION, SEGMENT)
 
 # Every relationship type this module writes. Retraction deletes only these, so it can never touch an edge
 # that another part of the graph created.
+# Facts a model files under another category than the canonical key's, linked as the canonical one.
+LINK_ALIASES: dict[tuple[str, str], tuple[str, str]] = {
+    ("history", "founder"): ("leadership", "founder"),  # "founded in 2004 by ..." reads as history
+}
+
 LINK_TYPES = sorted({rule.relationship for rule in LINK_RULES.values()})
 
 
@@ -121,6 +146,15 @@ def fact_node_id(workspace_id: str, fact_id: str) -> str:
 # ----------------------------------------------------------------------------- rows
 
 
+def document_of(fact: CompanyFactRecord) -> dict[str, Any]:
+    """For a fact read from an uploaded file: the knowledge base's Document it links to (FROM_DOCUMENT), the same
+    node a run's evidence from that file links to. ``internal://<id>/<quoted name>`` unquoted is that node's id."""
+    if not fact.source_url.startswith("internal://"):
+        return {"document_id": None, "document_title": None}
+    node_id = unquote(fact.source_url)
+    return {"document_id": node_id, "document_title": node_id.split("/", 3)[-1] or None}
+
+
 def fact_props(workspace_id: str, fact: CompanyFactRecord) -> dict[str, Any]:
     """The properties of a CompanyFact node. ``SET f += map`` removes a property whose value is ``None``,
     so an edit that clears the PDF page or the conflict group never leaves the old one behind."""
@@ -150,7 +184,8 @@ def link_rows(workspace_id: str, company_id: str, facts: Iterable[CompanyFactRec
     groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     skipped = 0
     for fact in facts:
-        rule = LINK_RULES.get((fact.category, fact.key))
+        key = (fact.category, fact.key)
+        rule = LINK_RULES.get(LINK_ALIASES.get(key, key))
         if rule is None:
             continue
         for name in fact.items():
@@ -178,6 +213,11 @@ MATCH (c:Company {id: $company_id}), (w:Workspace {id: $ws})
 MERGE (f:CompanyFact {id: row.id})
 SET f += row.props
 MERGE (f)-[:IN_WORKSPACE]->(w)
+FOREACH (_ IN CASE WHEN row.document_id IS NULL THEN [] ELSE [1] END |
+  MERGE (d:Document {id: row.document_id})
+    ON CREATE SET d.title = row.document_title, d.doc_type = 'internal_doc'
+  MERGE (d)-[:IN_WORKSPACE]->(w)
+  MERGE (f)-[:FROM_DOCUMENT]->(d))
 WITH f, c
 OPTIONAL MATCH (other:Company)-[old:HAS_FACT]->(f)
 WHERE other <> c
@@ -198,6 +238,12 @@ WHERE r.fact_id IN $fact_ids AND r.workspace_id = $ws AND type(r) IN $types
 DELETE r
 """
 
+Q_DROP_TRACKS = """
+MATCH (:Workspace {id: $ws})-[k:TRACKS]->()
+WHERE k.fact_id IN $fact_ids AND k.source = $source
+DELETE k
+"""
+
 Q_DROP_FACTS = """
 MATCH (f:CompanyFact)
 WHERE f.id IN $node_ids AND f.workspace_id = $ws
@@ -208,7 +254,7 @@ DETACH DELETE f
 # is never removed: it may belong to competitor analyses.
 Q_SWEEP = """
 MATCH (t)
-WHERE (t:Person OR t:Location) AND t.source = $source AND NOT (t)--()
+WHERE t.source = $source AND any(l IN labels(t) WHERE l IN $labels) AND NOT (t)--()
 DELETE t
 """
 
@@ -217,13 +263,22 @@ def _link_query(relationship: str, target_label: str) -> str:
     # Relationship types and labels cannot be parameters in Cypher, so they are formatted in from the
     # fixed LINK_RULES table above (never from a fact), and the rest stay parameters.
     on_create = "t.name = row.name" if target_label == COMPANY else "t.name = row.name, t.source = $source"
+    track = (
+        """
+WITH c, t, row
+MATCH (w:Workspace {id: $ws})
+MERGE (w)-[k:TRACKS {fact_id: row.fact_id}]->(t)
+  ON CREATE SET k.since = $now, k.source = $source"""
+        if target_label in TRACKED_LABELS
+        else ""
+    )
     return f"""
 UNWIND $rows AS row
 MATCH (c:Company {{id: $company_id}})
 MERGE (t:{target_label} {{id: row.target_id}})
   ON CREATE SET {on_create}
 MERGE (c)-[r:{relationship} {{fact_id: row.fact_id}}]->(t)
-SET r.workspace_id = $ws, r.role = row.role, r.kind = row.kind, r.updated_at = $now
+SET r.workspace_id = $ws, r.role = row.role, r.kind = row.kind, r.updated_at = $now{track}
 """
 
 
@@ -246,12 +301,13 @@ def publish_facts(
 
     conn.write(Q_COMPANY, ws=workspace_id, company_id=company_id, company_name=company_name)
 
-    rows = [{"id": fact_node_id(workspace_id, f.fact_id), "props": fact_props(workspace_id, f)} for f in facts]
+    rows = [{"id": fact_node_id(workspace_id, f.fact_id), "props": fact_props(workspace_id, f), **document_of(f)} for f in facts]
     conn.write_batches(Q_FACTS, rows, ws=workspace_id, company_id=company_id)
     result.facts = len(rows)
 
     # An edited fact may point at different entities than before, so its old links go first.
     conn.write(Q_DROP_LINKS, fact_ids=[f.fact_id for f in facts], ws=workspace_id, types=LINK_TYPES)
+    conn.write(Q_DROP_TRACKS, fact_ids=[f.fact_id for f in facts], ws=workspace_id, source=SOURCE)
 
     groups, result.skipped_links = link_rows(workspace_id, company_id, facts)
     now = now_iso()
@@ -261,7 +317,7 @@ def publish_facts(
         )
         result.links += len(rows_)
 
-    conn.write(Q_SWEEP, source=SOURCE)
+    conn.write(Q_SWEEP, source=SOURCE, labels=list(SWEPT_LABELS))
     return result
 
 
@@ -271,6 +327,7 @@ def retract_facts(conn: GraphConnection, workspace_id: str, fact_ids: Sequence[s
     if not ids:
         return 0
     conn.write(Q_DROP_LINKS, fact_ids=ids, ws=workspace_id, types=LINK_TYPES)
+    conn.write(Q_DROP_TRACKS, fact_ids=ids, ws=workspace_id, source=SOURCE)
     conn.write(Q_DROP_FACTS, node_ids=[fact_node_id(workspace_id, i) for i in ids], ws=workspace_id)
-    conn.write(Q_SWEEP, source=SOURCE)
+    conn.write(Q_SWEEP, source=SOURCE, labels=list(SWEPT_LABELS))
     return len(ids)

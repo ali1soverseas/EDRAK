@@ -85,8 +85,9 @@ def test_publish_writes_company_then_facts_then_links_then_sweeps():
     assert rec.calls[0][1] == {"ws": WS, "company_id": "acme-industries", "company_name": "Acme Industries"}
     assert "MERGE (f:CompanyFact" in queries[1]
     assert "DELETE r" in queries[2]  # old links of this fact go before the new ones are written
-    assert "LED_BY" in queries[3]
-    assert "DELETE t" in queries[4]
+    assert "DELETE k" in queries[3]  # and so do its old TRACKS edges
+    assert "LED_BY" in queries[4]
+    assert "DELETE t" in queries[5]
     assert (result.facts, result.links, result.skipped_links) == (1, 1, 0)
 
 
@@ -269,22 +270,27 @@ def test_retract_removes_links_then_facts_then_orphans_in_that_order():
     rec = Recorder()
     assert retract_facts(rec, WS, ["f1", "f2"]) == 2
     queries = [q for q, _ in rec.calls]
-    assert "DELETE r" in queries[0] and "DETACH DELETE f" in queries[1] and "DELETE t" in queries[2]
+    assert "DELETE r" in queries[0] and "DELETE k" in queries[1]
+    assert "DETACH DELETE f" in queries[2] and "DELETE t" in queries[3]
     assert rec.calls[0][1] == {"fact_ids": ["f1", "f2"], "ws": WS, "types": LINK_TYPES}
-    assert rec.calls[1][1] == {"node_ids": [fact_node_id(WS, "f1"), fact_node_id(WS, "f2")], "ws": WS}
+    assert rec.calls[1][1] == {"fact_ids": ["f1", "f2"], "ws": WS, "source": "company_research"}
+    assert rec.calls[2][1] == {"node_ids": [fact_node_id(WS, "f1"), fact_node_id(WS, "f2")], "ws": WS}
 
 
 def test_retract_never_removes_a_company_node():
     rec = Recorder()
     retract_facts(rec, WS, ["f1"])
-    # What each query deletes: a link (r), a CompanyFact (f), or a swept entity (t). Never the Company (c).
+    # What each query deletes: a link (r), a TRACKS edge (k), a CompanyFact (f), or a swept entity (t).
+    # Never the Company (c).
     deleted = [query.split("DELETE ")[-1].strip() for query, _ in rec.calls]
-    assert deleted == ["r", "f", "t"]
-    drop_facts, sweep = rec.calls[1][0], rec.calls[2][0]
+    assert deleted == ["r", "k", "f", "t"]
+    drop_facts, sweep = rec.calls[2][0], rec.calls[3][0]
     assert "MATCH (f:CompanyFact)" in drop_facts
-    assert "(t:Person OR t:Location)" in sweep and ":Company" not in sweep
+    assert "l IN $labels" in sweep and ":Company" not in sweep
     assert "t.source = $source" in sweep  # only entities created by company research are ever swept
-    assert rec.calls[2][1] == {"source": "company_research"}
+    params = rec.calls[3][1]
+    assert params["source"] == "company_research"
+    assert {"Person", "Location"} <= set(params["labels"]) and "Company" not in params["labels"]
 
 
 def test_retract_is_limited_to_the_workspace_and_to_the_link_types_it_writes():

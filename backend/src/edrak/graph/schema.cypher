@@ -329,6 +329,23 @@ CREATE FULLTEXT INDEX claim_text IF NOT EXISTS
 // (Company)-[:DISTRIBUTED_BY]->(Company)                          partners.distributor
 // (Company)-[:HAS_CUSTOMER]->(Company)                            customers.customer_name
 // (Company)-[:LOCATED_IN {kind}]->(Location)                      locations: headquarters, branch, factory, warehouse, country_presence
+// (Company)-[:MONETIZES_VIA]->(PricingPlan)                       pricing.pricing_plan
+// (Company)-[:INTEGRATES]->(Feature)                              technology.platform | integration | ai_capability
+// (Company)-[:COMPLIES_WITH]->(Regulation)                        regulatory.license | compliance
+// (Company)-[:SERVES]->(CustomerSegment)                          customers.customer_segment
+// (CompanyFact)-[:FROM_DOCUMENT]->(Document)                     a fact read from an uploaded file (tier uploaded_document)
+// (Workspace)-[:TRACKS {fact_id, source:'company_research'}]->(PricingPlan|Feature|Regulation)
+//                                                                 read back by later runs (writers.read_catalog)
+//
+// --- Company profile (graph/ingestion/company_profile.py; every edge is merged on {source:'company_profile'}
+//     and carries workspace_id, so a later save removes only its own stale edges) ---
+// (Workspace)-[:OWNS_PROFILE]->(Company)                          one per workspace; moves on a rename
+// (Company)-[:OFFERS]->(Product)                                  profile offerings
+// (Company)-[:IN_INDUSTRY]->(Industry)                            profile industries
+// (Company)-[:OPERATES_IN {relation}]->(Market)                   relation ∈ serves | considers
+// (Company)-[:COMPETES_WITH]->(Company)                           tracked competitors (with their domains)
+// (Company)-[:SERVES]->(CustomerSegment)                          target customer groups
+// (Workspace)-[:TRACKS {source:'company_profile'}]->(Product|Industry|Market|Company)
 //
 // --- Metrics -----------------------------------------------------------------
 // (MetricObservation)-[:MEASURES]->(Metric)

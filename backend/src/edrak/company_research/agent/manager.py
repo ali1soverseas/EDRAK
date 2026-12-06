@@ -90,6 +90,10 @@ class ResearchRunManager:
             initial: dict[str, Any] = {"workspace_id": workspace_id, "run_id": run_id, "seed_url": seed_url, "warnings": []}
             await asyncio.wait_for(graph.ainvoke(initial, {"recursion_limit": RECURSION_LIMIT}), deps.options.max_run_s)
             await self._close_if_open(run_id, "The run ended before it could record its result.")
+            # What the website left empty is read from the uploaded files, straight into the profile and graph.
+            from edrak.company_research.from_documents import fill_in_background
+
+            await fill_in_background(workspace_id)
         except asyncio.TimeoutError:
             await self._close_if_open(run_id, "The run took longer than its time limit and was stopped. Nothing was saved.")
         except asyncio.CancelledError:

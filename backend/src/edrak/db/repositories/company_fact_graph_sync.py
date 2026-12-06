@@ -47,3 +47,25 @@ async def clear_synced(
     )
     if commit:
         await db.commit()
+
+
+async def get_profile_hash(db: aiosqlite.Connection, workspace_id: str) -> str | None:
+    """Hash of the company profile last written to the graph, or None when it never was."""
+    rows = await fetch_all(
+        db, "SELECT content_hash FROM company_profile_graph_sync WHERE workspace_id = ?", (workspace_id,)
+    )
+    return rows[0]["content_hash"] if rows else None
+
+
+async def mark_profile_synced(
+    db: aiosqlite.Connection, workspace_id: str, content_hash: str, *, commit: bool = True
+) -> None:
+    await db.execute(
+        """
+        INSERT INTO company_profile_graph_sync (workspace_id, content_hash, synced_at) VALUES (?, ?, ?)
+        ON CONFLICT(workspace_id) DO UPDATE SET content_hash = excluded.content_hash, synced_at = excluded.synced_at
+        """,
+        (workspace_id, content_hash, now_iso()),
+    )
+    if commit:
+        await db.commit()
