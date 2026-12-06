@@ -19,7 +19,7 @@ from edrak.action_plan.contracts import (
     PlanOpportunity, PlanRisk, Workstream,
 )
 from edrak.action_plan.validate import find_cycle, schedule
-from edrak.briefing.propose import DIGIT, TOKEN
+from edrak.briefing.propose import TOKEN
 from edrak.metrics.format import format_value
 from edrak.metrics.registry import get_registry
 
@@ -146,14 +146,63 @@ def _prompt(brief: dict[str, Any], option: dict[str, Any], note: Optional[str], 
     )
 
 
-def _clean(text: str, metrics: dict[str, dict[str, Any]]) -> str:
-    """Render tokens from the table; any other digit run is removed rather than trusted."""
-    def sub(m: re.Match) -> str:
-        row = metrics.get(m.group(1))
-        return format_value(row["value"], row["unit"]) if row and row.get("value") is not None else ""
+# A number the model typed into prose: money, a percentage, a plain count or year.
+_NUMBER = re.compile(r"[$€£]?\d(?:[\d,.]*\d)?%?")
+_ACRONYM = re.compile(r"(?:^|\s)[A-Z]{2,}\s$")
+_SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?])")
 
-    text = TOKEN.sub(sub, text or "")
-    return re.sub(r"\s{2,}", " ", DIGIT.sub("", text)).strip() if DIGIT.search(text) else text.strip()
+
+def _stray_figures(text: str) -> list[tuple[int, int]]:
+    """Spans of figures typed outside a {m:...} token.
+
+    Digits that are part of a name are kept: Q3, 5G, H100, GPT-4, and a standard's
+    number after an acronym (ISO 27001, SOC 2). Everything else could be a research
+    figure the model copied or invented, so it must come from the METRICS table.
+    """
+    spans = []
+    for match in _NUMBER.finditer(text):
+        start, end = match.span()
+        before = text[start - 1] if start else ""
+        after = text[end] if end < len(text) else ""
+        if before.isalnum() or after.isalpha():
+            continue  # Q3, H100, 5G
+        if before in "-/" and start > 1 and text[start - 2].isalnum():
+            continue  # GPT-4, the 7 of 24/7
+        if after in "-/" and end + 1 < len(text) and text[end + 1].isalnum():
+            continue  # the 24 of 24/7
+        if _ACRONYM.search(text[:start]):
+            continue  # ISO 27001, SOC 2
+        spans.append((start, end))
+    return spans
+
+
+def _strip_figures(text: str) -> str:
+    for start, end in reversed(_stray_figures(text)):
+        text = text[:start] + text[end:]
+    text = re.sub(r"\(\s*\)", "", text)
+    text = _SPACE_BEFORE_PUNCT.sub(lambda m: m.group(1), text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
+def _clean(text: str, metrics: dict[str, dict[str, Any]]) -> str:
+    """Remove stray figures from the model's prose, then render tokens from the table.
+
+    Stray figures are removed first so the rendered table values keep their digits.
+    """
+    parts = TOKEN.split(text or "")
+    # TOKEN has one group: even indexes are prose, odd indexes are metric uids.
+    out = []
+    for i, part in enumerate(parts):
+        if i % 2:
+            out.append(_render(part, metrics))
+        else:
+            out.append(part if not _stray_figures(part) else f" {_strip_figures(part)} ")
+    return re.sub(r"\s{2,}", " ", _SPACE_BEFORE_PUNCT.sub(lambda m: m.group(1), "".join(out))).strip()
+
+
+def _render(uid: str, metrics: dict[str, dict[str, Any]]) -> str:
+    row = metrics.get(uid)
+    return format_value(row["value"], row["unit"]) if row and row.get("value") is not None else ""
 
 
 def _digit_problems(d: PlanDraft) -> list[str]:
@@ -171,7 +220,7 @@ def _digit_problems(d: PlanDraft) -> list[str]:
     for a in d.assumptions:
         prose += [a.text]
     for t in prose:
-        if DIGIT.search(TOKEN.sub("", t or "")):
+        if _stray_figures(TOKEN.sub("", t or "")):
             bad.append((t or "")[:60])
     return bad
 

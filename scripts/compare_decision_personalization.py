@@ -133,11 +133,14 @@ async def preference_for(email: str, request: Any) -> tuple[dict[str, Any] | Non
         )
     chosen = select_relevant(
         history, request, k=settings.PERSONALIZATION_HISTORY_K, threshold=settings.PERSONALIZATION_SIMILARITY_MIN,
-        aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, embed=embed_texts,
+        min_matches=settings.PERSONALIZATION_MIN_MATCHES, embed=embed_texts,
     )
     if not chosen:
         return account, {"status": "none"}, 0
-    return account, infer_preference(chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR), len(chosen)
+    return account, infer_preference(
+        chosen, aspect_bar=settings.PERSONALIZATION_ASPECT_BAR, focus_k=settings.PERSONALIZATION_FOCUS_K,
+        half_life_days=settings.PERSONALIZATION_HALF_LIFE_DAYS,
+    ), len(chosen)
 
 
 def _text(value: Any) -> str:

@@ -289,6 +289,7 @@ export const ar: Record<TKey, string> & Record<string, string> = {
   "form.next.2": "تراجعها وتعتمدها.",
   "form.next.3": "يبحث الوكلاء الأربعة، ثم التحقق، ثم موجزك.",
   "form.submit": "صياغة الخطة",
+  "form.submitting": "جارٍ صياغة الخطة…",
   "form.submitHint": "تعتمد الخطة قبل أن يبدأ أي وكيل.",
   "form.draftError": "تعذّرت صياغة الخطة. حاول مرة أخرى.",
   "form.sentBack": "أعدت الخطة إلى النموذج.",

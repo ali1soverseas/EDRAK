@@ -320,3 +320,22 @@
   .tmark.live .tmark-spin, .tmark.live .tn, .thinking-text, .dots i, .chat.docked, .chat.floating { animation: none; }
   .tap:hover, .kpi-tile:hover, .prompt-chip:hover { transform: none; }
 }
+
+/* Action plan drafting: ring, progress steps and a plan skeleton */
+.plan-drafting { display: flex; flex-direction: column; gap: 16px; animation: rise .35s var(--ease) both; }
+.draft-ring { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 3px solid var(--hair); border-top-color: var(--ink); animation: spin .9s linear infinite; }
+.draft-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.draft-steps li { display: flex; align-items: center; gap: 10px; color: var(--ink3, #8a8a9a); transition: color .3s; }
+.draft-steps li.now, .draft-steps li.done { color: var(--ink); }
+.draft-dot { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--hair2); display: inline-flex; align-items: center; justify-content: center; transition: background .3s, border-color .3s; }
+.draft-steps li.now .draft-dot { border-color: var(--ink); box-shadow: 0 0 0 0 rgba(11, 13, 56, .35); animation: draftPulse 1.4s ease-out infinite; }
+.draft-steps li.done .draft-dot { background: var(--ink); border-color: var(--ink); color: #fff; }
+.draft-steps li.now .s13 { font-weight: 600; }
+.draft-skeleton { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.draft-skeleton > .row { animation: rise .5s var(--ease) both; }
+.btn-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; animation: spin .8s linear infinite; vertical-align: -2px; }
+@keyframes draftPulse { 0% { box-shadow: 0 0 0 0 rgba(11, 13, 56, .35); } 100% { box-shadow: 0 0 0 8px rgba(11, 13, 56, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .plan-drafting, .draft-skeleton > .row, .draft-steps li.now .draft-dot { animation: none; }
+  .draft-ring, .btn-spin { animation-duration: 2.4s; }
+}

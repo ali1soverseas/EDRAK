@@ -86,13 +86,19 @@ class Settings(BaseSettings):
     # Off in tests and when no model is configured; the pattern checks always run.
     # Read saved decision tags into the decision analysis. Tags are stored either way.
     PERSONALIZATION_ENABLED: bool = False
-    # How many relevant past decisions are scored. The candidate pool is at least 50.
+    # How many relevant past decisions are scored. The candidate pool is at least 200.
     PERSONALIZATION_HISTORY_K: int = 20
     # Minimum cosine similarity for a past decision to count.
     PERSONALIZATION_SIMILARITY_MIN: float = 0.55
-    # Personalization stays off unless this many decisions pass the threshold, and unless
-    # one aspect has a score of at least this value or is carried by at least this many decisions.
+    # Personalization stays off unless at least this many past decisions pass the threshold.
+    PERSONALIZATION_MIN_MATCHES: int = 2
+    # A criterion is used once its score reaches this value or this many decisions carry it.
+    # A stated reason scores 2, an option tag 1.
     PERSONALIZATION_ASPECT_BAR: int = 2
+    # How many of the highest-scoring criteria the analysis is told to focus on.
+    PERSONALIZATION_FOCUS_K: int = 4
+    # A past decision's score halves every this many days. 0 turns the decay off.
+    PERSONALIZATION_HALF_LIFE_DAYS: float = 180.0
     GUARDRAIL_SCOPE_CHECK: bool = True
     # Hook A: JEV semantic second layer in check_query (2 Nouls, ~1 credit per
     # novel query). Off by default; the deterministic checks always run.
