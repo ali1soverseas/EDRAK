@@ -111,6 +111,9 @@ def test_the_internal_worker_without_a_workspace_reads_nothing(index, monkeypatc
             return real.retrieve(**{**kw, "min_score": 0.0})
 
     monkeypatch.setattr(nodes, "InternalRetriever", lambda: NoThreshold())
+    # The plain retriever is the one under test; a .env with GRAPH_ENABLED=true would swap in the hybrid one.
+    monkeypatch.setenv("GRAPH_ENABLED", "false")
+
     def task(workspace_id):
         return ResearchTask(parent_request_id="r", worker=WorkerType.INTERNAL_INTELLIGENCE, goal="flagship product price", focus="pricing",
                             company_profile=CompanyProfile(name="Acme", workspace_id=workspace_id),
