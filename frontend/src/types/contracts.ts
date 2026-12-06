@@ -351,6 +351,10 @@ export interface Evidence {
    */
   excerpt: string | null;
   /**
+   * The quote as the source wrote it, when `excerpt` is shown translated.
+   */
+  excerpt_original?: string;
+  /**
    * The specific fact drawn from the source.
    */
   extracted_fact: string;

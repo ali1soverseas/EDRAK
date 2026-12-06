@@ -297,3 +297,8 @@ button.ev {
   height: 54px;
   margin: 8px 0;
 }
+
+/* Typed text follows its own direction, so an Arabic question reads right to left on an English page. */
+input:not([type]), input[type="text"], input[type="search"], textarea {
+  unicode-bidi: plaintext;
+}

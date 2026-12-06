@@ -9,6 +9,7 @@ import { WORKER_META, workerKey } from "../lib/workers";
 import type { Brief, BriefEvidence } from "../types/app";
 import type { EvidenceRelation } from "../types/contracts";
 import { NoteChip } from "./brief/shared";
+import { Quote } from "./ShowOriginal";
 import { Chip } from "./ui/Chip";
 import { Icon } from "./ui/Icon";
 import { Overlay } from "./ui/Overlay";
@@ -134,7 +135,7 @@ export function EvidencePanel({ brief, item, onClose }: EvidencePanelProps) {
                 {t("drawer.read")}
               </div>
               <div className="serif s16 lh14" dir="auto" style={{ padding: "12px 14px", borderRadius: 10, background: "var(--paper2)" }}>
-                {`“${evidence.excerpt ?? evidence.extracted_fact}”`}
+                <Quote quoted text={evidence.excerpt ?? evidence.extracted_fact} original={evidence.excerpt ? evidence.excerpt_original : undefined} />
               </div>
               {evidence.excerpt && (
                 <div className="s12 t3" dir="auto" style={{ marginTop: 6 }}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePhrase } from "../../lib/phrase";
+import { Quote } from "../ShowOriginal";
 import { useL } from "../../lib/useL";
 import { edrak, type Dict } from "../../services/edrak";
 import type { BriefCard, BriefEvidenceItem, BriefV3, ChallengeResult } from "../../types/brief3";
@@ -95,7 +96,7 @@ export function CardDrawer({ brief, card, onClose, onChanged }: { brief: BriefV3
               {evidence.map((e) => (
                 <div key={e.display_no} className="panel stack gap4" style={{ padding: 10 }}>
                   <div className="row g8"><button type="button" className="ev" style={{ margin: 0 }} onClick={() => openEvidence(e.display_no)}>{`E${e.display_no}`}</button><b className="s13 grow ellip">{e.evidence.source_title ?? e.evidence.publisher}</b>{e.evidence.source_url && <a href={e.evidence.source_url} target="_blank" rel="noreferrer" className="s12">{L("Open", "فتح")}</a>}</div>
-                  <q className="s13" dir="auto">{(e.evidence.excerpt || e.evidence.extracted_fact).slice(0, 420)}</q>
+                  <q className="s13" dir="auto"><Quote text={e.evidence.excerpt || e.evidence.extracted_fact} original={e.evidence.excerpt ? e.evidence.excerpt_original : undefined} max={420} /></q>
                 </div>
               ))}
             </section>

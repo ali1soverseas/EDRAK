@@ -64,7 +64,7 @@ export interface BriefOption {
 
 export interface BriefEvidenceItem {
   display_no: number; worker: string; reliability: number; note: string; origin: string;
-  evidence: { source_title?: string; source_url?: string; publisher?: string; extracted_fact: string; excerpt?: string; retrieved_at?: string };
+  evidence: { source_title?: string; source_url?: string; publisher?: string; extracted_fact: string; excerpt?: string; excerpt_original?: string; retrieved_at?: string };
 }
 
 export interface BriefRevision {

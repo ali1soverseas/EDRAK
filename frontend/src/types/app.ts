@@ -250,6 +250,7 @@ export interface FindingReviewCard {
     source_title?: string;
     published_at?: string;
     excerpt?: string;
+    excerpt_original?: string;
     verification_status?: string;
   }>;
 }

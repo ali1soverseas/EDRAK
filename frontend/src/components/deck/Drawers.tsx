@@ -1,5 +1,6 @@
 import { usePhrase } from "../../lib/phrase";
 import { useL } from "../../lib/useL";
+import { Quote } from "../ShowOriginal";
 import type { BriefEvidenceItem, SignalView } from "../../types/brief3";
 import { Icon } from "../ui/Icon";
 import { Overlay } from "../ui/Overlay";
@@ -42,7 +43,7 @@ export function EvidenceDrawer({ item, onClose }: { item: BriefEvidenceItem; onC
           <section className="drawer-sec">
             <span className="eyebrow">{L("What it says", "ما يقوله")}</span>
             <blockquote className="quote serif" dir="auto">{e.extracted_fact}</blockquote>
-            {e.excerpt && e.excerpt !== e.extracted_fact && <p className="s13 t2 lh14" dir="auto">{e.excerpt.slice(0, 900)}{e.excerpt.length > 900 ? "…" : ""}</p>}
+            {e.excerpt && e.excerpt !== e.extracted_fact && <p className="s13 t2 lh14"><Quote text={e.excerpt} original={e.excerpt_original} max={900} /></p>}
           </section>
           <section className="drawer-sec">
             <span className="eyebrow">{L("Where it is from", "من أين")}</span>
