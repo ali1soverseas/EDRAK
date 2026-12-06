@@ -28,6 +28,7 @@ from ..contracts import ResearchTask, WorkerType
 from ..contracts.verification import FindingCheckStatus, VerificationStatus
 from ..core.config import settings
 from .nodes import _targeted_tasks
+from .review_notes import readable_missing
 from .state import OrchestrationState
 
 DECISIONS = ("continue", "replan", "stop")
@@ -145,6 +146,12 @@ def review_payload(state: OrchestrationState) -> dict[str, Any]:
         "findings_verified": verified,
         "findings_weak": len(verdicts) - verified,
         "missing_information": list(getattr(summary, "missing_information", []) or [])[:20],
+        # The same notes, grouped by claim and written for the person reviewing.
+        "missing_notes": readable_missing(
+            verdicts,
+            state.get("results") or [],
+            list(getattr(summary, "missing_information", []) or []),
+        ),
         "conflicts": list(getattr(summary, "conflicts", []) or [])[:20],
         "failures": list(getattr(summary, "failures", []) or [])[:20],
         "missing_metrics": missing_metrics[:30],

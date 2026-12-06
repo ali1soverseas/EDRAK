@@ -203,6 +203,10 @@ class RunViewOut(BaseModel):
     approved_by: str
     started_at: str
     finished_at: Optional[str] = None
+    # Checkpoint 2 does not count as run time. paused_ms is the total of decided
+    # reviews; paused_since is when the open review started, or None.
+    paused_ms: int = 0
+    paused_since: Optional[str] = None
     tasks: list[RunTaskView] = Field(default_factory=list)
     events: list[RunEvent] = Field(default_factory=list)
     verification: str = "waiting"  # "waiting" | "running" | "done"

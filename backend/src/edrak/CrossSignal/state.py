@@ -33,13 +33,20 @@ class CrossSignalSettings:
       deduplication, and output assembly
     """
 
-    provider: str | None = "openai"
+    # None follows the pipeline's LLM_PROVIDER and that provider's configured
+    # model, like every other stage. A fixed "openai"/"gpt-4.1" made this stage
+    # depend on a separate OpenAI key: when that key was rejected, every lens
+    # failed and the run carried on with no signals.
+    provider: str | None = None
 
-    model: str | None = "gpt-4.1"
+    model: str | None = None
 
     temperature: float = 0.2
 
-    max_output_tokens: int = 8192
+    # Reasoning models spend output tokens thinking before the JSON. At 8192 the
+    # pipeline's model used the whole budget on reasoning in every lens and
+    # returned no answer.
+    max_output_tokens: int = 32768
 
     max_retries: int = 2
 

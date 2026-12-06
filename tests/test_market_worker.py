@@ -66,10 +66,22 @@ def test_task_router_loops_until_tasks_are_consumed():
     assert task_router(done) == "conclude"
 
 
-def test_a_batch_leaves_later_tasks_for_the_router(monkeypatch):
+def test_executor_runs_every_open_task_with_at_most_batch_at_once(monkeypatch):
+    import threading
+    import time as _time
+
     from edrak.agents.market_intelligence import nodes
 
+    running = {"now": 0, "peak": 0}
+    lock = threading.Lock()
+
     def fake(task, _goal, _context, _prior_gaps, _pages):
+        with lock:
+            running["now"] += 1
+            running["peak"] = max(running["peak"], running["now"])
+        _time.sleep(0.05)
+        with lock:
+            running["now"] -= 1
         done = dict(task)
         done["status"] = "done"
         return {
@@ -90,14 +102,15 @@ def test_a_batch_leaves_later_tasks_for_the_router(monkeypatch):
     state = empty_market_state("r1", "goal", "context")
     state["task_list"] = [
         {"id": i, "description": f"Task {i}", "tool_hint": "tool_serper", "status": "pending"}
-        for i in range(1, 5)
+        for i in range(1, 6)
     ]
     update = nodes.task_executor(state)
 
-    assert update["current_task_idx"] == 3
-    assert [task["status"] for task in update["task_list"]] == ["done", "done", "done", "pending"]
-    assert [item["claim"] for item in update["market_findings"]] == ["Task 1", "Task 2", "Task 3"]
-    assert task_router({**state, **update}) == "task_executor"
+    assert update["current_task_idx"] == 5
+    assert [task["status"] for task in update["task_list"]] == ["done"] * 5
+    assert [item["claim"] for item in update["market_findings"]] == [f"Task {i}" for i in range(1, 6)]
+    assert 1 < running["peak"] <= 3
+    assert task_router({**state, **update}) == "conclude"
 
 
 def test_gap_retries_run_together_and_leave_finished_tasks(monkeypatch):
@@ -137,16 +150,14 @@ def test_gap_retries_run_together_and_leave_finished_tasks(monkeypatch):
     state["current_task_idx"] = 1
     update = nodes.task_executor(state)
 
-    assert sorted(item[0] for item in seen) == ["Gap A", "Gap B", "Gap C"]
+    assert sorted(item[0] for item in seen) == ["Gap A", "Gap B", "Gap C", "Gap D"]
     assert len({id(item[1]) for item in seen}) == 1
     assert seen[0][1].store["https://example.com/kept"] == "already fetched"
-    assert [task["status"] for task in update["task_list"]] == [
-        "done", "done", "done", "done", "done", "pending",
-    ]
-    assert [item["claim"] for item in update["market_findings"]] == ["Gap A", "Gap B", "Gap C"]
-    assert update["current_task_idx"] == 5
+    assert [task["status"] for task in update["task_list"]] == ["done"] * 6
+    assert [item["claim"] for item in update["market_findings"]] == ["Gap A", "Gap B", "Gap C", "Gap D"]
+    assert update["current_task_idx"] == 6
     assert update["page_cache"]["https://example.com/kept"] == "already fetched"
-    assert task_router({**state, **update}) == "task_executor"
+    assert task_router({**state, **update}) == "conclude"
 
 
 _SHARED_PAGE = (
@@ -201,10 +212,8 @@ def _script_market_calls(monkeypatch, fetches: list[str]):
     judged: list[str] = []
 
     def model(schema, prompt, **_kwargs):
-        if schema is nodes.PageVerdicts:
-            judged.append(prompt)
-            return nodes.PageVerdicts(pages=[{"index": 1, "useful": True, "reason": "about accelerators"}])
         if schema is nodes.AnalysisReply:
+            judged.append(prompt)
             claim = _CHINA_CLAIM if "China demand" in prompt else _US_CLAIM
             return nodes.AnalysisReply(claims=[AnalysisClaim(claim=claim, quote=claim)])
         raise AssertionError(f"unexpected model call: {schema}")
@@ -235,7 +244,7 @@ def test_a_batch_matches_tasks_run_one_by_one(monkeypatch):
     assert together[1] == alone[1] == ["done", "done"]
 
 
-def test_a_repeated_url_is_fetched_once_and_judged_for_each_task(monkeypatch):
+def test_a_repeated_url_is_fetched_once_and_analysed_for_each_task(monkeypatch):
     _claims, _statuses, fetches, judged = _run_market_tasks(3, monkeypatch)
 
     assert fetches == ["https://example.com/us-accelerators"]
@@ -339,12 +348,8 @@ def test_relevance_follows_the_model_when_the_place_is_abbreviated(monkeypatch):
     monkeypatch.setattr(nodes, "scrape_url_content", lambda _url: US_ACCELERATOR_HIT)
 
     def useful(schema, prompt, **_kwargs):
-        if schema is nodes.PageVerdicts:
-            assert US_ACCELERATOR_HIT[:40] in prompt
-            return nodes.PageVerdicts(
-                pages=[{"index": 1, "useful": True, "reason": "about US accelerators"}]
-            )
         if schema is nodes.AnalysisReply:
+            assert US_ACCELERATOR_HIT[:40] in prompt
             return nodes.AnalysisReply(
                 claims=[
                     AnalysisClaim(
@@ -362,17 +367,18 @@ def test_relevance_follows_the_model_when_the_place_is_abbreviated(monkeypatch):
     assert "united states" not in kept["market_findings"][0]["quote"].lower()
 
     def rejected(schema, prompt, **_kwargs):
-        assert schema is nodes.PageVerdicts
+        assert schema is nodes.AnalysisReply
         assert US_ACCELERATOR_HIT[:40] in prompt
-        return nodes.PageVerdicts(
-            pages=[{"index": 1, "useful": False, "reason": "different industry"}]
-        )
+        return nodes.AnalysisReply(claims=[])
 
     monkeypatch.setattr(nodes, "call_structured", rejected)
     dropped = task_executor(_accelerator_task_state())
     assert dropped["task_list"][0]["status"] == "skipped"
     assert dropped["market_gaps"]
     assert "market_findings" not in dropped
+    # A retry does not read the page the model already found nothing in.
+    assert dropped["task_list"][0]["rejected_urls"] == ["https://example.com/us-accelerators"]
+    assert dropped["task_list"][0]["tried_queries"] == ["US accelerators"]
 
 
 SCRAPE_TEXT = (
@@ -400,8 +406,6 @@ def test_run_returns_worker_result_with_unchanged_flow(monkeypatch, sample_resea
             return nodes.QueryArgs(
                 queries=[SearchQuery(q="AI coding assistants market", language="en")]
             )
-        if schema is nodes.PageVerdicts:
-            return nodes.PageVerdicts(pages=[{"index": 1, "useful": True}])
         if schema is nodes.AnalysisReply:
             return nodes.AnalysisReply(
                 claims=[
@@ -548,7 +552,8 @@ def test_markets_from_brief_keeps_europe_and_names_a_missing_estimate(monkeypatc
     ]
     update = conclude(state)
     assert "No supported market estimate for: Europe" in update["market_gaps"]
-    assert any(item["claim"] == "The named markets cannot be compared." for item in update["market_findings"])
+    assert "The named markets cannot be compared." in update["market_gaps"]
+    assert not any("cannot be compared" in item["claim"] for item in update["market_findings"])
 
 
 def test_conclude_drops_a_sentence_that_introduces_a_percent(monkeypatch):
@@ -743,7 +748,8 @@ def test_comparison_drops_a_size_mixed_with_a_growth_rate(monkeypatch):
     update = conclude(state)
     claims = [item["claim"] for item in update["market_findings"]]
     assert "The market is $10 billion and grew 4% in 2024." not in claims
-    assert "A link between market size and adoption or technology cannot be made." in claims
+    assert "Customer adoption and the market size move together." not in claims
+    assert "A link between market size and adoption or technology cannot be made." in update["market_gaps"]
     implication = next(item for item in update["market_findings"] if item["task"] == "implication")
     assert implication["limitations"] == ["analysis"]
 

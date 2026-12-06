@@ -300,6 +300,7 @@ class RunManager:
                 )
         approver = "auto-approved" if plan.get("auto_approved") else (plan.get("approved_by_name") or "")
         pending = await runs_repo.pending_review(db, analysis_id)
+        paused_ms, paused_since = await runs_repo.review_pause(db, analysis_id)
         return RunViewOut(
             analysis_id=analysis_id,
             title=request["title"],
@@ -310,6 +311,8 @@ class RunManager:
             approved_by=approver,
             started_at=run["started_at"] or run["created_at"],
             finished_at=run["completed_at"],
+            paused_ms=paused_ms,
+            paused_since=paused_since,
             tasks=[
                 RunTaskView(
                     task_id=t["task_id"],
@@ -962,6 +965,7 @@ class RunManager:
             await db.commit()
         view.state = "awaiting_review"
         view.stage = "review"
+        view.paused_since = review["created_at"]
         view.review = {**payload, "review_id": review["id"], "round": review["round"]}
         found = f"{payload.get('findings_verified', 0)} of {payload.get('findings_total', 0)} findings verified"
         await self._event(
@@ -995,10 +999,14 @@ class RunManager:
             await runs_repo.update_run(db, analysis_id, status="running", commit=False)
             await analyses_repo.set_request_status(db, analysis_id, "running", commit=False)
             await db.commit()
+            paused_ms, paused_since = await runs_repo.review_pause(db, analysis_id)
         active = await self._active_for(analysis_id)
         words = {"continue": "continue to synthesis", "replan": "send workers out again", "stop": "stop and write the brief"}
         active.run_view.state = "running"
         active.run_view.review = None
+        # The clock resumes: the review just decided now counts as paused time.
+        active.run_view.paused_ms = paused_ms
+        active.run_view.paused_since = paused_since
         await self._event(active, source="user", kind="decision", message=f"{user_name} chose to {words[decision]}." + (f" Note: {note}" if note else ""))
         request, plan = await self._request_and_plan(analysis_id)
         active.task = asyncio.create_task(
