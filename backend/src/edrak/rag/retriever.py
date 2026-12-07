@@ -16,11 +16,9 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-
 from edrak.contracts.evidence import Evidence, SourceType
 from edrak.core.config import settings
+from edrak.rag.chroma_client import get_client, get_collection
 from edrak.rag.embeddings import get_embedding_function
 from edrak.rag.text_utils import as_bool, best_fact
 
@@ -49,13 +47,12 @@ class InternalRetriever:
         self.embedding_fn = get_embedding_function()
         logger.info("Retriever embedding function: %s", type(self.embedding_fn).__name__)
 
-        self._client = chromadb.PersistentClient(
-            path=str(self.persist_dir),
-            settings=ChromaSettings(anonymized_telemetry=False),
-        )
+        # One shared client per folder: opening clients from parallel threads races inside Chroma.
+        self._client = get_client(self.persist_dir)
         try:
-            self.collection = self._client.get_or_create_collection(
-                name=self.collection_name,
+            self.collection = get_collection(
+                self.persist_dir,
+                self.collection_name,
                 embedding_function=self.embedding_fn,
                 metadata=COLLECTION_METADATA,
             )

@@ -20,10 +20,8 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
-
 from edrak.core.config import settings
+from edrak.rag.chroma_client import get_client, get_collection, reset_collection
 from edrak.rag.embeddings import get_embedding_function
 from edrak.rag.text_utils import (
     parse_doc_header,
@@ -75,14 +73,12 @@ class InternalIndexer:
         self.embedding_fn = get_embedding_function()
         logger.info("Embedding function in use: %s", type(self.embedding_fn).__name__)
 
-        self.persist_dir.mkdir(parents=True, exist_ok=True)
-        self._client = chromadb.PersistentClient(
-            path=str(self.persist_dir),
-            settings=ChromaSettings(anonymized_telemetry=False),
-        )
+        # One shared client per folder: opening clients from parallel threads races inside Chroma.
+        self._client = get_client(self.persist_dir)
         try:
-            self.collection = self._client.get_or_create_collection(
-                name=self.collection_name,
+            self.collection = get_collection(
+                self.persist_dir,
+                self.collection_name,
                 embedding_function=self.embedding_fn,
                 metadata=COLLECTION_METADATA,
             )
@@ -307,12 +303,9 @@ class InternalIndexer:
     def reset_collection(self) -> None:
         """Empties the collection. NOTE: this also removes any handbook chunks - re-run
         the handbook indexing step afterwards."""
-        try:
-            self._client.delete_collection(self.collection_name)
-        except Exception:
-            pass
-        self.collection = self._client.get_or_create_collection(
-            name=self.collection_name,
+        self.collection = reset_collection(
+            self.persist_dir,
+            self.collection_name,
             embedding_function=self.embedding_fn,
             metadata=COLLECTION_METADATA,
         )

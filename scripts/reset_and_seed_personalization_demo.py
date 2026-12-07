@@ -291,11 +291,13 @@ def _replace_options(node: Any, options: list[dict[str, Any]]) -> Any:
     return node
 
 
-def seed(conn: sqlite3.Connection, template: dict[str, Any], user_id: str, workspace_id: str) -> list[dict[str, Any]]:
+def seed(conn: sqlite3.Connection, template: dict[str, Any], user_id: str, workspace_id: str,
+         history: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    history = HISTORY if history is None else history
     base_doc = json.loads(template["brief"]["document"])
     option_template = base_doc["options"][0]
     seeded = []
-    for number, item in enumerate(HISTORY, start=1):
+    for number, item in enumerate(history, start=1):
         recorded = _now() - timedelta(days=item["days_ago"])
         stamp = _iso(recorded)
         request_id, plan_id, brief_id, decision_id = _id(), _id(), _id(), _id()
@@ -362,7 +364,7 @@ def seed(conn: sqlite3.Connection, template: dict[str, Any], user_id: str, works
 
     conn.execute("DELETE FROM workspace_counters WHERE workspace_id = ?", (workspace_id,))
     conn.execute("INSERT INTO workspace_counters (workspace_id, key, value) VALUES (?, 'brief', ?)",
-                 (workspace_id, len(HISTORY)))
+                 (workspace_id, len(history)))
     conn.commit()
     return seeded
 
