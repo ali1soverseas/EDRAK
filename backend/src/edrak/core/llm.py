@@ -342,6 +342,7 @@ def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_na
             get_current_session_id,
             get_current_workspace,
             is_observability_enabled,
+            refresh_trace_attributes,
         )
 
         feature = get_current_feature()
@@ -349,6 +350,9 @@ def _tracing_metadata(effective_agent: Optional[str], trace_tags: list, trace_na
             meta["feature"] = feature
         if not is_observability_enabled():
             return meta
+        # The langfuse_* keys below only count when this model is the root of the LangChain run;
+        # the propagated attributes also cover models that run inside a chain.
+        refresh_trace_attributes()
         meta["langfuse_tags"] = trace_tags
         meta["langfuse_trace_name"] = trace_name
         session_id = get_current_session_id()

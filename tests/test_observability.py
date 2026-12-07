@@ -405,3 +405,59 @@ def test_model_call_is_traced_once_and_only_agents_that_ran_are_tagged(monkeypat
     assert len({s.context.trace_id for s in spans}) == 1
     tags = {tag for s in spans for tag in s.attributes.get("langfuse.trace.tags", ())}
     assert tags == {"orchestration", "agent:market", "agent:cross_signal"}
+
+
+def test_workspace_and_session_propagate_to_the_langfuse_context(monkeypatch):
+    """Models inside a chain only get the user through the propagated OTel context."""
+    import contextvars
+
+    from opentelemetry import context as otel_context
+
+    from edrak.core import observability as obs
+
+    monkeypatch.setattr(obs, "get_langfuse_client", lambda: object())
+
+    def run():
+        obs.set_current_workspace("ws-42")
+        obs.set_current_session_id("req-7")
+        assert otel_context.get_value("langfuse.propagated.user_id") == "ws-42"
+        assert otel_context.get_value("langfuse.propagated.session_id") == "req-7"
+
+    contextvars.copy_context().run(run)
+
+
+def test_refresh_restores_attributes_dropped_by_a_detached_span_context(monkeypatch):
+    """FastAPI's OTel instrumentation detaches the dependency span context before the endpoint."""
+    import contextvars
+
+    from opentelemetry import context as otel_context
+
+    from edrak.core import observability as obs
+
+    monkeypatch.setattr(obs, "get_langfuse_client", lambda: object())
+
+    def run():
+        token = otel_context.attach(otel_context.set_value("dependency-span", True))
+        obs.set_current_workspace("ws-42")
+        otel_context.detach(token)  # what the instrumentation does after the dependencies ran
+        assert otel_context.get_value("langfuse.propagated.user_id") is None
+        obs.refresh_trace_attributes()
+        assert otel_context.get_value("langfuse.propagated.user_id") == "ws-42"
+
+    contextvars.copy_context().run(run)
+
+
+def test_nothing_propagates_while_langfuse_is_off(monkeypatch):
+    import contextvars
+
+    from opentelemetry import context as otel_context
+
+    from edrak.core import observability as obs
+
+    monkeypatch.setattr(obs, "get_langfuse_client", lambda: None)
+
+    def run():
+        obs.set_current_workspace("ws-42")
+        assert otel_context.get_value("langfuse.propagated.user_id") is None
+
+    contextvars.copy_context().run(run)

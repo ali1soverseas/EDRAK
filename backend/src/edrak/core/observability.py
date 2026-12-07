@@ -23,6 +23,8 @@ _CLIENT_INITIALIZED: bool = False
 # None until the server startup check runs. False means that check failed, and
 # tracing stays off for the rest of the process.
 _LANGFUSE_HEALTHY: Optional[bool] = None
+# Open propagate_attributes scopes of the current context (see _propagate_trace_attributes).
+_TRACE_SCOPES: contextvars.ContextVar[tuple] = contextvars.ContextVar("edrak_langfuse_trace_scopes", default=())
 _INACTIVE_WARNED: bool = False
 _HEALTH_TIMEOUT_S = 3.0
 # One handler per public key. LangChain drops a handler it already holds only when it is the same
@@ -73,8 +75,10 @@ def get_current_session_id() -> Optional[str]:
 
 
 def set_current_session_id(session_id: Optional[str]) -> None:
-    """Set the active session/request ID in the current context."""
+    """Set the active session/request ID in the current context (also Langfuse's session_id)."""
     _CURRENT_SESSION_ID.set(session_id)
+    if session_id:
+        _propagate_trace_attributes(session_id=str(session_id))
 
 
 def get_current_workspace() -> Optional[str]:
@@ -85,6 +89,62 @@ def get_current_workspace() -> Optional[str]:
 def set_current_workspace(workspace_id: Optional[str]) -> None:
     """Set the workspace the current LLM work belongs to (sent to Langfuse as user_id)."""
     _CURRENT_WORKSPACE.set(workspace_id or None)
+    if workspace_id:
+        _propagate_trace_attributes(user_id=str(workspace_id))
+
+
+_PROPAGATED_CONTEXT_KEY = "langfuse.propagated.{}"  # how the Langfuse SDK stores them in the context
+
+
+def refresh_trace_attributes() -> None:
+    """Re-apply the workspace and session to the Langfuse context if something dropped them.
+
+    The FastAPI OpenTelemetry instrumentation runs dependencies (where the workspace is set) in a
+    span context it detaches before the endpoint runs, which drops the propagated attributes while
+    the context variables above survive. The model factories call this, so the attributes are in
+    place wherever the LLM work actually starts.
+    """
+    workspace, session_id = _CURRENT_WORKSPACE.get(), _CURRENT_SESSION_ID.get()
+    if not workspace and not session_id:
+        return
+    try:
+        from opentelemetry import context as otel_context
+
+        missing: Dict[str, str] = {}
+        if workspace and otel_context.get_value(_PROPAGATED_CONTEXT_KEY.format("user_id")) != str(workspace):
+            missing["user_id"] = str(workspace)
+        if session_id and otel_context.get_value(_PROPAGATED_CONTEXT_KEY.format("session_id")) != str(session_id):
+            missing["session_id"] = str(session_id)
+    except Exception:  # noqa: BLE001 - tracing must never break the caller
+        return
+    if missing:
+        _propagate_trace_attributes(**missing)
+
+
+def _propagate_trace_attributes(**attributes: str) -> None:
+    """Put trace attributes on every Langfuse span created from here on in this context.
+
+    The model metadata (``langfuse_user_id``, ``langfuse_session_id``) only reaches Langfuse when
+    the model is the root of the LangChain run; when it runs inside a chain (a prompt chain,
+    guardrails, structured output) the root chain's metadata wins and the user would be lost.
+    ``propagate_attributes`` works on the OpenTelemetry context instead, so every span is covered.
+
+    The scope is entered and deliberately not exited: it lives in the current context (a request
+    or a background task) and ends with it, the same lifetime as the context variables above.
+    ``propagate_attributes`` is a generator context manager, so a reference is kept in a context
+    variable: dropping it would close the generator and detach the attributes at once. When the
+    context ends, the SDK's teardown ignores the detach from another context.
+    """
+    if get_langfuse_client() is None:
+        return
+    try:
+        from langfuse import propagate_attributes
+
+        scope = propagate_attributes(**attributes)
+        scope.__enter__()
+        _TRACE_SCOPES.set((*_TRACE_SCOPES.get(), scope))
+    except Exception as exc:  # noqa: BLE001 - tracing must never break the caller
+        logger.debug("Could not propagate Langfuse trace attributes %s: %s", sorted(attributes), exc)
 
 
 def get_current_feature() -> Optional[str]:
