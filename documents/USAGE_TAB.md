@@ -18,11 +18,16 @@ The Usage tab reads with the same keys tracing already uses. In `.env`:
 
 ```env
 LANGFUSE_ENABLED=true
-LANGFUSE_HOST=http://<langfuse-machine>:3000   # LAN IP, Tailscale or an ngrok URL to the teammate's :3000
+LANGFUSE_HOST=https://cloud.langfuse.com       # Langfuse Cloud (EU); https://us.cloud.langfuse.com for US,
+                                               # or http://<machine>:3000 for a self-hosted instance
 LANGFUSE_PUBLIC_KEY=pk-lf-...
 LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_UI_URL=                               # optional: where browsers open "Open in Langfuse", if not LANGFUSE_HOST
 ```
+
+The variable is `LANGFUSE_HOST`. Langfuse's own snippets call it `LANGFUSE_BASE_URL`, which EDRAK does not read.
+
+To fill Prompt Management, run `scripts/push_prompts_to_langfuse.py` once against the new project.
 
 Then restart the backend. The badge on the page shows the connection state:
 
@@ -66,6 +71,7 @@ These are small and additive:
 
 - `core/observability.py`: new `set/get_current_workspace()` and `set/get_current_feature()` context variables.
 - `core/llm.py`: every model's metadata now carries `langfuse_user_id` (the workspace) and `feature`.
+- `core/observability.py`: `set_current_workspace()` / `set_current_session_id()` also set Langfuse's `user_id` / `session_id` with `propagate_attributes`, and the model factories re-apply them (`refresh_trace_attributes()`). The metadata keys alone only reach Langfuse when the model is the root of the LangChain run. Chat, guardrails and every prompt chain run the model *inside* a chain, so without this their calls had no workspace and never showed on the Usage tab. The re-apply is needed because the FastAPI OpenTelemetry instrumentation detaches the dependency span context (where the workspace is set) before the endpoint runs.
 - `api/deps.py`: the signed-in request sets the workspace and a feature from its API path. Background jobs set their own:
   - the run manager
   - competitor KB builds
@@ -83,7 +89,22 @@ All are signed-in only and scoped to the session's workspace. Where `range` is a
 | `GET /api/usage/runs?range=&sort=&status=&page=` | the runs table |
 | `GET /api/usage/runs/{request_id}` | per-agent timeline, every LLM call (truncated input and output), scores, Langfuse links |
 
-Langfuse reads are cached for 60 s and capped at 5,000 traces or calls per window. The page says when that cap is hit.
+## Which Langfuse APIs it reads
+
+Langfuse Cloud removed the v3 read APIs (`/api/public/traces`, `/observations`, `/sessions`, `/scores`, `/metrics/daily`) on 2026-11-16; they answer `410 Gone`. The reader uses:
+
+| Data | Endpoint |
+|---|---|
+| LLM calls, and traces rebuilt from them (grouped by `traceId`, cost summed) | `GET /api/public/v2/observations?userId=…&fromStartTime=…&toStartTime=…&fields=…` (cursor paging, 1,000 rows a page) |
+| One run (session) | the same, with `sessionId=…` and the `io` field group |
+| Scores of a run | `GET /api/public/v3/scores?sessionId=…&fields=details,subject` |
+| Connection check | `GET /api/public/projects` |
+
+A server without the v2 API (an older self-hosted Langfuse) answers 404 there, and the reader falls back to the old routes automatically.
+
+In v2 rows `totalCost` is the call's cost and `totalPrice` is the model's unit price; only `totalCost` is read. Token counts come from `inputUsage` / `outputUsage`, which include reasoning tokens (`output_reasoning`, billed as output) and cache reads.
+
+Langfuse reads are cached for 60 s and capped at 20,000 calls per window. The page says when that cap is hit.
 
 ## Demo mode
 

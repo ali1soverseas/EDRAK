@@ -1,6 +1,6 @@
 """Flatten raw Langfuse objects into the records the Usage tab aggregates.
 
-Langfuse field names moved between server versions (``usage`` vs ``usageDetails``, ``totalPrice``
+Langfuse field names moved between server versions (``usage`` vs ``usageDetails``, ``totalCost``
 vs ``calculatedTotalCost`` vs ``costDetails``), so every read goes through a fallback chain here
 and the rest of the package only sees ``Generation`` and ``Trace``.
 """
@@ -82,6 +82,13 @@ def _int(*values: Any) -> Optional[int]:
     return int(number) if number is not None else None
 
 
+def _prefixed_sum(usage: dict[str, Any], prefix: str) -> Optional[float]:
+    """Sum of Langfuse usage keys ``<prefix>`` and ``<prefix>_*`` (e.g. output + output_reasoning)."""
+    values = [_num(v) for k, v in usage.items() if k == prefix or k.startswith(prefix + "_")]
+    values = [v for v in values if v is not None]
+    return sum(values) if values else None
+
+
 def _dict(value: Any) -> dict[str, Any]:
     if isinstance(value, dict):
         return value
@@ -98,6 +105,12 @@ def preview(value: Any, limit: int = PREVIEW_CHARS) -> Optional[str]:
     """A short readable rendering of a generation's input or output."""
     if value is None:
         return None
+    if isinstance(value, str) and value[:1] in ("[", "{"):
+        # v2 observations return input/output as raw JSON strings.
+        try:
+            value = json.loads(value)
+        except ValueError:
+            pass
     if isinstance(value, list) and value and all(isinstance(m, dict) for m in value):
         parts = []
         for message in value:
@@ -170,22 +183,30 @@ def generation_from(raw: dict[str, Any], *, with_io: bool = False) -> Generation
     metadata = _dict(raw.get("metadata"))
     usage = _dict(raw.get("usageDetails")) or {}
     legacy = _dict(raw.get("usage"))
+    # v2 rows carry inputUsage / outputUsage: the sums of every input_* / output_* usage key, so
+    # reasoning tokens (``output_reasoning``, billed as output) and cache reads are counted.
     input_tokens = _int(
-        usage.get("input"), usage.get("prompt_tokens"), usage.get("input_tokens"),
+        raw.get("inputUsage"), _prefixed_sum(usage, "input"),
+        usage.get("prompt_tokens"), usage.get("input_tokens"),
         legacy.get("input"), raw.get("promptTokens"),
     ) or 0
     output_tokens = _int(
-        usage.get("output"), usage.get("completion_tokens"), usage.get("output_tokens"),
+        raw.get("outputUsage"), _prefixed_sum(usage, "output"),
+        usage.get("completion_tokens"), usage.get("output_tokens"),
         legacy.get("output"), raw.get("completionTokens"),
     ) or 0
-    total_tokens = _int(usage.get("total"), legacy.get("total"), raw.get("totalTokens")) or (input_tokens + output_tokens)
+    total_tokens = _int(
+        raw.get("totalUsage"), usage.get("total"), legacy.get("total"), raw.get("totalTokens"),
+    ) or (input_tokens + output_tokens)
     cached_tokens = _int(
         usage.get("input_cached_tokens"), usage.get("cache_read_input_tokens"),
         usage.get("input_cache_read"), usage.get("cached_tokens"),
     ) or 0
 
     costs = _dict(raw.get("costDetails"))
-    reported = _num(raw.get("calculatedTotalCost"), costs.get("total"), raw.get("totalPrice"))
+    # v2 observations report the call's cost as ``totalCost``; v1 as ``calculatedTotalCost``.
+    # ``totalPrice`` is the model's unit price in v2, never the call's cost, so it is not read.
+    reported = _num(raw.get("totalCost"), raw.get("calculatedTotalCost"), costs.get("total"))
     model = str(raw.get("model") or raw.get("providedModelName") or metadata.get("ls_model_name") or "unknown")
     if reported is not None and reported > 0:
         cost, source = reported, "langfuse"

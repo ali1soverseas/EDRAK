@@ -170,10 +170,12 @@ function OverviewTab({ data, onTab, range }: { data: UsageOverview; onTab: (t: T
   const L = useL();
   const navigate = useNavigate();
   const live = data.connection.state === "connected" || data.connection.state === "demo";
-  const [metric, setMetric] = useState<"cost" | "tokens" | "runs" | "calls">(live ? "cost" : "runs");
+  const k = data.kpis;
+  // Start on spend, unless nothing is priced yet (spend unknown): an empty spend chart would read
+  // as "no activity" while there were calls, so tokens are shown first then.
+  const [metric, setMetric] = useState<"cost" | "tokens" | "runs" | "calls">(live ? (k.spend.value ? "cost" : "tokens") : "runs");
   const [dim, setDim] = useState<Dim>("agent");
   const tick = useTick(data.bucket);
-  const k = data.kpis;
   const shown = live ? metric : "runs";
   const points = data.series.map((p) => ({ t: p.t, value: shown === "cost" ? p.cost : shown === "tokens" ? p.tokens : shown === "calls" ? p.calls : p.runs }));
   const format = shown === "cost" ? (v: number) => money(v) : (v: number) => compact(v);

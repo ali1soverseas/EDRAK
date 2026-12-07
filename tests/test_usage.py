@@ -16,7 +16,7 @@ from edrak.db import connection
 from edrak.usage import pricing
 from edrak.usage.langfuse_reader import ConnectionStatus, LangfuseReader, LangfuseUnavailable
 from edrak.usage.local import LocalRun
-from edrak.usage.normalize import agent_key, attach_sessions, generation_from, trace_from
+from edrak.usage.normalize import agent_key, attach_sessions, generation_from, preview, trace_from
 from edrak.usage.service import UsageService, delta_pct, percentile
 
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
@@ -170,8 +170,86 @@ def test_reader_unreachable(langfuse_on):
     assert asyncio.run(reader.status()).state == "unreachable"
 
 
-def test_reader_scopes_every_listing_to_the_workspace_and_pages(langfuse_on):
+def _obs(oid: str, trace: str, *, user: str = "ws-1", session: Optional[str] = None, **over: Any) -> dict[str, Any]:
+    """A v2 observation row as Langfuse Cloud returns it."""
+    row = {
+        "id": oid, "traceId": trace, "type": "GENERATION", "name": "ChatOpenAI",
+        "startTime": "2026-12-05T10:00:00.000Z", "endTime": "2026-12-05T10:00:02.000Z",
+        "parentObservationId": None, "isRootObservation": True, "level": "DEFAULT",
+        "userId": user, "sessionId": session, "traceName": "edrak-analysis-r1", "tags": ["agent:market"],
+        "model": "gpt-4o-mini", "usageDetails": {"input": 100, "output": 50, "total": 150},
+        "totalCost": 0.002, "totalPrice": "0.000005", "metadata": {"agent": "market", "feature": "pipeline"},
+        "latency": 2.0,
+    }
+    row.update(over)
+    return row
+
+
+def test_reader_scopes_v2_observations_to_the_workspace_and_follows_the_cursor(langfuse_on):
     def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/public/v2/observations"
+        cursor = request.url.params.get("cursor")
+        if cursor is None:
+            return httpx.Response(200, json={"data": [_obs("g1", "t1"), _obs("s1", "t1", type="SPAN")],
+                                             "meta": {"cursor": "next"}})
+        return httpx.Response(200, json={"data": [_obs("g2", "t2", startTime="2026-12-05T11:00:00.000Z")], "meta": {}})
+
+    reader, seen = _reader(handler)
+    gens, truncated = asyncio.run(reader.generations("ws-1", "2026-12-01T00:00:00Z", "2026-12-06T00:00:00Z"))
+    assert [g["id"] for g in gens] == ["g1", "g2"] and truncated is False
+    assert all(r.url.params["userId"] == "ws-1" for r in seen)
+    assert seen[0].url.params["fromStartTime"] == "2026-12-01T00:00:00Z"
+    assert "usage" in seen[0].url.params["fields"] and "io" not in seen[0].url.params["fields"]
+    assert seen[0].headers["Authorization"].startswith("Basic ")
+
+
+def test_traces_are_rebuilt_from_observations(langfuse_on):
+    rows = [
+        _obs("g1", "t1", session="r1", totalCost=0.002),
+        _obs("g2", "t1", session="r1", totalCost=0.003, parentObservationId="g1", isRootObservation=False,
+             startTime="2026-12-05T10:00:01.000Z", endTime="2026-12-05T10:00:05.000Z", tags=["orchestration"]),
+    ]
+    reader, _ = _reader(lambda r: httpx.Response(200, json={"data": rows, "meta": {}}))
+    traces, _ = asyncio.run(reader.traces("ws-1", "a", "b"))
+    assert len(traces) == 1
+    trace = traces[0]
+    assert (trace["id"], trace["name"], trace["sessionId"], trace["userId"]) == ("t1", "edrak-analysis-r1", "r1", "ws-1")
+    assert trace["totalCost"] == pytest.approx(0.005)
+    assert trace["latency"] == pytest.approx(5.0)
+    assert trace["timestamp"] == "2026-12-05T10:00:00.000Z"
+    assert trace["tags"] == ["agent:market", "orchestration"]
+    assert "observations" not in trace
+
+
+def test_v2_total_price_is_a_unit_price_not_the_call_cost():
+    gen = generation_from(_obs("g1", "t1", totalCost=None, model="mystery-llm"))
+    assert gen.cost is None and gen.cost_source == "unknown"
+    assert generation_from(_obs("g1", "t1")).cost == pytest.approx(0.002)
+
+
+def test_session_traces_attach_v3_scores_and_drop_other_workspaces_rows(langfuse_on):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/public/v3/scores":
+            assert request.url.params["sessionId"] == "r1"
+            return httpx.Response(200, json={"data": [{"name": "quality_score", "value": 0.8,
+                                                       "subject": {"kind": "session", "id": "r1"}}], "meta": {}})
+        assert request.url.params["sessionId"] == "r1" and "io" in request.url.params["fields"]
+        return httpx.Response(200, json={"data": [
+            _obs("g1", "mine", session="r1"), _obs("g2", "theirs", user="ws-2", session="r1"),
+        ], "meta": {}})
+
+    reader, _ = _reader(handler)
+    traces = asyncio.run(reader.session_traces("ws-1", "r1"))
+    assert [t["id"] for t in traces] == ["mine"]
+    assert traces[0]["scores"][0]["name"] == "quality_score"
+    assert [o["id"] for o in traces[0]["observations"]] == ["g1"]
+
+
+def test_reader_falls_back_to_the_old_routes_on_a_server_without_v2(langfuse_on):
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if "/v2/" in path or "/v3/" in path:
+            return httpx.Response(404)
         page = int(request.url.params["page"])
         rows = [{"id": f"t{page}-{i}"} for i in range(100 if page == 1 else 3)]
         return httpx.Response(200, json={"data": rows, "meta": {"page": page, "totalPages": 2}})
@@ -180,22 +258,14 @@ def test_reader_scopes_every_listing_to_the_workspace_and_pages(langfuse_on):
     rows, truncated = asyncio.run(reader.traces("ws-1", "2026-12-01T00:00:00Z", "2026-12-06T00:00:00Z"))
     assert len(rows) == 103 and truncated is False
     assert all(r.url.params["userId"] == "ws-1" for r in seen)
-    assert seen[0].headers["Authorization"].startswith("Basic ")
+    assert any(r.url.path == "/api/public/traces" for r in seen)
 
 
-def test_reader_scores_fall_back_to_v1_route(langfuse_on):
-    def handler(request: httpx.Request) -> httpx.Response:
-        if "/v2/" in request.url.path:
-            return httpx.Response(404)
-        return httpx.Response(200, json={"data": [{"name": "quality_score", "value": 0.8}], "meta": {"totalPages": 1}})
-
-    reader, _ = _reader(handler)
-    assert asyncio.run(reader.scores("ws", "a", "b"))[0]["name"] == "quality_score"
-
-
-def test_session_traces_never_return_another_workspaces_trace(langfuse_on):
+def test_old_server_session_traces_never_return_another_workspaces_trace(langfuse_on):
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if "/v2/" in path:
+            return httpx.Response(404)
         if path.endswith("/sessions/r1"):
             return httpx.Response(200, json={"id": "r1", "traces": [
                 {"id": "mine", "userId": "ws-1"}, {"id": "theirs", "userId": "ws-2"},
@@ -207,6 +277,13 @@ def test_session_traces_never_return_another_workspaces_trace(langfuse_on):
     reader, _ = _reader(handler)
     traces = asyncio.run(reader.session_traces("ws-1", "r1"))
     assert [t["id"] for t in traces] == ["mine"]
+
+
+def test_cloud_410_is_reported_as_an_error_not_swallowed(langfuse_on):
+    reader, _ = _reader(lambda r: httpx.Response(410, json={"error": "LANGFUSE_V3_API_REMOVED"}))
+    with pytest.raises(LangfuseUnavailable) as exc:
+        asyncio.run(reader.generations("ws-1", "a", "b"))
+    assert exc.value.state == "error"
 
 
 # --------------------------------------------------------------------------- service
@@ -480,3 +557,18 @@ def test_demo_mode_can_come_from_settings_as_well_as_the_environment(monkeypatch
     assert build_service().demo is True
     monkeypatch.setattr(settings, "USAGE_DEMO", False)
     assert build_service().demo is False
+
+
+def test_reasoning_tokens_count_as_output():
+    # As Langfuse Cloud reported a real nemotron call: the visible output was empty, 20 reasoning tokens.
+    usage = {"input": 23, "output": 0, "total": 43, "input_cache_read": 0, "output_reasoning": 20}
+    with_totals = generation_from(_obs("g1", "t1", usageDetails=usage, inputUsage=23, outputUsage=20, totalUsage=43))
+    assert (with_totals.input_tokens, with_totals.output_tokens, with_totals.total_tokens) == (23, 20, 43)
+    details_only = generation_from(_obs("g1", "t1", usageDetails=usage))
+    assert (details_only.input_tokens, details_only.output_tokens) == (23, 20)
+
+
+def test_v2_json_string_io_renders_as_messages():
+    assert preview('[{"role": "user", "content": "Reply with ok"}]') == "[user] Reply with ok"
+    assert preview('{"role": "assistant", "content": "ok"}') == "ok"
+    assert preview("[not json") == "[not json"
